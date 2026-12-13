@@ -3,6 +3,7 @@ import "@fontsource-variable/manrope";
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/fraunces/full-italic.css";
 import { brand } from "@/config/brand";
+import { AuthProvider } from "@/components/providers/auth-provider";
 import { UserStateProvider } from "@/components/providers/user-state";
 import "./globals.css";
 
@@ -38,7 +39,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className="min-h-dvh antialiased">
-        <UserStateProvider>{children}</UserStateProvider>
+        <AuthProvider>
+          <UserStateProvider>{children}</UserStateProvider>
+        </AuthProvider>
       </body>
     </html>
   );

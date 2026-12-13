@@ -1,11 +1,48 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { GitCompare, Settings } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { GitCompare, Settings, LogIn, LogOut } from "lucide-react";
 import { brand } from "@/config/brand";
 import { useUserState } from "@/components/providers/user-state";
+import { useAuth } from "@/components/providers/auth-provider";
 import { cn } from "@/lib/cn";
+
+function AuthControls() {
+  const router = useRouter();
+  const { user, loading, signOut } = useAuth();
+  if (loading) return null;
+  if (user) {
+    return (
+      <div className="flex items-center gap-2">
+        <span className="hidden max-w-[12rem] truncate text-xs text-muted sm:inline" title={user.email ?? undefined}>
+          {user.email}
+        </span>
+        <button
+          type="button"
+          onClick={async () => {
+            await signOut();
+            router.push("/feed");
+          }}
+          className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2"
+          aria-label="Sign out"
+        >
+          <LogOut size={15} aria-hidden />
+          <span className="hidden sm:inline">Sign out</span>
+        </button>
+      </div>
+    );
+  }
+  return (
+    <Link
+      href="/sign-in"
+      className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2"
+    >
+      <LogIn size={15} aria-hidden />
+      <span className="hidden sm:inline">Sign in</span>
+    </Link>
+  );
+}
 
 const BUYER_NAV = [
   { href: "/feed", label: "Discover" },
@@ -81,6 +118,7 @@ export function SiteHeader() {
             <Settings size={15} aria-hidden />
             <span className="hidden sm:inline">Settings</span>
           </Link>
+          <AuthControls />
         </div>
       </div>
 
