@@ -15,6 +15,13 @@ export function SavedSearchForm({ existing, onSaved }: { existing?: SavedSearch;
   const { upsertSavedSearch, workspaces } = useUserState();
   const rid = React.useId();
   const [s, setS] = React.useState<SavedSearch>(() => existing ?? emptySavedSearch(`ss-${rid.replace(/:/g, "")}`));
+  const [alertsOn, setAlertsOn] = React.useState(false);
+  React.useEffect(() => {
+    fetch("/api/integrations", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => setAlertsOn(Boolean(j?.alerts?.on && (j?.mlsInventory?.on || j?.listingsFallback?.on))))
+      .catch(() => setAlertsOn(false));
+  }, []);
 
   function setHard<K extends keyof SavedSearch["hard"]>(k: K, v: SavedSearch["hard"][K]) {
     setS((p) => ({ ...p, hard: { ...p.hard, [k]: v } }));
@@ -113,8 +120,9 @@ export function SavedSearchForm({ existing, onSaved }: { existing?: SavedSearch;
             ))}
           </div>
           <p className="mt-2 text-xs text-muted">
-            Your choice is saved, but automated alerts aren&apos;t delivered in this demo — there&apos;s no
-            background job or email configured yet. &ldquo;View matches&rdquo; runs the search on demand.
+            {alertsOn
+              ? "New matching homes are emailed to your account address once a day. A home is only ever sent once per search; facing that isn't verified yet is labeled \u201cto confirm.\u201d"
+              : "Your choice is saved, but email alerts aren\u2019t switched on yet (they need accounts, live listings and an email service). \u201cView matches\u201d runs the search on demand."}
           </p>
         </CardBody>
       </Card>
