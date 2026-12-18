@@ -48,31 +48,47 @@ Status legend: ✅ implemented + tested · 🟡 partial · 🔌 built, blocked o
   actual field population is UNVERIFIED until approved access; adapter treats absent
   fields as unknown.
 
-## Phase 1 (P0) checklist
+## Phase 1 (P0) checklist — status 2026-12-18 (branch `feat/master-phase1`)
 
-| Item | Status |
-|---|---|
-| Roadmap + baseline | ✅ |
-| Evidence model + source precedence + conflicts | ⏳ |
-| Criteria schema v2 + validation + legacy migration | ⏳ |
-| 3-bucket evidence-aware matching (AT-4..7) | ⏳ |
-| Conversational search parser (deterministic) | ⏳ |
-| Hot Sheet chronology / activity events / pagination (AT-1, AT-2) | ⏳ |
-| Per-user review state, bulk + undo, cross-device via user_state (AT-3) | ⏳ |
-| Demo activity dataset (fictional, timestamps, per-level rooms, gaps) | ⏳ |
-| Dream Home Search Builder UI (quick + advanced, chips, zero-result help) | ⏳ |
-| Hot Sheet 2.0 UI (tabs, time filters, review, client-match counts) | ⏳ |
-| Search results in buckets + near misses | ⏳ |
-| Alerts + auto-match on the shared engine | ⏳ |
-| Migrations: listing catalog/events, review state, evidence | ⏳ |
-| Automated estimated facing pipeline (queue + cache) | ⏳ |
-| Landing / app shell refresh | ⏳ |
+Test evidence: `npx vitest run` → 24 files / **197 tests passing** (baseline 134);
+`tsc`, `eslint`, `next build` green; Playwright + Chrome browser flow (desktop 1366px
++ mobile 375px): search → clarify → buckets → save → reopen; Hot Sheet tabs/windows,
+review → undo, review persists across reload, 0px horizontal overflow, 0 console errors.
+
+| Item | Status | Notes |
+|---|---|---|
+| Roadmap + baseline | ✅ | this file |
+| Evidence model, source precedence, conflicts | ✅ | `domain/evidence.ts`; tests in match.test.ts |
+| Criteria schema v2, validation, sanitization, legacy migration | ✅ | `domain/criteria.ts`; AT-11 migration covered |
+| 3-bucket evidence-aware matching (AT-4…7) | ✅ | `domain/match.ts`; estimated never confirms |
+| Conversational search, deterministic (AT-12 parser part) | ✅ | `domain/nl-search.ts`; no AI key needed; LLM path ⏳ |
+| Hot Sheet chronology / events / cursor pagination (AT-1, AT-2) | ✅ | `domain/activity.ts` |
+| Per-user review state, bulk scope + undo, cross-device (AT-3) | ✅ | stored in owner-scoped `user_state` |
+| Demo activity dataset (fictional, timestamps, per-level rooms, gaps, conflicts) | ✅ | `data/demo-activity.ts`, demo details in `data/demo.ts` |
+| Dream Home Search Builder UI | ✅ | `/search`, saved-search create/edit |
+| Results in buckets + near misses | ✅ | `components/search/match-results.tsx` |
+| Hot Sheet 2.0 UI | ✅ | tabs, time windows (ET), new-activity affordance, stale banner |
+| Reverse matching / client-match counts (AT-8) | ✅ | `domain/reverse-match.ts`; per agent's own client profiles |
+| Alerts + client shortlist on the shared engine | ✅ | alerts send CONFIRMED matches only |
+| Live MLS activity sync (idempotent, watermark after persist) | 🔌 | code + migration 0005; needs Trestle creds + Supabase |
+| RESO mapping (chronology + layout) | 🟡 | standard names mapped; Doorify field population unverified — see docs/MLS_FIELD_MAPPING.md |
+| Automated estimated-facing pipeline | 🔌 | decisions ✅ tested; batch job + migration 0006 need live listings; accuracy benchmark ⏳ |
+| Buyer ↔ agent co-editing one profile across accounts | ⏳ | today a profile lives in one user's state; needs shared tables + invites (Phase 2/3 tenancy) |
+| Landing / app shell refresh | ⏳ | nav updated; public landing rework not started |
+| Map view, filter presets, list/table toggle on Hot Sheet | ⏳ | |
+| Agent timezone setting (display is fixed to America/New_York) | ⏳ | |
 
 ## Phase 2–4
 
 Planned; see master prompt. Not started. Blocked items will be listed here as they
 are reached (CRM connectors, calendar/showing services, e-sign, routing, AI provider,
 comps licensing, builder feeds).
+
+## Phase 2 next (critical path)
+
+Verification queue + agent evidence confirmation UI (writes `confirmed` evidence with
+audit), pre-tour checklist + listing-agent question export, comparison 2–4, dashboard,
+Opportunity Radar, household profiles, shared multi-user profile tables.
 
 ## Owner actions outstanding
 

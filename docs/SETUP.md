@@ -10,7 +10,8 @@ shows what's on (booleans only, never values). All variables go in
    and the service-role key.
 2. Vercel env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
    `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL=https://vastu-ready.vercel.app`.
-3. Supabase → SQL editor: run `supabase/migrations/0001…0004` in order.
+3. Supabase → SQL editor: run `supabase/migrations/0001…0006` in order (0005 = Hot Sheet
+   listing activity, 0006 = facing estimates; both service-role only).
 4. Supabase → Authentication → URL Configuration: Site URL = the app URL; add
    `https://vastu-ready.vercel.app/auth/callback` to Redirect URLs.
 5. Redeploy, sign up, confirm the email, and check Settings → Integrations.
@@ -44,7 +45,8 @@ shows what's on (booleans only, never values). All variables go in
 1. Resend: create an API key; verify your sending domain.
 2. Vercel env: `RESEND_API_KEY`, `ALERTS_FROM_EMAIL` (e.g.
    `Vastu Ready <alerts@yourdomain.com>`), `CRON_SECRET` (any long random string).
-3. `vercel.json` schedules `/api/cron/alerts` daily at 12:00 UTC (7 AM ET).
+3. `vercel.json` schedules three daily jobs (UTC): `/api/cron/mls-sync` 11:00,
+   `/api/cron/facing` 11:30, `/api/cron/alerts` 12:00. All require `CRON_SECRET`.
    Vercel Hobby allows daily crons only; on Pro you can make it hourly so
    "Instant" alerts run every hour.
 4. Alerts need a live inventory source (Trestle or RentCast); they never email
