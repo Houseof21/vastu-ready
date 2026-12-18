@@ -195,7 +195,7 @@ describe("AT-10 demo evidence is labeled and unknowns stay unknown", () => {
   it("demo homes report as demo-sourced; live zero values are unknown", () => {
     const demo = propertyEvidence(DEMO_PROPERTIES[0]);
     expect(demo.price.source).toBe("demo");
-    const live = propertyEvidence({ ...DEMO_PROPERTIES[0], source: "rentcast", sqft: 0, isDemo: false });
+    const live = propertyEvidence({ ...DEMO_PROPERTIES[0], details: undefined, source: "rentcast", sqft: 0, isDemo: false });
     expect(live.sqft.state).toBe("unknown");
     expect(live.privatePool.state).toBe("unknown");
     expect(live.driveMinutes.state).toBe("estimated");

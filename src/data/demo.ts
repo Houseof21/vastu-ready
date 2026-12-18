@@ -534,3 +534,34 @@ for (const p of DEMO_PROPERTIES) {
 export function getDemoProperty(id: string): Property | undefined {
   return DEMO_PROPERTIES.find((p) => p.id === id);
 }
+
+// ---- Demo layout evidence (fictional) ---------------------------------------
+// Per-level details for the Dream Home builder. Some homes are intentionally
+// incomplete or conflicting so "potential match / needs verification" is visible.
+import type { PropertyDetails, Evidence } from "@/domain/evidence";
+
+const d = <T,>(value: T): Evidence<T> => ({ value, state: "reported", source: "demo", observedAt: null });
+
+const DEMO_DETAILS: Record<string, PropertyDetails> = {
+  "p-cardinal": { stories: d(2), primaryLevel: d("main"), bedroomsMain: d(2), bedroomsUpper: d(3), fullBaths: d(4), fullBathMain: d(true), officeMain: d(true), privatePool: d(false), hoaMonthly: d(75) },
+  "p-stillwater": { stories: d(2), primaryLevel: d("upper"), bedroomsMain: d(1), bedroomsUpper: d(4), fullBathMain: d(true), privatePool: d(true), communityPool: d(false), hoaMonthly: d(0) },
+  "p-birchwood": { stories: d(1), primaryLevel: d("main"), bedroomsMain: d(4), fullBathMain: d(true), stepFreeEntry: d(true), hoaMonthly: d(0), privatePool: d(false) },
+  "p-hadley": { stories: d(2), primaryLevel: d("main"), bedroomsMain: d(1), bedroomsUpper: d(3), fullBathMain: d(true), officeMain: d(false) },
+  // Missing per-level counts on purpose (layout unknown).
+  "p-marshfern": { stories: d(3), primaryLevel: d("main"), basement: d(true), communityPool: d(true) },
+  // No layout data at all.
+  "p-ember": {},
+  // Sources disagree on main-level bedrooms → verification queue.
+  "p-greystone": {
+    stories: d(2),
+    primaryLevel: d("main"),
+    bedroomsMain: { value: 2, state: "conflicting", source: "demo", observedAt: null, conflicts: [{ value: 3, source: "floorplan" }] },
+    fullBathMain: d(true),
+  },
+  "p-hollowoak": { stories: d(2), primaryLevel: d("upper"), bedroomsMain: d(0), bedroomsUpper: d(4), fullBathMain: d(false) },
+  "p-thistle": { stories: d(1), primaryLevel: d("main"), bedroomsMain: d(3), fullBathMain: d(true), privatePool: d(true) },
+  "p-redmaple": { stories: d(2), primaryLevel: d("main"), bedroomsMain: d(2), bedroomsUpper: d(3), fullBathMain: d(true), officeMain: d(true), privatePool: d(true), hoaMonthly: d(120) },
+};
+for (const p of DEMO_PROPERTIES) {
+  if (DEMO_DETAILS[p.id]) p.details = DEMO_DETAILS[p.id];
+}

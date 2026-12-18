@@ -30,6 +30,7 @@ export type PersistedState = {
   mlsConnections: MlsConnection[];
   savedSearches: SavedSearch[];
   workspaces: Workspace[];
+  hotSheetReview: import("@/domain/activity").ReviewState;
 };
 
 const KEYS: (keyof PersistedState)[] = [
@@ -43,6 +44,7 @@ const KEYS: (keyof PersistedState)[] = [
   "mlsConnections",
   "savedSearches",
   "workspaces",
+  "hotSheetReview",
 ];
 
 /** Select exactly the persistable fields from a larger state object. */

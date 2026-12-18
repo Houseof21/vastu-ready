@@ -5,6 +5,7 @@ import type { Property } from "@/domain/property";
 import type { UserPreferences } from "@/domain/profile";
 import type { RealtorProfile, MlsConnection } from "@/domain/realtor";
 import type { SavedSearch } from "@/domain/search";
+import { emptyReview, sanitizeReview, type ReviewState } from "@/domain/activity";
 import type { Workspace } from "@/domain/workspace";
 
 /**
@@ -38,6 +39,8 @@ type State = {
   mlsConnections: MlsConnection[];
   savedSearches: SavedSearch[];
   workspaces: Workspace[];
+  /** Hot Sheet review state — owner-scoped, synced across the user's devices. */
+  hotSheetReview: ReviewState;
 };
 
 const KEY = "vastu-ready:user-state:v2";
@@ -53,6 +56,7 @@ const EMPTY: State = {
   mlsConnections: [],
   savedSearches: [],
   workspaces: [],
+  hotSheetReview: emptyReview(),
 };
 /** Floor-plan data URLs above this size aren't persisted (localStorage quota). */
 const MAX_PERSIST_FLOORPLAN = 1_200_000;
@@ -98,6 +102,7 @@ function hydrateOnce() {
         mlsConnections: Array.isArray(parsed.mlsConnections) ? parsed.mlsConnections : [],
         savedSearches: Array.isArray(parsed.savedSearches) ? parsed.savedSearches : [],
         workspaces: Array.isArray(parsed.workspaces) ? parsed.workspaces : [],
+        hotSheetReview: sanitizeReview(parsed.hotSheetReview),
       };
     }
   } catch {
@@ -205,8 +210,15 @@ const actions = {
     }),
   removeWorkspace: (id: string) =>
     setState({ ...state, workspaces: state.workspaces.filter((x) => x.id !== id) }),
+  // --- Hot Sheet review state (functional update keeps concurrent edits safe) ---
+  updateReview: (fn: (r: ReviewState) => ReviewState) => setState({ ...state, hotSheetReview: fn(state.hotSheetReview) }),
   /** Replace the provided fields with remotely-loaded state (cross-device sync). */
-  mergeRemote: (partial: Partial<State>) => setState({ ...state, ...partial }),
+  mergeRemote: (partial: Partial<State>) =>
+    setState({
+      ...state,
+      ...partial,
+      ...(partial.hotSheetReview ? { hotSheetReview: sanitizeReview(partial.hotSheetReview) } : {}),
+    }),
 };
 
 export type UserState = State & typeof actions & {
