@@ -108,7 +108,24 @@ default `'mock'`); it cannot have run anywhere, so it was corrected in place.
 | CRM / calendar / showing-service connectors | ⛔ | need vendor approval + credentials (e.g. Follow Up Boss) |
 | Brokerage analytics (privacy-safe, sample sizes shown) | ⏳ | |
 
-## Phase 4
+## Phase 4 (P3) checklist — status 2026-12-18 (branch `feat/master-phase4`)
+
+Test evidence: 29 files / **231 tests**; DB 56 tests; browser: new-construction buckets,
+cost panel, 0 console errors.
+
+| Item | Status | Notes |
+|---|---|---|
+| Ownership cost calculator (editable, provided vs estimate, PMI rule, fixture-checked P&I) | ✅ | `domain/ownership-cost.ts`, property page panel |
+| Transaction checklist (agent-entered dates with source, states, history, agent-only) | ✅ | `domain/transaction.ts`, workspace Transaction tab; no legal deadlines assumed |
+| New construction: lots/plans/compatibility, builder-confirmed facing only, itemized price + as-of, stale flag | ✅ (demo data) | `domain/builder.ts`, `/new-construction`; fictional builders; no builder feed |
+| Builder partner portal / CSV import | ⏳ | |
+| Property potential / renovation concepts | ⏳ | |
+| Secure document vault + inspection summaries | ⏳ | needs Supabase Storage policies + approved AI provider for summaries |
+| Lifestyle routing / school data | ⛔ | needs licensed routing + school-boundary sources |
+| Comps / value context from licensed data | ⛔ | needs licensed comps source (demo comps remain labeled sample data) |
+| Post-close reminders, referrals, API/marketplace | ⏳ | |
+
+## Phase 4 (original notes)
 
 Planned; see master prompt. Not started. Blocked items will be listed here as they
 are reached (CRM connectors, calendar/showing services, e-sign, routing, AI provider,

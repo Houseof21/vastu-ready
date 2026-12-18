@@ -77,10 +77,12 @@ export type Workspace = {
   household?: import("./household").Household;
   /** Agent pipeline record (stage, consent, history). Agent-only. */
   crm?: import("./crm").CrmRecord;
+  /** Agent-entered transaction checklist (dates only from real documents). Agent-only. */
+  transaction?: import("./transaction").Transaction;
   createdAt: number;
 };
 
-export type ClientWorkspaceView = Omit<Workspace, "realtorPrivateNotes" | "crm">;
+export type ClientWorkspaceView = Omit<Workspace, "realtorPrivateNotes" | "crm" | "transaction">;
 
 export function newWorkspace(id: string, clientName: string, realtorName: string): Workspace {
   return {
@@ -99,8 +101,9 @@ export function newWorkspace(id: string, clientName: string, realtorName: string
 export function clientView(ws: Workspace): ClientWorkspaceView {
   // Exclude realtorPrivateNotes by destructuring it out.
   // Exclude agent-only data: private notes and the pipeline/CRM record.
-  const { realtorPrivateNotes: _private, crm: _crm, ...rest } = ws;
+  const { realtorPrivateNotes: _private, crm: _crm, transaction: _tx, ...rest } = ws;
   void _private;
   void _crm;
+  void _tx;
   return rest;
 }

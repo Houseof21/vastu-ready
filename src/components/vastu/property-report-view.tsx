@@ -6,6 +6,7 @@ import { Container } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { PropertyReport } from "./property-report";
 import { PreTourPanel } from "@/components/property/pretour-panel";
+import { OwnershipCostPanel } from "@/components/property/ownership-cost-panel";
 import { useScoredProperty, usePreferences } from "@/lib/use-scored";
 import { useHydrated } from "@/components/providers/user-state";
 
@@ -30,6 +31,7 @@ export function PropertyReportView({ id }: { id: string }) {
           <>
             <PropertyReport property={scored.property} analysis={scored.analysis} prefs={prefs} />
             <div id="pre-tour"><PreTourPanel property={scored.property} /></div>
+            <OwnershipCostPanel property={scored.property} />
           </>
         ) : !hydrated ? (
           <div className="py-24 text-center text-muted">Loading report…</div>

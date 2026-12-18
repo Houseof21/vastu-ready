@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Save } from "lucide-react";
 import { Eyebrow } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,10 @@ export function DreamHomeSearch() {
             confirmed to fit from homes that still need a detail verified.
           </p>
         </div>
-        <Button onClick={() => setSaving(true)}><Save size={14} /> Save search</Button>
+        <div className="flex items-center gap-3">
+          <Link href="/new-construction" className="text-sm font-medium text-forest hover:underline">New construction →</Link>
+          <Button onClick={() => setSaving(true)}><Save size={14} /> Save search</Button>
+        </div>
       </div>
       {demoOnly ? <FictionalBanner className="mt-5" /> : live ? <RealListingBanner className="mt-5" /> : null}
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">

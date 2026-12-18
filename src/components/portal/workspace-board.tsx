@@ -6,6 +6,7 @@ import { Heart, ThumbsUp, X, MessageSquare, CalendarClock, ListChecks, Lock, Plu
 import { HouseholdPanel } from "./household-panel";
 import { FeedbackSuggestions } from "./feedback-suggestions";
 import { PassReasons } from "./pass-reasons";
+import { TransactionTab } from "./transaction-tab";
 import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
@@ -20,7 +21,7 @@ import {
   type Reaction,
 } from "@/domain/workspace";
 
-type Tab = "homes" | "household" | "tours" | "tasks" | "messages" | "notes";
+type Tab = "homes" | "household" | "tours" | "tasks" | "messages" | "notes" | "transaction";
 
 /**
  * The shared client–realtor workspace. `actor` is who is viewing. When the actor
@@ -45,6 +46,7 @@ export function WorkspaceBoard({ workspaceId, actor }: { workspaceId: string; ac
     { key: "messages", label: "Messages", icon: <MessageSquare size={14} /> },
     { key: "tasks", label: "Tasks", icon: <ListChecks size={14} />, realtorOnly: true },
     { key: "notes", label: "Private notes", icon: <Lock size={14} />, realtorOnly: true },
+    { key: "transaction", label: "Transaction", icon: <ListChecks size={14} />, realtorOnly: true },
   ];
   const visibleTabs = tabs.filter((t) => !t.realtorOnly || !isClient);
 
@@ -86,6 +88,7 @@ export function WorkspaceBoard({ workspaceId, actor }: { workspaceId: string; ac
         {tab === "messages" ? <MessagesTab ws={safe} /> : null}
         {tab === "tasks" && !isClient ? <TasksTab ws={ws} actor={actor} update={update} /> : null}
         {tab === "notes" && !isClient ? <NotesTab ws={ws} update={update} /> : null}
+        {tab === "transaction" && !isClient ? <TransactionTab ws={ws} update={update} /> : null}
       </div>
     </div>
   );
