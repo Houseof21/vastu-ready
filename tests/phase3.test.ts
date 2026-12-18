@@ -57,3 +57,18 @@ describe("lead capture validation", () => {
     expect(rl("ip", 60_001)).toBe(true);
   });
 });
+
+import { planTeamMigration } from "@/domain/team-migration";
+import { emptySavedSearch } from "@/domain/search";
+describe("team migration plan", () => {
+  it("maps clients, latest criteria (legacy migrated), stage and private notes", () => {
+    const ws = newWorkspace("w1", "Rivera", "A");
+    ws.realtorPrivateNotes = [{ id: "n", text: "pre-approved 900k", at: 1 }];
+    ws.crm = moveStage(newCrm(1), "touring", 2);
+    const s = { ...emptySavedSearch("s1"), workspaceId: "w1", hard: { maxBudget: 900_000, minBeds: 4, minBaths: null, minSqft: null, minLotAcres: null, maxDriveMinutes: null, acceptableFacings: [] } };
+    const [p] = planTeamMigration([ws], [s]);
+    expect(p).toMatchObject({ name: "Rivera", stage: "touring", notes: ["pre-approved 900k"] });
+    expect(p.criteria?.rules.map((r) => r.field).sort()).toEqual(["beds", "price"]);
+    expect(planTeamMigration([newWorkspace("w2", "X", "A")], [])[0].criteria).toBeNull();
+  });
+});

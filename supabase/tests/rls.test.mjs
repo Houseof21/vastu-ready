@@ -7,7 +7,7 @@ const U = {
 };
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log("  ✗", m); } };
-export default async function (db) {
+export default async function rlsTests(db) {
   await db.exec(`grant select, insert, update, delete on all tables in schema public to authenticated, anon;
                  grant execute on all functions in schema public to authenticated, anon;`);
   for (const [k, id] of Object.entries(U)) await db.query("insert into auth.users(id,email) values ($1,$2)", [id, `${k}@x.test`]);
@@ -66,6 +66,36 @@ export default async function (db) {
   ok((await as(U.buyer, "select * from subscriptions")).rows.length === 0, "subscriptions: can't read others'");
   ok(!!(await tryAs(U.agent, "update subscriptions set plan='team' where user_id=$1", [U.agent])) || (await as(U.agent, "select plan from subscriptions")).rows[0].plan === "pro", "subscriptions: user can't self-grant a plan");
 
+  await rpcTests(db, ok, U, as, tryAs);
   console.log(`RLS tests: ${pass} passed, ${fail} failed`);
   if (fail) process.exitCode = 1;
+}
+
+// ---- 0008 RPC tests -------------------------------------------------------------
+export async function rpcTests(db, ok, U, as, tryAs) {
+  const fresh = "00000000-0000-0000-0000-0000000000e1";
+  const joiner = "00000000-0000-0000-0000-0000000000e2";
+  for (const id of [fresh, joiner]) await db.query("insert into auth.users(id,email) values ($1,$2)", [id, `${id.slice(-2)}@x.test`]);
+  const org = (await as(fresh, "select public.create_organization('Fresh Team', 2) as id")).rows[0].id;
+  ok((await as(fresh, "select role from memberships where org_id=$1", [org])).rows[0]?.role === "owner", "create_organization makes caller owner");
+  ok(!!(await tryAs(null, "select public.create_organization('Anon')")), "anon can't create an organization");
+  ok(!!(await tryAs(joiner, "select public.create_invite($1, null, 'agent')", [org])), "non-member can't create org invite");
+  const token = (await as(fresh, "select public.create_invite($1, null, 'agent', 7) as t", [org])).rows[0].t;
+  ok(typeof token === "string" && token.length >= 32, "raw token returned once");
+  const stored = (await db.query("select token_hash from invites where org_id=$1", [org])).rows[0].token_hash;
+  ok(stored !== token && stored.length === 64, "only the token hash is stored");
+  ok((await as(joiner, "select public.accept_invite($1) as r", [token])).rows[0].r === "agent", "invite accepted");
+  ok((await as(joiner, "select * from organizations")).rows.some((r) => r.id === org), "joiner now sees the org");
+  ok(!!(await tryAs(joiner, "select public.accept_invite($1)", [token])), "invite can't be reused");
+  const t2 = (await as(fresh, "select public.create_invite($1, null, 'agent') as t", [org])).rows[0].t;
+  const h2 = (await db.query("select token_hash from invites where used_at is null and org_id=$1", [org])).rows[0].token_hash;
+  await as(fresh, "select public.revoke_invite($1)", [h2]);
+  ok(!!(await tryAs(U.buyer, "select public.accept_invite($1)", [t2])), "revoked invite rejected");
+  const cid = (await as(joiner, "select public.create_client_with_profile($1,'New Buyer','{\"rules\":[]}'::jsonb) as id", [org])).rows[0].id;
+  ok((await as(joiner, "select version from client_profiles where client_id=$1", [cid])).rows[0]?.version === 1, "client created with profile v1");
+  ok((await as(U.other, "select * from clients where id=$1", [cid])).rows.length === 0, "other org can't see the new client");
+  const ct = (await as(joiner, "select public.create_invite(null, $1, 'buyer') as t", [cid])).rows[0].t;
+  await as(U.buyer, "select public.accept_invite($1)", [ct]);
+  ok((await as(U.buyer, "select * from clients where id=$1", [cid])).rows.length === 1, "client invite grants the buyer access");
+  ok((await as(U.buyer, "select * from agent_notes where client_id=$1", [cid])).rows.length === 0, "…but never private notes");
 }

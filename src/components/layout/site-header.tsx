@@ -81,7 +81,7 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur print:hidden">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link href={home} className="flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-md bg-forest text-sm font-bold text-white">V</span>

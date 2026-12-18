@@ -9,6 +9,7 @@ import { RealtorProfileForm } from "@/components/mls/realtor-profile-form";
 import { ConnectMlsWizard } from "@/components/mls/connect-wizard";
 import { ConnectionDashboard } from "@/components/mls/connection-dashboard";
 import { BillingCard } from "@/components/billing/billing-card";
+import { TeamSettings } from "@/components/billing/team-settings";
 import { IntegrationStatus } from "@/components/billing/integration-status";
 import { emptyRealtorProfile, type MlsConnection } from "@/domain/realtor";
 
@@ -62,6 +63,7 @@ export default function SettingsPage() {
 
       <div className="mt-6 space-y-6">
         <BillingCard />
+        <TeamSettings />
         <RealtorProfileForm />
 
         <div>

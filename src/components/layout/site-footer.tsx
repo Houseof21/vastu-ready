@@ -3,7 +3,7 @@ import { brand } from "@/config/brand";
 /** Footer carries the cultural-framework + not-a-guarantee disclaimer. */
 export function SiteFooter() {
   return (
-    <footer className="mt-16 border-t border-line bg-surface-2">
+    <footer className="mt-16 border-t border-line bg-surface-2 print:hidden">
       <div className="container-page py-10">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-md">

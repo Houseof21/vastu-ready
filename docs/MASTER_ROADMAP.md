@@ -80,8 +80,8 @@ review → undo, review persists across reload, 0px horizontal overflow, 0 conso
 
 ## Phase 3 (P2) checklist — status 2026-12-18 (branch `feat/master-phase3`)
 
-Test evidence: `npx vitest run` 28 files / **223 tests**; **`npm run test:db`**: all 7
-migrations applied to real Postgres (PGlite) + **24 RLS tests passing**; browser:
+Test evidence: `npx vitest run` 28 files / **224 tests**; **`npm run test:db`**: all 8
+migrations applied to real Postgres (PGlite) + **37 RLS/RPC tests passing**; browser:
 demo agent page, 404 for unknown slug, lead API 400/503/400(honeypot), pipeline stage
 move with history; 0 console errors; 0px mobile overflow.
 
@@ -94,10 +94,15 @@ default `'mock'`); it cannot have run anywhere, so it was corrected in place.
 | Migration + RLS test harness | ✅ | `supabase/tests/`, `npm run test:db` |
 | Client pipeline (stages, history, consent, real signals) | ✅ | `/pipeline`, `domain/crm.ts`; CRM never in client view |
 | Agent public page + consented lead capture | 🔌 | `/a/[slug]`, `/api/leads`; demo page `/a/demo`; live needs Supabase service role + page row |
-| App wired to the new tables (per-user JSONB → shared tables) | ⏳ | next: data access layer + migration of workspaces/searches into clients/client_profiles |
-| Seat management UI, invites (expiring/revocable), Stripe seat quantity | ⏳ | schema + trigger ready; Stripe seat proration needs approved pricing |
-| Agent page editor in Settings | ⏳ | |
-| Branded PDF/search reports, embeddable widget | ⏳ | |
+| Team RPCs: create team, invites (hashed, single-use, expiring, revocable), accept, client+profile create | ✅ (DB) | migration 0008; **37 DB tests** incl. a caught NULL-role bypass (fixed) |
+| Data access layer over shared tables (RLS as the user) | 🔌 | `lib/team-repo.ts`; needs Supabase configured |
+| Settings → Team (seats in use, members, invite link) + `/join` | 🔌 | honest "accounts not on" state in demo |
+| Move local clients/searches/notes into team tables (previewed, local copies kept) | 🔌 | `domain/team-migration.ts` (tested) + Settings action |
+| Agent page editor in Settings | 🔌 | upsert under RLS; `/a/[slug]` reads enabled pages |
+| Clients/workspaces UI reading from shared tables (multi-user live collaboration) | ⏳ | biggest remaining Phase 3 item |
+| Stripe seat quantity / proration | ⛔ | needs approved Team pricing |
+| Branded printable report (PDF via browser) | ✅ | `/report/[id]`; demo label, sources, disclaimers; header hidden in print |
+| Embeddable search/Vastu widget | ⏳ | |
 | CRM / calendar / showing-service connectors | ⛔ | need vendor approval + credentials (e.g. Follow Up Boss) |
 | Brokerage analytics (privacy-safe, sample sizes shown) | ⏳ | |
 

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { CheckCircle2, XCircle, HelpCircle, Copy, ClipboardList } from "lucide-react";
 import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
@@ -105,6 +106,7 @@ export function PreTourPanel({ property }: { property: Property }) {
           >
             <Copy size={13} /> {copied ? "Copied" : "Copy checklist"}
           </Button>
+          <Link href={`/report/${encodeURIComponent(property.id)}`} className="text-sm font-medium text-forest hover:underline">Printable report</Link>
           <span className="text-xs text-muted">You send it yourself — nothing is emailed automatically. Remote checks don&apos;t replace an inspection.</span>
         </div>
       </CardBody>
