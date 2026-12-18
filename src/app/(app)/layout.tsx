@@ -12,6 +12,9 @@ import type { Property } from "@/domain/property";
  * context. If a live fetch fails or returns nothing, we fall back to the demo set
  * so the app always has homes to show — and the UI shows the sample-data notice.
  */
+// Re-resolve live inventory every 30 minutes instead of freezing it at build time.
+export const revalidate = 1800;
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const provider = getPropertyProvider();
   let fetched: Property[] = [];

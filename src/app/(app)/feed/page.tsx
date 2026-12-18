@@ -7,6 +7,9 @@ import { getPropertyProvider } from "@/providers/property";
 
 export const metadata: Metadata = { title: "Discover homes" };
 
+// Re-resolve live inventory every 30 minutes instead of freezing it at build time.
+export const revalidate = 1800;
+
 export default async function FeedPage() {
   const provider = getPropertyProvider();
   let live = false;
