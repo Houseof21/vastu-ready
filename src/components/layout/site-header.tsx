@@ -59,6 +59,7 @@ const REALTOR_NAV = [
   { href: "/hot-sheet", label: "Hot Sheet" },
   { href: "/search", label: "Search" },
   { href: "/clients", label: "Clients" },
+  { href: "/pipeline", label: "Pipeline" },
   { href: "/verify", label: "Verify" },
   { href: "/tours", label: "Tours" },
   { href: "/tasks", label: "Tasks" },

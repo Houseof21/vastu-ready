@@ -75,10 +75,12 @@ export type Workspace = {
   realtorPrivateNotes: PrivateNote[];
   /** Co-buyer household profiles + agreed shared requirements (optional). */
   household?: import("./household").Household;
+  /** Agent pipeline record (stage, consent, history). Agent-only. */
+  crm?: import("./crm").CrmRecord;
   createdAt: number;
 };
 
-export type ClientWorkspaceView = Omit<Workspace, "realtorPrivateNotes">;
+export type ClientWorkspaceView = Omit<Workspace, "realtorPrivateNotes" | "crm">;
 
 export function newWorkspace(id: string, clientName: string, realtorName: string): Workspace {
   return {
@@ -96,7 +98,9 @@ export function newWorkspace(id: string, clientName: string, realtorName: string
 /** The ONLY shape a client surface may read. Private notes are removed. */
 export function clientView(ws: Workspace): ClientWorkspaceView {
   // Exclude realtorPrivateNotes by destructuring it out.
-  const { realtorPrivateNotes: _private, ...rest } = ws;
+  // Exclude agent-only data: private notes and the pipeline/CRM record.
+  const { realtorPrivateNotes: _private, crm: _crm, ...rest } = ws;
   void _private;
+  void _crm;
   return rest;
 }

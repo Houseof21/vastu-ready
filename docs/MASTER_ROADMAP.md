@@ -78,7 +78,30 @@ review → undo, review persists across reload, 0px horizontal overflow, 0 conso
 | Map view, filter presets, list/table toggle on Hot Sheet | ⏳ | |
 | Agent timezone setting (display is fixed to America/New_York) | ⏳ | |
 
-## Phase 2–4
+## Phase 3 (P2) checklist — status 2026-12-18 (branch `feat/master-phase3`)
+
+Test evidence: `npx vitest run` 28 files / **223 tests**; **`npm run test:db`**: all 7
+migrations applied to real Postgres (PGlite) + **24 RLS tests passing**; browser:
+demo agent page, 404 for unknown slug, lead API 400/503/400(honeypot), pipeline stage
+move with history; 0 console errors; 0px mobile overflow.
+
+Found + fixed: migration 0001 could never apply (enum `data_source` lacked its own
+default `'mock'`); it cannot have run anywhere, so it was corrected in place.
+
+| Item | Status | Notes |
+|---|---|---|
+| Multi-tenant schema: orgs, seats, memberships, clients, assignment, household members, versioned profiles, private notes, invites, agent pages, leads | ✅ (DB) | migration 0007; RLS verified by tests (cross-tenant, notes, seat limit, consent) |
+| Migration + RLS test harness | ✅ | `supabase/tests/`, `npm run test:db` |
+| Client pipeline (stages, history, consent, real signals) | ✅ | `/pipeline`, `domain/crm.ts`; CRM never in client view |
+| Agent public page + consented lead capture | 🔌 | `/a/[slug]`, `/api/leads`; demo page `/a/demo`; live needs Supabase service role + page row |
+| App wired to the new tables (per-user JSONB → shared tables) | ⏳ | next: data access layer + migration of workspaces/searches into clients/client_profiles |
+| Seat management UI, invites (expiring/revocable), Stripe seat quantity | ⏳ | schema + trigger ready; Stripe seat proration needs approved pricing |
+| Agent page editor in Settings | ⏳ | |
+| Branded PDF/search reports, embeddable widget | ⏳ | |
+| CRM / calendar / showing-service connectors | ⛔ | need vendor approval + credentials (e.g. Follow Up Boss) |
+| Brokerage analytics (privacy-safe, sample sizes shown) | ⏳ | |
+
+## Phase 4
 
 Planned; see master prompt. Not started. Blocked items will be listed here as they
 are reached (CRM connectors, calendar/showing services, e-sign, routing, AI provider,

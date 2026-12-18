@@ -13,7 +13,9 @@ create extension if not exists "pgcrypto";
 -- ---------------------------------------------------------------------------
 -- Enums
 -- ---------------------------------------------------------------------------
-create type data_source as enum ('mls','floorplan','satellite','inference','manual','unknown','url');
+-- Fixed 2026-12-18: the original enum lacked 'mock' (the column default) and the app's other
+-- sources, so this migration could never apply. It cannot have run anywhere as written.
+create type data_source as enum ('mls','floorplan','satellite','inference','manual','unknown','url','mock','demo','rentcast','gis');
 create type verification_status as enum ('verified','likely','needs_verification','potential_concern');
 create type finding_status as enum ('strong','favorable','neutral','consideration','concern');
 create type severity as enum ('none','minor','moderate','major');
