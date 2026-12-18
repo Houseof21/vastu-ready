@@ -19,7 +19,7 @@ const DEFAULT_TOKEN_URL = "https://api-prod.corelogic.com/trestle/oidc/connect/t
 const DEFAULT_API_BASE = "https://api-prod.corelogic.com/trestle/odata";
 const TIMEOUT_MS = 12_000;
 
-async function withTimeout<T>(fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
+export async function withTimeout<T>(fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   try {
@@ -29,7 +29,7 @@ async function withTimeout<T>(fn: (signal: AbortSignal) => Promise<T>): Promise<
   }
 }
 
-async function getToken(ctx: MlsContext): Promise<{ token: string; apiBase: string } | { error: string }> {
+export async function getToken(ctx: MlsContext): Promise<{ token: string; apiBase: string } | { error: string }> {
   const creds = getCredentials(ctx.ownerKey, ctx.mlsKey);
   if (!creds || creds.kind !== "oauth") return { error: "No approved OAuth credentials configured" };
   const tokenUrl = creds.tokenUrl || DEFAULT_TOKEN_URL;

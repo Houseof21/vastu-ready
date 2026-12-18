@@ -13,6 +13,7 @@ import type {
 import { DEMO_PROPERTIES, getDemoProperty } from "@/data/demo";
 import { getMapsProvider } from "./maps";
 import { RentcastPropertyProvider, isRentcastConfigured } from "./rentcast";
+import { MlsCatalogProvider, isMlsCatalogConfigured } from "./mls-catalog";
 
 /**
  * Property data abstraction. The app never depends on a scraper: this interface
@@ -208,8 +209,10 @@ export const MockPropertyProvider: PropertyDataProvider = {
 };
 
 export function getPropertyProvider(): PropertyDataProvider {
-  // MLS/RESO/data-provider adapters branch on env here; mock otherwise.
-  // RentCast provides real, licensed listing facts when a key is configured.
+  // Priority: licensed MLS feed (Trestle) → RentCast → sample homes.
+  if (isMlsCatalogConfigured()) {
+    return MlsCatalogProvider;
+  }
   if (isRentcastConfigured()) {
     return RentcastPropertyProvider;
   }

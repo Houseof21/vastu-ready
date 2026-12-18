@@ -1,6 +1,8 @@
 import type { HotSheetEvent, HotSheetListing, HotSheetChangeType } from "@/domain/hotsheet";
 import { listingKey } from "@/domain/hotsheet";
 import type { ListingFacts } from "@/domain/listing";
+import type { Property, HomeType } from "@/domain/property";
+import type { PropertyVastu, VastuAttribute } from "@/domain/types";
 
 /**
  * RESO Web API (Data Dictionary) Property record → hot-sheet listing/event.
@@ -35,6 +37,14 @@ export type ResoProperty = {
   ModificationTimestamp?: string;
   Latitude?: number;
   Longitude?: number;
+  PropertyType?: string;
+  PropertySubType?: string;
+  CountyOrParish?: string;
+  SubdivisionName?: string;
+  NewConstructionYN?: boolean;
+  PoolPrivateYN?: boolean;
+  GarageSpaces?: number;
+  ArchitecturalStyle?: string[] | string;
   /** Present when the query used $expand=Media. */
   Media?: ResoMedia[];
 };
@@ -157,4 +167,97 @@ export function resoToEvent(
 /** Map a RESO OData `value` array to hot-sheet events. */
 export function resoBatchToEvents(records: ResoProperty[], sourceMls: string): HotSheetEvent[] {
   return records.map((r) => resoToEvent(r, sourceMls)).filter((e): e is HotSheetEvent => e != null);
+}
+
+// ---- RESO Property → catalog Property ---------------------------------------
+
+function unknownVastu(): PropertyVastu {
+  const none = <T>(): VastuAttribute<T> => ({ value: null, confidence: 0, source: "unknown" });
+  return {
+    facingDirection: none(),
+    entranceDirection: none(),
+    lotShape: none(),
+    roadPosition: none(),
+    openSpaceNE: none(),
+    kitchenZone: none(),
+    primaryBedroomZone: none(),
+    bathroomZones: none(),
+    staircaseZone: none(),
+    brahmasthan: none(),
+    garageZone: none(),
+    waterFeatures: none(),
+  };
+}
+
+function resoHomeType(r: ResoProperty): HomeType {
+  const t = `${r.PropertySubType ?? ""} ${r.PropertyType ?? ""}`.toLowerCase();
+  if (t.includes("townho")) return "townhouse";
+  if (t.includes("condo") || t.includes("apartment")) return "condo";
+  return "single_family";
+}
+
+/**
+ * Map a licensed RESO listing to the app's catalog Property so it can be browsed,
+ * scored and auto-matched like any other home. Pure and deterministic.
+ * Returns null without a key, a positive price, or coordinates (an honest card
+ * needs all three). Vastu is NEVER inferred from listing data: every attribute
+ * stays unknown until orientation is confirmed for the home.
+ */
+export function resoToProperty(
+  r: ResoProperty,
+  opts: { sourceMls: string; driveMinutes: number | null },
+): Property | null {
+  const key = r.ListingKey || r.ListingId;
+  if (!key) return null;
+  const price = num(r.ListPrice);
+  if (price == null || price <= 0) return null;
+  const lat = num(r.Latitude);
+  const lng = num(r.Longitude);
+  if (lat == null || lng == null) return null;
+
+  const facts = resoPropertyToFacts(r);
+  const line1 =
+    [r.StreetNumber, r.StreetDirPrefix, r.StreetName, r.StreetSuffix].filter(Boolean).join(" ").trim() ||
+    (r.UnparsedAddress ?? "").split(",")[0].trim() ||
+    "Address unavailable";
+  const style = Array.isArray(r.ArchitecturalStyle) ? r.ArchitecturalStyle[0] : r.ArchitecturalStyle;
+  const photos = facts?.photoUrls ?? [];
+  const garage = num(r.GarageSpaces) ?? 0;
+
+  return {
+    id: `mls-${opts.sourceMls}-${key}`,
+    address: {
+      line1,
+      city: r.City ?? "",
+      state: r.StateOrProvince ?? "",
+      zip: r.PostalCode ?? "",
+      neighborhood: r.SubdivisionName || (r.CountyOrParish ?? "").replace(/ County$/i, "") || r.City || "",
+    },
+    price: Math.round(price),
+    // Disclosed stand-in: list price, not an independent valuation.
+    estimatedValue: Math.round(price),
+    beds: num(r.BedroomsTotal) ?? 0,
+    baths: num(r.BathroomsTotalInteger) ?? 0,
+    sqft: num(r.LivingArea) ?? 0,
+    lotAcres: num(r.LotSizeAcres) ?? 0,
+    yearBuilt: num(r.YearBuilt) ?? 0,
+    homeType: resoHomeType(r),
+    style: style || r.PropertySubType || "unknown",
+    newConstruction: r.NewConstructionYN === true,
+    pool: r.PoolPrivateYN === true,
+    garageSpaces: garage,
+    // RESO doesn't carry garage entry side; leave the neutral value rather than guess.
+    garageType: "none",
+    privacy: "moderate",
+    heroImage: photos[0] ?? "",
+    images: photos,
+    coords: { lat, lng },
+    driveMinutes: opts.driveMinutes,
+    listingUrl: null,
+    vastu: unknownVastu(),
+    isDemo: false,
+    source: "mls",
+    comps: [],
+    listingFloorPlanUrl: facts?.floorPlanUrl ?? null,
+  };
 }

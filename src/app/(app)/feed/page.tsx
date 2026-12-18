@@ -21,7 +21,7 @@ export default async function FeedPage() {
   return (
     <Container className="py-8">
       <FeedHeader />
-      {live ? <RealListingBanner className="mt-5" /> : <FictionalBanner className="mt-5" />}
+      {live ? <RealListingBanner className="mt-5" source={provider.id === "mls" ? "mls" : "rentcast"} /> : <FictionalBanner className="mt-5" />}
       <div className="mt-8">
         <FeedGrid />
       </div>

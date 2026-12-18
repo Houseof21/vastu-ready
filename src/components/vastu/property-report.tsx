@@ -86,7 +86,7 @@ export function PropertyReport({
   return (
     <div className="space-y-8">
       {p.isDemo ? <FictionalBanner /> : null}
-      {p.source === "rentcast" ? <RealListingBanner /> : null}
+      {p.source === "rentcast" || p.source === "mls" ? <RealListingBanner source={p.source} /> : null}
       {p.source === "gis" ? <GisDerivedBanner /> : null}
       {isManual ? <ManualEntryBanner /> : null}
 
