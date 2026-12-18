@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { env, isSupabaseConfigured } from "@/lib/env";
 
 /**
@@ -11,9 +12,15 @@ import { env, isSupabaseConfigured } from "@/lib/env";
  * in between, and always return the `response` object so refreshed auth cookies
  * are written back to the browser.
  */
-export async function updateSession(request: NextRequest): Promise<NextResponse> {
+export type SessionResult = {
+  response: NextResponse;
+  supabase: SupabaseClient | null;
+  userId: string | null;
+};
+
+export async function updateSession(request: NextRequest): Promise<SessionResult> {
   let response = NextResponse.next({ request });
-  if (!isSupabaseConfigured()) return response;
+  if (!isSupabaseConfigured()) return { response, supabase: null, userId: null };
 
   const supabase = createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
     cookies: {
@@ -29,6 +36,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
   });
 
   // Do NOT insert logic between the client creation and getUser().
-  await supabase.auth.getUser();
-  return response;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  // `response` is read lazily: setAll may have replaced it during getUser().
+  return {
+    get response() {
+      return response;
+    },
+    supabase,
+    userId: user?.id ?? null,
+  };
 }

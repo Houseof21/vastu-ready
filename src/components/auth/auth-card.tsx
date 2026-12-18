@@ -24,6 +24,9 @@ export function AuthCard({ mode }: { mode: "sign-in" | "sign-up" }) {
   const params = useSearchParams();
   const { configured, signInPassword, signUpPassword, signInMagicLink } = useAuth();
   const signUp = mode === "sign-up";
+  // Only same-site relative paths (never "//host" or absolute URLs) — no open redirect.
+  const nextRaw = params.get("next");
+  const next = nextRaw && /^\/(?!\/)/.test(nextRaw) ? nextRaw : null;
 
   const [method, setMethod] = React.useState<Method>("password");
   const [email, setEmail] = React.useState("");
@@ -66,7 +69,7 @@ export function AuthCard({ mode }: { mode: "sign-in" | "sign-up" }) {
       }
       const r = await signInPassword(email, password);
       if (!r.ok) return setNote(r.error ?? "Couldn't sign in.");
-      router.push("/feed");
+      router.push(next ?? "/feed");
     } finally {
       setBusy(false);
     }
