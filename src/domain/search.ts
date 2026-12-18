@@ -52,6 +52,13 @@ export type SavedSearch = {
   facingMode: FacingMode;
   /** Buyer workspace this search belongs to (client-realtor shared), if any. */
   workspaceId: string | null;
+  /**
+   * v2 Dream Home criteria. When absent, the legacy `hard`/`flexible` fields are
+   * migrated on read (criteriaOf) without weakening any hard requirement.
+   */
+  criteria?: import("./criteria").SearchCriteria;
+  /** Who last edited the criteria (agent or buyer), for shared profiles. */
+  updatedBy?: "agent" | "buyer" | null;
   createdAt: number;
   updatedAt: number;
 };

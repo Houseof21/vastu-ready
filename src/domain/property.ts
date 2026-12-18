@@ -79,6 +79,11 @@ export type Property = {
    * home holds the north-up aerial used to confirm the EXTERIOR entrance.
    */
   listingFloorPlanUrl?: string | null;
+  /**
+   * Structured layout/feature evidence (per-level bedrooms, primary level, pools,
+   * HOA, step-free entry …). Absent fields are UNKNOWN — never inferred.
+   */
+  details?: import("./evidence").PropertyDetails;
 };
 
 /** Compact summary for feed cards / comparison rows. */

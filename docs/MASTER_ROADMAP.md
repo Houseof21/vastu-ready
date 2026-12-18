@@ -1,0 +1,81 @@
+# Vastu Ready — Master Roadmap & Checklist
+
+Source of truth for the master product brief (Vastu_Ready_Master_Claude_Prompt.md).
+Status legend: ✅ implemented + tested · 🟡 partial · 🔌 built, blocked on keys/approval ·
+⏳ planned · ⛔ needs owner decision. Nothing here is marked done without a passing test.
+
+## Phase 0 — Audit baseline (2026-12-18)
+
+- Branch `feat/master-phase1` from `feat/billing-mls-alerts` (unmerged; contains
+  billing, MLS catalog, alerts). `main` = live demo at vastu-ready.vercel.app.
+- Next.js 16.3.8, React 19.2.8, TypeScript 5, Tailwind 4, Supabase SSR, Stripe 23.4,
+  Vitest 5. Baseline: 18 files / **134 tests passing**, tsc, eslint, `next build` green.
+- Migrations present: 0001_init, 0002_user_state (per-user JSONB), 0003_billing,
+  0004_alerts. State: localStorage + optional Supabase JSONB mirror.
+- No external service configured in production (feed shows fictional homes).
+- Audit findings that Phase 1 fixes:
+  - Hot sheet sorts by `updatedAt` → an edited listing re-ranks as "new" (violates AT-1).
+  - Saved search is a flat hard/flexible model; facing is the only
+    required/preferred toggle; no Avoid, no per-level layout, no unknown handling.
+  - `matchesHard` collapses unknown into fail; no "potential match" bucket.
+  - Vastu is scored for every profile (no true opt-out).
+  - Property facts are bare numbers (0 = unknown); only Vastu attrs carry provenance.
+
+## Architecture decisions (Phase 1)
+
+- `domain/evidence.ts` — `Evidence<T>` (value | unknown, state: confirmed / reported /
+  estimated / conflicting / unknown, source, observedAt, optional confidence, conflicts).
+  Source precedence per attribute; manual confirmation outranks inference; disagreement
+  at the top tier → `conflicting` (never silently overwritten).
+- `domain/criteria.ts` — schema-versioned `SearchCriteria` (v2): rules over a typed
+  field catalog, each Required / Preferred / Avoid / No preference, OR groups via
+  multi-value, explicit Vastu opt-in (`vastuEnabled=false` removes Vastu rules AND
+  scoring). Validation flags contradictions before save. Lossless migration from
+  legacy `SavedSearch` (hard → required; facing mode preserved).
+- `domain/match.ts` — one evaluator used by Discover, searches, Hot Sheet client
+  matches, reverse match and alerts. Buckets: confirmed / potential / fail. Estimated
+  evidence never satisfies a Required rule. Preference score = passed weight / total
+  preferred weight (unknown adds nothing — cannot inflate). Completeness reported separately.
+- `domain/nl-search.ts` — deterministic parser → editable chips + clarifications;
+  never applies ambiguous terms silently; optional LLM later behind a flag.
+- `domain/activity.ts` — Hot Sheet 2.0: listed-at with precision (datetime/date/unknown),
+  first-observed, modified, events from snapshot diffs (new / recently discovered /
+  price / status / back on market), chronological ordering with stable tie-break,
+  cursor pagination, per-user review state (seen ≠ reviewed, per-event review, undo,
+  session baseline for "since last visit").
+- RESO mapping (verified standard names: MainLevelBedrooms, OnMarketTimestamp,
+  OnMarketDate, OriginalEntryTimestamp, PoolPrivateYN, PoolCommunityYN). Doorify's
+  actual field population is UNVERIFIED until approved access; adapter treats absent
+  fields as unknown.
+
+## Phase 1 (P0) checklist
+
+| Item | Status |
+|---|---|
+| Roadmap + baseline | ✅ |
+| Evidence model + source precedence + conflicts | ⏳ |
+| Criteria schema v2 + validation + legacy migration | ⏳ |
+| 3-bucket evidence-aware matching (AT-4..7) | ⏳ |
+| Conversational search parser (deterministic) | ⏳ |
+| Hot Sheet chronology / activity events / pagination (AT-1, AT-2) | ⏳ |
+| Per-user review state, bulk + undo, cross-device via user_state (AT-3) | ⏳ |
+| Demo activity dataset (fictional, timestamps, per-level rooms, gaps) | ⏳ |
+| Dream Home Search Builder UI (quick + advanced, chips, zero-result help) | ⏳ |
+| Hot Sheet 2.0 UI (tabs, time filters, review, client-match counts) | ⏳ |
+| Search results in buckets + near misses | ⏳ |
+| Alerts + auto-match on the shared engine | ⏳ |
+| Migrations: listing catalog/events, review state, evidence | ⏳ |
+| Automated estimated facing pipeline (queue + cache) | ⏳ |
+| Landing / app shell refresh | ⏳ |
+
+## Phase 2–4
+
+Planned; see master prompt. Not started. Blocked items will be listed here as they
+are reached (CRM connectors, calendar/showing services, e-sign, routing, AI provider,
+comps licensing, builder feeds).
+
+## Owner actions outstanding
+
+- Merge decision for `feat/billing-mls-alerts` and this branch (no production deploy
+  without approval).
+- Keys per `docs/SETUP.md`; Doorify/Trestle approval; real plan prices.
