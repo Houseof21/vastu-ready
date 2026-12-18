@@ -1,7 +1,17 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/mls-sync", "schedule": "0 11 * * *" },
-    { "path": "/api/cron/alerts", "schedule": "0 12 * * *" }
+    {
+      "path": "/api/cron/mls-sync",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/facing",
+      "schedule": "30 11 * * *"
+    },
+    {
+      "path": "/api/cron/alerts",
+      "schedule": "0 12 * * *"
+    }
   ]
 }

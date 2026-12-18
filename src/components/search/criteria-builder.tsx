@@ -284,25 +284,27 @@ function FieldRow({
   const mode: Mode = rule?.mode ?? "none";
   const inputId = `f-${def.key}`;
   return (
-    <div className="grid gap-2 py-3 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
-      <div>
-        <p className="text-sm font-medium text-ink" id={`${inputId}-label`}>{def.label}</p>
-        {def.help ? <p className="text-xs text-muted">{def.help}</p> : null}
-        {rule ? <div className="mt-2"><ValueEditor def={def} rule={rule} onRule={onRule} labelledBy={`${inputId}-label`} /></div> : null}
+    <div className="py-3">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-sm font-medium text-ink" id={`${inputId}-label`}>{def.label}</p>
+          {def.help ? <p className="text-xs text-muted">{def.help}</p> : null}
+        </div>
+        <div role="radiogroup" aria-labelledby={`${inputId}-label`} className="flex flex-wrap gap-1">
+          {(["none", "required", "preferred", "avoid"] as Mode[]).map((m) => (
+            <button
+              key={m}
+              role="radio"
+              aria-checked={mode === m}
+              onClick={() => onMode(m)}
+              className={`rounded-pill border px-2.5 py-1 text-xs ${mode === m ? (m === "avoid" ? "border-concern bg-concern-soft text-concern" : "border-forest bg-sage-soft text-forest") : "border-line text-ink-2 hover:bg-surface-2"}`}
+            >
+              {MODE_LABEL[m]}
+            </button>
+          ))}
+        </div>
       </div>
-      <div role="radiogroup" aria-labelledby={`${inputId}-label`} className="flex flex-wrap gap-1">
-        {(["none", "required", "preferred", "avoid"] as Mode[]).map((m) => (
-          <button
-            key={m}
-            role="radio"
-            aria-checked={mode === m}
-            onClick={() => onMode(m)}
-            className={`rounded-pill border px-2.5 py-1 text-xs ${mode === m ? (m === "avoid" ? "border-concern bg-concern-soft text-concern" : "border-forest bg-sage-soft text-forest") : "border-line text-ink-2 hover:bg-surface-2"}`}
-          >
-            {MODE_LABEL[m]}
-          </button>
-        ))}
-      </div>
+      {rule ? <div className="mt-2"><ValueEditor def={def} rule={rule} onRule={onRule} labelledBy={`${inputId}-label`} /></div> : null}
     </div>
   );
 }

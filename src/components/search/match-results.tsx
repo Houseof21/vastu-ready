@@ -88,7 +88,7 @@ function MatchRow({ m }: { m: Matched }) {
   const p = m.property;
   const tone = m.match.bucket === "confirmed" ? "good" : m.match.bucket === "potential" ? "caution" : "concern";
   const show = m.match.bucket === "confirmed"
-    ? m.match.rules.filter((r) => r.hard).slice(0, 4)
+    ? m.match.rules.filter((r) => r.hard).slice(0, 8)
     : [...m.match.failed, ...m.match.unresolved].slice(0, 5);
   return (
     <Card>

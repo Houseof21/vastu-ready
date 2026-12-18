@@ -262,6 +262,10 @@ export function propertyEvidence(p: Property): EvidenceMap {
   const privatePool =
     d.privatePool ?? (demo || p.source === "manual" ? ev(p.pool, b.state, b.source) : unknownEvidence<boolean>());
 
+  // Fictional homes never claim an MLS/agent source, even if their seed data says so.
+  const demoize = <T,>(e: Evidence<T>): Evidence<T> =>
+    demo && e.value != null && (e.state === "reported" || e.state === "confirmed") ? { ...e, state: "reported", source: "demo" } : e;
+
   return {
     price: num(p.price),
     city: p.address.city ? ev(p.address.city, b.state, b.source) : unknownEvidence(),
@@ -289,7 +293,7 @@ export function propertyEvidence(p: Property): EvidenceMap {
     basement: orNull(d.basement),
     driveMinutes: drive,
     homeType: ev(p.homeType, b.state, b.source),
-    facing,
-    entrance: fromVastuAttr(p.vastu?.entranceDirection),
+    facing: demoize(facing),
+    entrance: demoize(fromVastuAttr(p.vastu?.entranceDirection)),
   };
 }
