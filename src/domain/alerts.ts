@@ -65,3 +65,29 @@ export function alertEmail(input: { searchName: string; searchId: string; matche
     `<a href="${esc(`${base}/searches/${encodeURIComponent(input.searchId)}`)}">Manage this alert</a></p></div>`;
   return { subject, html, text };
 }
+
+// ---- Change alerts (Opportunity Radar → email) ---------------------------------
+
+import type { Opportunity } from "./opportunity";
+import { OPPORTUNITY_LABEL } from "./opportunity";
+
+export function radarEmail(input: { searchName: string; searchId: string; items: { o: Opportunity; address: string }[]; appUrl: string }) {
+  const base = input.appUrl.replace(/\/$/, "");
+  const name = input.searchName || "your saved search";
+  const subject = `${input.items.length} update${input.items.length === 1 ? "" : "s"} for “${name}”`;
+  const rows = input.items.map(({ o, address }) => ({
+    title: `${OPPORTUNITY_LABEL[o.type]}: ${address}`,
+    why: o.why,
+    status: o.bucket === "confirmed" ? "Meets every must-have" : "Needs verification before touring",
+    url: `${base}/property/${encodeURIComponent(o.propertyId)}`,
+  }));
+  const text =
+    `Updates for ${name}:\n\n` +
+    rows.map((r) => `${r.title}\n${r.why}\n${r.status}\n${r.url}`).join("\n\n") +
+    `\n\nManage alerts: ${base}/searches/${encodeURIComponent(input.searchId)}`;
+  const html =
+    `<div style="font-family:system-ui,sans-serif;max-width:560px;color:#1d2a22"><h2 style="margin:0 0 12px">Updates for ${esc(name)}</h2>` +
+    rows.map((r) => `<div style="padding:12px 0;border-top:1px solid #e5e2da"><a href="${esc(r.url)}" style="font-weight:600;color:#24533a">${esc(r.title)}</a><div style="font-size:14px">${esc(r.why)}</div><div style="font-size:13px;color:#5b6660">${esc(r.status)}</div></div>`).join("") +
+    `<p style="font-size:12px;color:#5b6660;margin-top:16px"><a href="${esc(`${base}/searches/${encodeURIComponent(input.searchId)}`)}">Manage these alerts</a></p></div>`;
+  return { subject, html, text };
+}

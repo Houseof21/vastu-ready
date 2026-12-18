@@ -2,7 +2,10 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Heart, ThumbsUp, X, MessageSquare, CalendarClock, ListChecks, Lock, Plus, GitCompare } from "lucide-react";
+import { Heart, ThumbsUp, X, MessageSquare, CalendarClock, ListChecks, Lock, Plus, GitCompare, Users } from "lucide-react";
+import { HouseholdPanel } from "./household-panel";
+import { FeedbackSuggestions } from "./feedback-suggestions";
+import { PassReasons } from "./pass-reasons";
 import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
@@ -17,7 +20,7 @@ import {
   type Reaction,
 } from "@/domain/workspace";
 
-type Tab = "homes" | "tours" | "tasks" | "messages" | "notes";
+type Tab = "homes" | "household" | "tours" | "tasks" | "messages" | "notes";
 
 /**
  * The shared client–realtor workspace. `actor` is who is viewing. When the actor
@@ -37,6 +40,7 @@ export function WorkspaceBoard({ workspaceId, actor }: { workspaceId: string; ac
 
   const tabs: { key: Tab; label: string; icon: React.ReactNode; realtorOnly?: boolean }[] = [
     { key: "homes", label: isClient ? "Shared homes" : "Homes", icon: <Heart size={14} /> },
+    { key: "household", label: "Household", icon: <Users size={14} /> },
     { key: "tours", label: "Tours", icon: <CalendarClock size={14} /> },
     { key: "messages", label: "Messages", icon: <MessageSquare size={14} /> },
     { key: "tasks", label: "Tasks", icon: <ListChecks size={14} />, realtorOnly: true },
@@ -75,7 +79,9 @@ export function WorkspaceBoard({ workspaceId, actor }: { workspaceId: string; ac
       </div>
 
       <div className="mt-5">
+        {tab === "homes" && !isClient ? <FeedbackSuggestions ws={ws} /> : null}
         {tab === "homes" ? <HomesTab ws={safe} actor={actor} update={update} setCompareList={setCompareList} /> : null}
+        {tab === "household" ? <HouseholdPanel ws={ws} actor={actor} update={update} /> : null}
         {tab === "tours" ? <ToursTab ws={safe} actor={actor} update={update} /> : null}
         {tab === "messages" ? <MessagesTab ws={safe} /> : null}
         {tab === "tasks" && !isClient ? <TasksTab ws={ws} actor={actor} update={update} /> : null}
@@ -179,6 +185,19 @@ function HomesTab({
                     }
                   />
                 </div>
+                {home.reactions[actor] === "pass" ? (
+                  <PassReasons
+                    value={home.passReasons?.[actor] ?? []}
+                    onChange={(r) =>
+                      update((w) => ({
+                        ...w,
+                        sharedHomes: w.sharedHomes.map((h) =>
+                          h.propertyId === home.propertyId ? { ...h, passReasons: { ...h.passReasons, [actor]: r } } : h,
+                        ),
+                      }))
+                    }
+                  />
+                ) : null}
 
                 <CommentThread
                   comments={home.comments}

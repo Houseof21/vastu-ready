@@ -47,6 +47,7 @@ function AuthControls() {
 const BUYER_NAV = [
   { href: "/feed", label: "Discover" },
   { href: "/search", label: "Search" },
+  { href: "/intake", label: "Get started" },
   { href: "/analyze", label: "Analyze a listing" },
   { href: "/saved", label: "Saved" },
   { href: "/searches", label: "Searches" },

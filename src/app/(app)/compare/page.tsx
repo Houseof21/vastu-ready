@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Container, Eyebrow } from "@/components/ui/primitives";
 import { CompareView } from "@/components/vastu/compare-view";
+import { RequirementsCompare } from "@/components/search/requirements-compare";
 
 export const metadata: Metadata = { title: "Compare homes" };
 
@@ -14,6 +15,7 @@ export default function ComparePage() {
         the one it would choose.
       </p>
       <div className="mt-8">
+        <RequirementsCompare />
         <CompareView />
       </div>
     </Container>

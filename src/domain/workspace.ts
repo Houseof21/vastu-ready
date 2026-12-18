@@ -28,6 +28,8 @@ export type SharedHome = {
   at: number;
   comments: WorkspaceComment[];
   reactions: Partial<Record<WorkspaceActor, Reaction>>;
+  /** Why a party passed (structured, optional) — feeds criteria suggestions. */
+  passReasons?: Partial<Record<WorkspaceActor, import("./feedback").PassReason[]>>;
 };
 
 export type TourStatus = "proposed" | "confirmed" | "completed";
@@ -71,6 +73,8 @@ export type Workspace = {
   tasks: WorkspaceTask[];
   /** Realtor-only — stripped by clientView, never sent to a client surface. */
   realtorPrivateNotes: PrivateNote[];
+  /** Co-buyer household profiles + agreed shared requirements (optional). */
+  household?: import("./household").Household;
   createdAt: number;
 };
 

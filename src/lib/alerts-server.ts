@@ -6,7 +6,9 @@ import type { AutoMatch } from "@/domain/auto-match";
 import { criteriaOf } from "@/domain/criteria";
 import { propertyEvidence } from "@/domain/evidence";
 import { evaluateMatch, compareMatches } from "@/domain/match";
-import { isDue, newMatches, alertEmail } from "@/domain/alerts";
+import { isDue, newMatches, alertEmail, radarEmail } from "@/domain/alerts";
+import { buildOpportunities } from "@/domain/opportunity";
+import type { ActivityEvent, ListingRecord } from "@/domain/activity";
 import { billingEnforced, hasFeature, type PlanId } from "@/domain/billing";
 import { DEMO_PREFERENCES } from "@/data/demo";
 import type { SavedSearch } from "@/domain/search";
@@ -63,6 +65,16 @@ export async function runAlerts(now = Date.now()): Promise<AlertRunSummary> {
     supabaseConfigured: isSupabaseConfigured(),
     enforcedFlag: process.env.BILLING_ENFORCED,
   });
+
+  // Live activity for change alerts (price into budget, back on market). Live only.
+  const since = new Date(now - 36 * 3_600_000).toISOString();
+  const [{ data: actRecs }, { data: actEvs }] = await Promise.all([
+    admin.from("listing_records").select("record,property").gte("last_observed_at", since).limit(2000),
+    admin.from("listing_events").select("payload").gte("at", since).in("type", ["price_change", "back_on_market"]).limit(5000),
+  ]);
+  const liveRecords = ((actRecs ?? []) as { record: ListingRecord; property: import("@/domain/property").Property | null }[]);
+  const liveEvents = ((actEvs ?? []) as { payload: ActivityEvent }[]).map((e) => e.payload);
+  const liveProps = new Map(liveRecords.filter((r) => r.property).map((r) => [r.property!.id, r.property!]));
 
   const { data: rows, error } = await admin.from("user_state").select("user_id,state");
   if (error) return { ok: false, message: error.message, ...empty };
@@ -139,6 +151,38 @@ export async function runAlerts(now = Date.now()): Promise<AlertRunSummary> {
           onConflict: "user_id,search_id,property_id",
         });
       await admin.from("alert_runs").upsert({ user_id: row.user_id, search_id: search.id, last_sent_at: at }, { onConflict: "user_id,search_id" });
+    }
+
+    // Opt-in change alerts, deduped per event identity in the same delivery log.
+    for (const search of searches) {
+      const cats = search.alertCategories;
+      if (!cats || (!cats.priceIntoBudget && !cats.backOnMarket) || !liveEvents.length) continue;
+      const { opportunities } = buildOpportunities({
+        records: liveRecords.map((r) => r.record),
+        events: liveEvents,
+        evidenceFor: (id) => (liveProps.get(id) ? propertyEvidence(liveProps.get(id)!) : null),
+        profiles: [{ profileId: search.id, clientName: "you", criteria: criteriaOf(search) }],
+        now,
+        snapshot: {},
+        windowMs: 36 * 3_600_000,
+      });
+      const wanted = opportunities.filter(
+        (o) => (o.type === "price_into_budget" && cats.priceIntoBudget) || (o.type === "back_on_market_match" && cats.backOnMarket),
+      );
+      if (!wanted.length) continue;
+      const { data: sentRows } = await admin.from("alert_deliveries").select("property_id").eq("user_id", row.user_id).eq("search_id", search.id);
+      const sent = new Set(((sentRows ?? []) as { property_id: string }[]).map((r) => r.property_id));
+      const fresh = wanted.filter((o) => !sent.has(o.id)).slice(0, 10);
+      if (!fresh.length) continue;
+      const items = fresh.map((o) => ({ o, address: liveProps.get(o.propertyId)?.address.line1 ?? o.propertyId }));
+      const ok = await sendEmail(email, radarEmail({ searchName: search.name, searchId: search.id, items, appUrl: env.appUrl }));
+      if (!ok) continue; // not logged → retried next run
+      summary.emailsSent++;
+      summary.homesAlerted += fresh.length;
+      await admin.from("alert_deliveries").upsert(
+        fresh.map((o) => ({ user_id: row.user_id, search_id: search.id, property_id: o.id, sent_at: at })),
+        { onConflict: "user_id,search_id,property_id" },
+      );
     }
   }
   return { ok: true, message: "Alert run complete.", ...summary };

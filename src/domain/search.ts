@@ -57,6 +57,8 @@ export type SavedSearch = {
    * migrated on read (criteriaOf) without weakening any hard requirement.
    */
   criteria?: import("./criteria").SearchCriteria;
+  /** Opt-in change alerts beyond new matches (off unless chosen). */
+  alertCategories?: { priceIntoBudget: boolean; backOnMarket: boolean };
   /** Who last edited the criteria (agent or buyer), for shared profiles. */
   updatedBy?: "agent" | "buyer" | null;
   createdAt: number;

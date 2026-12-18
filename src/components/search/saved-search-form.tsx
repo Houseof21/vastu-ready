@@ -97,6 +97,29 @@ export function SavedSearchForm({
               </button>
             ))}
           </div>
+          {s.notify !== "off" ? (
+            <div className="mt-3 space-y-1">
+              <p className="text-xs font-medium text-ink">Also tell me when (optional)</p>
+              {([
+                ["priceIntoBudget", "A home's price drops into the budget"],
+                ["backOnMarket", "A matching home comes back on the market"],
+              ] as const).map(([k, label]) => (
+                <label key={k} className="flex items-center gap-2 text-sm text-ink-2">
+                  <input
+                    type="checkbox"
+                    checked={!!s.alertCategories?.[k]}
+                    onChange={(e) =>
+                      setS((p) => ({
+                        ...p,
+                        alertCategories: { priceIntoBudget: false, backOnMarket: false, ...p.alertCategories, [k]: e.target.checked },
+                      }))
+                    }
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          ) : null}
           <p className="mt-2 text-xs text-muted">
             {alertsOn
               ? "Confirmed new matches are emailed after each scheduled check (currently once a day). A home is only sent once per search; homes that need verification aren't sent as matches."

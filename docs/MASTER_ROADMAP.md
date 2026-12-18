@@ -86,7 +86,7 @@ comps licensing, builder feeds).
 
 ## Phase 2 (P1) checklist — status 2026-12-18 (branch `feat/master-phase2`)
 
-Test evidence: 26 files / **208 tests passing**; tsc, eslint, build green; Playwright
+Test evidence: 27 files / **217 tests passing**; tsc, eslint, build green; Playwright
 flow: load fictional demo clients → queue (8 items) → record in-person answer → item
 resolved, 1 audit entry → dashboard KPIs + Radar → property pre-tour checklist →
 search what-if; 0 console errors (fixed a pre-existing $1.20M/$1.2M hydration mismatch),
@@ -102,11 +102,11 @@ search what-if; 0 console errors (fixed a pre-existing $1.20M/$1.2M hydration mi
 | Agent dashboard "Today" | ✅ | `/dashboard`; real state only, honest empty states |
 | Search flexibility what-if (exact deltas, never mutates) | ✅ | `/search` (apply to draft), saved search (read-only) |
 | Matching uses current listing price + verifications everywhere | ✅ | `withListingFacts`, `useEvidenceFn` |
-| Comparison 2–4 with requirement rows / unknowns | ⏳ | existing compare page not yet on new engine |
-| Alert categories (price crossing, back on market) via Radar → email | ⏳ | Radar is in-app; email still sends new confirmed matches only |
-| Buyer feedback → suggested criteria edits (approval required) | ⏳ | |
-| Household profiles / co-buyers, conflict resolution | ⏳ | needs shared multi-user tables |
-| AI / guided client intake (deterministic form first) | ⏳ | |
+| Comparison 2–4 with requirement rows / unknowns | ✅ | `/compare` top section; differing rows highlighted; unknown never ✓ |
+| Change alerts (price into budget, back on market) → email | 🔌 | opt-in per search; deduped per event in alert_deliveries; live activity only |
+| Buyer feedback (pass reasons) → suggested soft edits, agent approval | ✅ | `domain/feedback.ts`, workspace Homes tab |
+| Household profiles: conflicts, proposed agreement, explicit approval | 🟡 | `domain/household.ts`, workspace Household tab; privacy is UI-level until multi-user tables (Phase 3) |
+| Guided client intake (deterministic, property-needs only, recap + approval) | ✅ | `/intake`; optional LLM path ⏳ (no key needed) |
 | Verification shared across agents (data-rights permitting) | ⏳ | per-user today |
 
 ## Owner actions outstanding
