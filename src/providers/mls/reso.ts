@@ -45,6 +45,19 @@ export type ResoProperty = {
   PoolPrivateYN?: boolean;
   GarageSpaces?: number;
   ArchitecturalStyle?: string[] | string;
+  // Chronology (RESO standard names; per-MLS population varies — absent = unknown)
+  OnMarketTimestamp?: string;
+  OnMarketDate?: string;
+  ListingContractDate?: string;
+  PriceChangeTimestamp?: string;
+  StatusChangeTimestamp?: string;
+  // Layout / features
+  MainLevelBedrooms?: number;
+  StoriesTotal?: number;
+  PoolCommunityYN?: boolean;
+  AssociationFee?: number;
+  AssociationFeeFrequency?: string;
+  DirectionFaces?: string;
   /** Present when the query used $expand=Media. */
   Media?: ResoMedia[];
 };
@@ -259,5 +272,94 @@ export function resoToProperty(
     source: "mls",
     comps: [],
     listingFloorPlanUrl: facts?.floorPlanUrl ?? null,
+    details: resoDetails(r),
   };
+}
+
+// ---- RESO Property → Hot Sheet observation ------------------------------------
+
+import type { ListingObservation, ListedAt } from "@/domain/activity";
+import type { PropertyDetails, Evidence } from "@/domain/evidence";
+import type { Cardinal8 } from "@/domain/types";
+
+/** "YYYY-MM-DD" → UTC ms of 00:00 America/New_York that day (date precision). */
+export function etDateToUtc(ymd: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd.trim().slice(0, 10));
+  if (!m) return null;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const probe = Date.UTC(y, mo - 1, d, 12);
+  const etHour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }).format(probe));
+  return Date.UTC(y, mo - 1, d, 12 - etHour);
+}
+
+/**
+ * Listed-at with honest precision: OnMarketTimestamp (datetime) → OnMarketDate
+ * (date) → ListingContractDate (date) → unknown. Never ModificationTimestamp.
+ */
+export function resoListedAt(r: ResoProperty): ListedAt {
+  const ts = r.OnMarketTimestamp ? Date.parse(r.OnMarketTimestamp) : NaN;
+  if (Number.isFinite(ts)) return { value: ts, precision: "datetime", field: "OnMarketTimestamp" };
+  for (const field of ["OnMarketDate", "ListingContractDate"] as const) {
+    const v = r[field] ? etDateToUtc(r[field]!) : null;
+    if (v != null) return { value: v, precision: "date", field };
+  }
+  return { value: null, precision: "unknown", field: null };
+}
+
+const tsOrNull = (s?: string) => {
+  const v = s ? Date.parse(s) : NaN;
+  return Number.isFinite(v) ? v : null;
+};
+
+export function resoToObservation(r: ResoProperty, sourceMls: string, propertyId: string | null): ListingObservation | null {
+  const key = r.ListingKey || r.ListingId;
+  if (!key) return null;
+  const facts = resoPropertyToFacts(r);
+  return {
+    key: `${sourceMls}:${key}`,
+    sourceMls,
+    sourceId: key,
+    propertyId,
+    address: facts?.address ?? "Address unavailable",
+    city: r.City ?? "",
+    price: num(r.ListPrice),
+    beds: num(r.BedroomsTotal),
+    baths: num(r.BathroomsTotalInteger),
+    sqft: num(r.LivingArea),
+    status: r.StandardStatus ?? null,
+    listedAt: resoListedAt(r),
+    modifiedAt: tsOrNull(r.ModificationTimestamp),
+    photoUrl: facts?.photoUrls[0] ?? null,
+    demo: false,
+    priceChangedAt: tsOrNull(r.PriceChangeTimestamp),
+    statusChangedAt: tsOrNull(r.StatusChangeTimestamp),
+  };
+}
+
+const FACES: Record<string, Cardinal8> = {
+  north: "N", south: "S", east: "E", west: "W", northeast: "NE", northwest: "NW", southeast: "SE", southwest: "SW",
+  n: "N", s: "S", e: "E", w: "W", ne: "NE", nw: "NW", se: "SE", sw: "SW",
+};
+
+/** Structured MLS layout fields → evidence (reported, source mls). Absent = omitted. */
+export function resoDetails(r: ResoProperty, observedAt: number | null = null): PropertyDetails {
+  const rep = <T,>(v: T | null | undefined): Evidence<T> | undefined =>
+    v == null ? undefined : { value: v, state: "reported", source: "mls", observedAt };
+  const freq = (r.AssociationFeeFrequency ?? "").toLowerCase();
+  const fee = num(r.AssociationFee);
+  const monthly = fee == null ? null : freq === "monthly" ? fee : freq === "quarterly" ? Math.round(fee / 3) : freq === "annually" ? Math.round(fee / 12) : null;
+  const faces = r.DirectionFaces ? FACES[r.DirectionFaces.trim().toLowerCase().replace(/[^a-z]/g, "")] : undefined;
+  const out: PropertyDetails = {
+    bedroomsMain: rep(num(r.MainLevelBedrooms)),
+    stories: rep(num(r.StoriesTotal)),
+    privatePool: rep(typeof r.PoolPrivateYN === "boolean" ? r.PoolPrivateYN : null),
+    communityPool: rep(typeof r.PoolCommunityYN === "boolean" ? r.PoolCommunityYN : null),
+    hoaMonthly: rep(monthly),
+    garageSpaces: rep(num(r.GarageSpaces)),
+    // DirectionFaces is listing-agent reported; kept as reported MLS evidence, separate
+    // from any GIS estimate (disagreement surfaces as a conflict).
+    facing: rep(faces ?? null),
+  };
+  for (const k of Object.keys(out) as (keyof PropertyDetails)[]) if (out[k] === undefined) delete out[k];
+  return out;
 }

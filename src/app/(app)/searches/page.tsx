@@ -5,7 +5,8 @@ import { Plus, Bell, Pencil, Trash2 } from "lucide-react";
 import { Container, Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
-import { describeSearch, NOTIFY_LABEL } from "@/domain/search";
+import { NOTIFY_LABEL } from "@/domain/search";
+import { criteriaOf, describeCriteria } from "@/domain/criteria";
 
 export default function SearchesPage() {
   const { savedSearches, removeSavedSearch } = useUserState();
@@ -36,9 +37,9 @@ export default function SearchesPage() {
                   <p className="font-medium text-ink">{s.name}</p>
                   <Badge tone="neutral"><Bell size={11} className="mr-1 inline" />{NOTIFY_LABEL[s.notify]}</Badge>
                 </div>
-                <p className="mt-1 text-sm text-ink-2">{describeSearch(s)}</p>
+                <p className="mt-1 text-sm text-ink-2">{describeCriteria(criteriaOf(s))}</p>
                 {s.notify !== "off" ? (
-                  <p className="mt-1 text-[0.7rem] text-muted">Alerts aren&apos;t delivered yet (demo) — open to view matches on demand.</p>
+                  <p className="mt-1 text-[0.7rem] text-muted">Email delivery depends on setup — see Settings → Integrations.</p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link href={`/searches/${s.id}`} className="inline-flex items-center gap-1.5 rounded-pill bg-forest px-3 py-1.5 text-xs font-medium text-white hover:opacity-90">View matches</Link>

@@ -2,7 +2,10 @@ import { getAdminSupabase } from "@/lib/supabase/admin";
 import { isSupabaseConfigured, env } from "@/lib/env";
 import { getPropertyProvider } from "@/providers/property";
 import { analyzeProperty } from "@/domain/scoring";
-import { autoMatch, type ScoredCandidate } from "@/domain/auto-match";
+import type { AutoMatch } from "@/domain/auto-match";
+import { criteriaOf } from "@/domain/criteria";
+import { propertyEvidence } from "@/domain/evidence";
+import { evaluateMatch, compareMatches } from "@/domain/match";
 import { isDue, newMatches, alertEmail } from "@/domain/alerts";
 import { billingEnforced, hasFeature, type PlanId } from "@/domain/billing";
 import { DEMO_PREFERENCES } from "@/data/demo";
@@ -89,7 +92,7 @@ export async function runAlerts(now = Date.now()): Promise<AlertRunSummary> {
 
     const prefs = (row.state?.preferences as UserPreferences | null) ?? DEMO_PREFERENCES;
     const at = new Date(now).toISOString();
-    const scored: ScoredCandidate[] = catalog.map((p) => ({ property: p, analysis: analyzeProperty(p, prefs, at) }));
+    const evidence = catalog.map((p) => ({ p, e: propertyEvidence(p) }));
 
     const { data: runs } = await admin.from("alert_runs").select("search_id,last_sent_at").eq("user_id", row.user_id);
     const lastSent = new Map(((runs ?? []) as { search_id: string; last_sent_at: string }[]).map((r) => [r.search_id, Date.parse(r.last_sent_at)]));
@@ -97,7 +100,22 @@ export async function runAlerts(now = Date.now()): Promise<AlertRunSummary> {
     for (const search of searches) {
       if (!isDue(search, lastSent.get(search.id) ?? null, now)) continue;
       summary.searchesChecked++;
-      const matches = autoMatch(search, scored, { limit: 50 });
+      // Shared engine; only CONFIRMED matches are alerted as matches.
+      const criteria = criteriaOf(search);
+      const matches: AutoMatch[] = evidence
+        .map(({ p, e }) => ({ id: p.id, p, match: evaluateMatch(criteria, e, { now }) }))
+        .filter((x) => x.match.bucket === "confirmed")
+        .sort(compareMatches)
+        .slice(0, 50)
+        .map(({ p, match }) => {
+          const facing = match.rules.find((r) => r.field === "facing");
+          return {
+            property: p,
+            analysis: analyzeProperty(p, prefs, at),
+            rankScore: match.preferenceScore ?? 100,
+            facingFit: !facing ? "any" : facing.outcome === "pass" ? "match" : "unknown",
+          };
+        });
       if (!matches.length) continue;
       const { data: sentRows } = await admin
         .from("alert_deliveries")

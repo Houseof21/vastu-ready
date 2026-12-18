@@ -6,9 +6,9 @@ import { Sparkles, Plus, Check, Compass } from "lucide-react";
 import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
-import { useScoredFeed } from "@/lib/use-scored";
-import { autoMatch, FACING_FIT_LABEL, type FacingFit } from "@/domain/auto-match";
-import { describeSearch } from "@/domain/search";
+import { useAllProperties } from "@/lib/use-scored";
+import { useMatches } from "@/lib/use-matches";
+import { criteriaOf, describeCriteria, emptyCriteria } from "@/domain/criteria";
 import { formatUsd } from "@/lib/format";
 import type { WorkspaceActor } from "@/domain/workspace";
 
@@ -24,7 +24,7 @@ import type { WorkspaceActor } from "@/domain/workspace";
  */
 export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string; actor: WorkspaceActor }) {
   const { savedSearches, workspaces, upsertWorkspace } = useUserState();
-  const feed = useScoredFeed();
+  const props = useAllProperties();
 
   const ws = workspaces.find((w) => w.id === workspaceId);
   const linked = savedSearches.filter((s) => s.workspaceId === workspaceId);
@@ -32,15 +32,10 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
 
   const sharedIds = React.useMemo(() => new Set((ws?.sharedHomes ?? []).map((h) => h.propertyId)), [ws]);
 
-  const matches = React.useMemo(() => {
-    if (!search) return [];
-    return autoMatch(search, feed, { facingMode: search.facingMode, limit: 12 });
-  }, [search, feed]);
-
-  const showFacing = Boolean(search && search.hard.acceptableFacings.length > 0);
-
-  const facingTone = (f: FacingFit): "good" | "caution" | "neutral" =>
-    f === "match" ? "good" : f === "off" ? "caution" : "neutral";
+  const criteria = React.useMemo(() => (search ? criteriaOf(search) : emptyCriteria()), [search]);
+  const buckets = useMatches(criteria, props);
+  // Qualified first (confirmed), then homes that need verification — never mixed.
+  const matches = search ? [...buckets.confirmed, ...buckets.potential].slice(0, 12) : [];
 
   return (
     <Card>
@@ -49,7 +44,12 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
           <Eyebrow>
             <span className="inline-flex items-center gap-1.5"><Sparkles size={13} /> Auto-matched homes</span>
           </Eyebrow>
-          {search ? <Badge tone={matches.length ? "good" : "neutral"}>{matches.length} ranked</Badge> : null}
+          {search ? (
+            <span className="flex gap-1">
+              <Badge tone={buckets.confirmed.length ? "good" : "neutral"}>{buckets.confirmed.length} confirmed</Badge>
+              <Badge tone="caution">{buckets.potential.length} to verify</Badge>
+            </span>
+          ) : null}
         </div>
 
         {!search ? (
@@ -64,8 +64,7 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
           <>
             <p className="mt-1 text-xs text-muted">
               From <Link href={`/searches/${search.id}`} className="text-forest hover:underline">{search.name || "search"}</Link>:{" "}
-              {describeSearch(search)}
-              {showFacing ? ` · facing ${search.facingMode}` : ""}. Ranked best-fit first.
+              {describeCriteria(criteria)}. Confirmed matches first, then homes that need verification.
             </p>
 
             {matches.length === 0 ? (
@@ -75,7 +74,7 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
               </p>
             ) : (
               <ul className="mt-3 space-y-2">
-                {matches.map(({ property, rankScore, facingFit }) => {
+                {matches.map(({ property, match }) => {
                   const already = sharedIds.has(property.id);
                   return (
                     <li key={property.id} className="flex items-center justify-between gap-3 rounded-lg border border-line bg-surface px-3 py-2">
@@ -85,11 +84,11 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
                         </Link>
                         <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                           <span>{property.price > 0 ? formatUsd(property.price) : "Price n/a"}</span>
-                          <span>· Match {rankScore}</span>
-                          {showFacing ? (
-                            <Badge tone={facingTone(facingFit)}>
-                              <span className="inline-flex items-center gap-1"><Compass size={11} /> {FACING_FIT_LABEL[facingFit]}</span>
-                            </Badge>
+                          <Badge tone={match.bucket === "confirmed" ? "good" : "caution"}>
+                            {match.bucket === "confirmed" ? "Confirmed" : `Verify: ${match.unresolved.map((r) => r.label.split(":")[0]).slice(0, 2).join(", ")}`}
+                          </Badge>
+                          {criteria.vastuEnabled && match.rules.some((r) => r.field === "facing") ? (
+                            <span className="inline-flex items-center gap-1"><Compass size={11} /> {match.rules.find((r) => r.field === "facing")!.reason}</span>
                           ) : null}
                         </div>
                       </div>

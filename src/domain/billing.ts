@@ -73,6 +73,7 @@ export const GATED_ROUTES: { prefix: string; feature: Feature }[] = [
   { prefix: "/searches", feature: "auto_match" },
   { prefix: "/hot-sheet", feature: "hot_sheet" },
   { prefix: "/api/mls/hot-sheet", feature: "hot_sheet" },
+  { prefix: "/api/hot-sheet", feature: "hot_sheet" },
 ];
 
 export function featureForPath(pathname: string): Feature | null {

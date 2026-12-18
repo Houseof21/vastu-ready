@@ -355,3 +355,11 @@ export function sanitizeCriteria(raw: unknown): SearchCriteria {
   }
   return out;
 }
+
+/** Short summary for cards ("Price: ≤ $850k · Bedrooms (total): 4+ · …"). */
+export function describeCriteria(c: SearchCriteria, max = 5): string {
+  const parts = activeRules(c).map(describeRule);
+  if (c.activityWindowHours) parts.push(`Listed in last ${c.activityWindowHours}h`);
+  if (!parts.length) return "Any home";
+  return parts.length > max ? `${parts.slice(0, max).join(" · ")} · +${parts.length - max} more` : parts.join(" · ");
+}

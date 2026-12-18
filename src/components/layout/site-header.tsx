@@ -46,6 +46,7 @@ function AuthControls() {
 
 const BUYER_NAV = [
   { href: "/feed", label: "Discover" },
+  { href: "/search", label: "Search" },
   { href: "/analyze", label: "Analyze a listing" },
   { href: "/saved", label: "Saved" },
   { href: "/searches", label: "Searches" },
@@ -53,8 +54,9 @@ const BUYER_NAV = [
 ];
 
 const REALTOR_NAV = [
-  { href: "/clients", label: "Clients" },
   { href: "/hot-sheet", label: "Hot Sheet" },
+  { href: "/search", label: "Search" },
+  { href: "/clients", label: "Clients" },
   { href: "/tours", label: "Tours" },
   { href: "/tasks", label: "Tasks" },
   { href: "/pricing", label: "Plans" },

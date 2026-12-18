@@ -44,7 +44,7 @@ export function alertEmail(input: { searchName: string; searchId: string; matche
       url: `${base}/property/${encodeURIComponent(p.id)}`,
       title: `${p.address.line1}, ${p.address.city}`,
       facts: `${usd(p.price)} · ${p.beds} bd · ${p.baths} ba${p.sqft ? ` · ${p.sqft.toLocaleString("en-US")} sqft` : ""}`,
-      fit: `Match ${m.rankScore}/100 · ${FACING_FIT_LABEL[m.facingFit]}`,
+      fit: m.facingFit === "any" ? "Confirmed match" : `Confirmed match · ${FACING_FIT_LABEL[m.facingFit]}`,
     };
   });
   const text =

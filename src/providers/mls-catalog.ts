@@ -25,9 +25,15 @@ const SELECT =
   "ListingKey,ListingId,UnparsedAddress,StreetNumber,StreetDirPrefix,StreetName,StreetSuffix," +
   "City,StateOrProvince,PostalCode,CountyOrParish,SubdivisionName,ListPrice,BedroomsTotal," +
   "BathroomsTotalInteger,LivingArea,LotSizeAcres,YearBuilt,StandardStatus,ModificationTimestamp," +
-  "Latitude,Longitude,PropertyType,PropertySubType,NewConstructionYN,PoolPrivateYN,GarageSpaces";
+  "Latitude,Longitude,PropertyType,PropertySubType,NewConstructionYN,PoolPrivateYN,GarageSpaces," +
+  "OnMarketTimestamp,OnMarketDate,ListingContractDate,PriceChangeTimestamp,StatusChangeTimestamp," +
+  "MainLevelBedrooms,StoriesTotal,PoolCommunityYN,AssociationFee,AssociationFeeFrequency,DirectionFaces";
+
+
 
 const CTX: MlsContext = { ownerKey: "platform", mlsKey: "doorify", scope: null };
+export const CATALOG_SELECT = SELECT;
+export const PLATFORM_CTX = CTX;
 
 export function isMlsCatalogConfigured(): boolean {
   return !!(process.env.TRESTLE_CLIENT_ID?.trim() && process.env.TRESTLE_CLIENT_SECRET?.trim());
@@ -53,7 +59,7 @@ export function marketFilter(opts: { cities: string[]; counties: string[]; prope
   return parts.join(" and ");
 }
 
-function list(raw: string | undefined): string[] {
+export function list(raw: string | undefined): string[] {
   return (raw ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 }
 
