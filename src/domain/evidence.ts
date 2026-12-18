@@ -25,6 +25,7 @@ export type EvidenceState = "confirmed" | "reported" | "estimated" | "conflictin
 
 export type EvidenceSource =
   | "agent" // agent confirmation / override
+  | "listing_agent" // answer from the listing agent (reported, not independently verified)
   | "buyer" // buyer confirmation
   | "mls" // MLS structured field
   | "listing_text" // MLS remarks / agent-reported text
@@ -79,6 +80,7 @@ const RANK: Record<EvidenceSource, number> = {
   agent: 6,
   buyer: 6,
   mls: 5,
+  listing_agent: 5,
   county: 4,
   floorplan: 4,
   provider: 4,
@@ -296,4 +298,17 @@ export function propertyEvidence(p: Property): EvidenceMap {
     facing: demoize(facing),
     entrance: demoize(fromVastuAttr(p.vastu?.entranceDirection)),
   };
+}
+
+/**
+ * Overlay a listing's latest OBSERVED facts (price) onto property evidence, so
+ * matching uses the current list price after a price change rather than a stale
+ * catalog copy.
+ */
+export function withListingFacts(
+  ev: EvidenceMap,
+  listing: { price: number | null; demo: boolean; lastObservedAt: number },
+): EvidenceMap {
+  if (listing.price == null || !(listing.price > 0)) return ev;
+  return { ...ev, price: { value: listing.price, state: "reported", source: listing.demo ? "demo" : "mls", observedAt: listing.lastObservedAt } };
 }

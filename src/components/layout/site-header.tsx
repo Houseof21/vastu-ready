@@ -54,13 +54,13 @@ const BUYER_NAV = [
 ];
 
 const REALTOR_NAV = [
+  { href: "/dashboard", label: "Today" },
   { href: "/hot-sheet", label: "Hot Sheet" },
   { href: "/search", label: "Search" },
   { href: "/clients", label: "Clients" },
+  { href: "/verify", label: "Verify" },
   { href: "/tours", label: "Tours" },
   { href: "/tasks", label: "Tasks" },
-  { href: "/pricing", label: "Plans" },
-  { href: "/settings", label: "Settings" },
 ];
 
 export function SiteHeader() {

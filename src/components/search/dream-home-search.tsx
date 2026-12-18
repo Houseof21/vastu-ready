@@ -6,6 +6,7 @@ import { Eyebrow } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { CriteriaBuilder } from "@/components/search/criteria-builder";
 import { MatchResults } from "@/components/search/match-results";
+import { WhatIfPanel } from "@/components/search/what-if-panel";
 import { SavedSearchForm } from "@/components/search/saved-search-form";
 import { FictionalBanner, RealListingBanner } from "@/components/vastu/disclosure-banner";
 import { useCatalog } from "@/components/providers/catalog";
@@ -85,8 +86,9 @@ export function DreamHomeSearch() {
           onChange={setCriteria}
           resultCount={{ confirmed: buckets.confirmed.length, potential: buckets.potential.length }}
         />
-        <div className="lg:sticky lg:top-4 lg:self-start">
+        <div className="space-y-4 lg:sticky lg:top-4 lg:self-start">
           <MatchResults buckets={buckets} />
+          <WhatIfPanel criteria={criteria} props={props} onApply={setCriteria} applyLabel="Apply to this search" />
         </div>
       </div>
     </div>

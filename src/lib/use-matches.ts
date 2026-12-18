@@ -3,7 +3,8 @@
 import * as React from "react";
 import type { Property } from "@/domain/property";
 import type { SearchCriteria } from "@/domain/criteria";
-import { propertyEvidence } from "@/domain/evidence";
+import { propertyEvidence, type EvidenceMap } from "@/domain/evidence";
+import { useEvidenceFn } from "@/lib/use-evidence";
 import { evaluateMatch, compareMatches, isNearMiss, type MatchResult } from "@/domain/match";
 
 export type Matched = { id: string; property: Property; match: MatchResult };
@@ -14,12 +15,13 @@ export function matchAll(
   props: Property[],
   now: number,
   listedAtById?: Record<string, number | null>,
+  evidenceFn: (p: Property) => EvidenceMap = propertyEvidence,
 ): Matched[] {
   return props
     .map((p) => ({
       id: p.id,
       property: p,
-      match: evaluateMatch(criteria, propertyEvidence(p), { now, listedAt: listedAtById?.[p.id] ?? null }),
+      match: evaluateMatch(criteria, evidenceFn(p), { now, listedAt: listedAtById?.[p.id] ?? null }),
     }))
     .sort(compareMatches);
 }
@@ -45,5 +47,9 @@ export function useNow(refreshMs = 60_000): number {
 
 export function useMatches(criteria: SearchCriteria, props: Property[], listedAtById?: Record<string, number | null>) {
   const now = useNow();
-  return React.useMemo(() => bucketize(matchAll(criteria, props, now, listedAtById)), [criteria, props, now, listedAtById]);
+  const evidenceFn = useEvidenceFn();
+  return React.useMemo(
+    () => bucketize(matchAll(criteria, props, now, listedAtById, evidenceFn)),
+    [criteria, props, now, listedAtById, evidenceFn],
+  );
 }

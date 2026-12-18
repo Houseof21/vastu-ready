@@ -25,8 +25,9 @@ import {
   type TimeWindow,
 } from "@/domain/activity";
 import type { Property } from "@/domain/property";
-import { propertyEvidence, type Evidence } from "@/domain/evidence";
+import { propertyEvidence, withListingFacts, type Evidence } from "@/domain/evidence";
 import { criteriaOf } from "@/domain/criteria";
+import { useEvidenceFn } from "@/lib/use-evidence";
 import { reverseMatch, type ClientProfile, type ReverseMatch } from "@/domain/reverse-match";
 
 type Payload = {
@@ -66,6 +67,7 @@ function facingText(e: Evidence<string>): { text: string; tone: "good" | "cautio
 
 export function HotSheetV2() {
   const { hotSheetReview: review, updateReview, savedSearches, workspaces, toggleSaved, isSaved, role } = useUserState();
+  const evidenceFn = useEvidenceFn();
   const [mode, setMode] = React.useState<"demo" | "live">("demo");
   const [data, setData] = React.useState<Payload | null>(null);
   const [pending, setPending] = React.useState<Payload | null>(null);
@@ -179,10 +181,10 @@ export function HotSheetV2() {
     for (const r of records.values()) {
       const p = r.propertyId ? props.get(r.propertyId) : null;
       if (!p) continue;
-      m.set(r.key, reverseMatch(p.id, propertyEvidence(p), profiles, { now, listedAt: r.listedAt.value }));
+      m.set(r.key, reverseMatch(p.id, withListingFacts(evidenceFn(p), r), profiles, { now, listedAt: r.listedAt.value }));
     }
     return m;
-  }, [records, props, profiles, now]);
+  }, [records, props, profiles, now, evidenceFn]);
 
   const visible = (k: string) => !review.dismissed[k];
   const unreviewed = events.filter((e) => !review.reviewedEvents[e.id] && visible(e.listingKey));

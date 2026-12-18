@@ -1,13 +1,13 @@
 /** Formatting helpers (US defaults for the Raleigh MVP). */
 
 export function formatUsd(amount: number, opts?: { compact?: boolean }): string {
-  if (opts?.compact && amount >= 1000) {
-    return new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency: "USD",
-      notation: "compact",
-      maximumFractionDigits: amount >= 1_000_000 ? 2 : 0,
-    }).format(amount);
+  if (opts?.compact && Math.abs(amount) >= 1000) {
+    // Deterministic compact form (Intl "compact" rounds differently in Node vs
+    // browsers, which caused hydration mismatches like "$1.20M" vs "$1.2M").
+    const sign = amount < 0 ? "-" : "";
+    const a = Math.abs(amount);
+    if (a >= 1_000_000) return `${sign}$${(Math.round(a / 10_000) / 100).toString()}M`;
+    return `${sign}$${Math.round(a / 1000)}K`;
   }
   return new Intl.NumberFormat("en-US", {
     style: "currency",

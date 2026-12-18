@@ -6,6 +6,7 @@ import type { UserPreferences } from "@/domain/profile";
 import type { RealtorProfile, MlsConnection } from "@/domain/realtor";
 import type { SavedSearch } from "@/domain/search";
 import { emptyReview, sanitizeReview, type ReviewState } from "@/domain/activity";
+import type { VerificationEntry } from "@/domain/verification";
 import type { Workspace } from "@/domain/workspace";
 
 /**
@@ -41,7 +42,35 @@ type State = {
   workspaces: Workspace[];
   /** Hot Sheet review state — owner-scoped, synced across the user's devices. */
   hotSheetReview: ReviewState;
+  /** Append-only verification log (audit trail of confirmed/reported facts). */
+  verifications: VerificationEntry[];
+  /** Opportunity Radar: dismissed/snoozed ids + last bucket snapshot. */
+  radar: RadarState;
 };
+
+export type RadarState = {
+  dismissed: Record<string, number>;
+  snoozedUntil: Record<string, number>;
+  snapshot: Record<string, "confirmed" | "potential" | "fail">;
+};
+const EMPTY_RADAR: RadarState = { dismissed: {}, snoozedUntil: {}, snapshot: {} };
+
+function sanitizeVerifications(raw: unknown): VerificationEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((e): e is VerificationEntry =>
+      !!e && typeof e === "object" && typeof e.id === "string" && typeof e.propertyId === "string" && typeof e.field === "string" && typeof e.at === "number" && ["string", "number", "boolean"].includes(typeof e.value))
+    .slice(-2000);
+}
+function sanitizeRadar(raw: unknown): RadarState {
+  if (!raw || typeof raw !== "object") return EMPTY_RADAR;
+  const o = raw as Partial<RadarState>;
+  const nums = (v: unknown) => (v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([, n]) => typeof n === "number")) : {});
+  const snap = o.snapshot && typeof o.snapshot === "object"
+    ? Object.fromEntries(Object.entries(o.snapshot).filter(([, b]) => b === "confirmed" || b === "potential" || b === "fail"))
+    : {};
+  return { dismissed: nums(o.dismissed), snoozedUntil: nums(o.snoozedUntil), snapshot: snap as RadarState["snapshot"] };
+}
 
 const KEY = "vastu-ready:user-state:v2";
 const MAX_COMPARE = 4;
@@ -57,6 +86,8 @@ const EMPTY: State = {
   savedSearches: [],
   workspaces: [],
   hotSheetReview: emptyReview(),
+  verifications: [],
+  radar: EMPTY_RADAR,
 };
 /** Floor-plan data URLs above this size aren't persisted (localStorage quota). */
 const MAX_PERSIST_FLOORPLAN = 1_200_000;
@@ -103,6 +134,8 @@ function hydrateOnce() {
         savedSearches: Array.isArray(parsed.savedSearches) ? parsed.savedSearches : [],
         workspaces: Array.isArray(parsed.workspaces) ? parsed.workspaces : [],
         hotSheetReview: sanitizeReview(parsed.hotSheetReview),
+        verifications: sanitizeVerifications(parsed.verifications),
+        radar: sanitizeRadar(parsed.radar),
       };
     }
   } catch {
@@ -212,12 +245,18 @@ const actions = {
     setState({ ...state, workspaces: state.workspaces.filter((x) => x.id !== id) }),
   // --- Hot Sheet review state (functional update keeps concurrent edits safe) ---
   updateReview: (fn: (r: ReviewState) => ReviewState) => setState({ ...state, hotSheetReview: fn(state.hotSheetReview) }),
+  // --- Verification (append-only) ---
+  addVerification: (e: VerificationEntry) => setState({ ...state, verifications: [...state.verifications, e].slice(-2000) }),
+  // --- Opportunity Radar ---
+  updateRadar: (fn: (r: RadarState) => RadarState) => setState({ ...state, radar: fn(state.radar) }),
   /** Replace the provided fields with remotely-loaded state (cross-device sync). */
   mergeRemote: (partial: Partial<State>) =>
     setState({
       ...state,
       ...partial,
       ...(partial.hotSheetReview ? { hotSheetReview: sanitizeReview(partial.hotSheetReview) } : {}),
+      ...(partial.verifications ? { verifications: sanitizeVerifications(partial.verifications) } : {}),
+      ...(partial.radar ? { radar: sanitizeRadar(partial.radar) } : {}),
     }),
 };
 

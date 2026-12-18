@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { Container } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { PropertyReport } from "./property-report";
+import { PreTourPanel } from "@/components/property/pretour-panel";
 import { useScoredProperty, usePreferences } from "@/lib/use-scored";
 import { useHydrated } from "@/components/providers/user-state";
 
@@ -26,7 +27,10 @@ export function PropertyReportView({ id }: { id: string }) {
 
       <div className="mt-4">
         {scored ? (
-          <PropertyReport property={scored.property} analysis={scored.analysis} prefs={prefs} />
+          <>
+            <PropertyReport property={scored.property} analysis={scored.analysis} prefs={prefs} />
+            <div id="pre-tour"><PreTourPanel property={scored.property} /></div>
+          </>
         ) : !hydrated ? (
           <div className="py-24 text-center text-muted">Loading report…</div>
         ) : (

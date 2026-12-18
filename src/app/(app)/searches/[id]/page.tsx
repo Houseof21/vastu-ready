@@ -8,6 +8,7 @@ import { Container, Eyebrow } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { SavedSearchForm } from "@/components/search/saved-search-form";
 import { MatchResults } from "@/components/search/match-results";
+import { WhatIfPanel } from "@/components/search/what-if-panel";
 import { useUserState, useHydrated } from "@/components/providers/user-state";
 import { useAllProperties } from "@/lib/use-scored";
 import { useMatches } from "@/lib/use-matches";
@@ -69,6 +70,10 @@ export default function SearchDetailPage() {
           buckets={buckets}
           emptyHint="No homes in this group right now. New listings are checked against this search as inventory updates."
         />
+      </div>
+      <div className="mt-6">
+        {/* Read-only here: changing a client's hard requirements is an explicit edit. */}
+        <WhatIfPanel criteria={criteria} props={props} />
       </div>
     </Container>
   );

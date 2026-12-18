@@ -84,11 +84,30 @@ Planned; see master prompt. Not started. Blocked items will be listed here as th
 are reached (CRM connectors, calendar/showing services, e-sign, routing, AI provider,
 comps licensing, builder feeds).
 
-## Phase 2 next (critical path)
+## Phase 2 (P1) checklist — status 2026-12-18 (branch `feat/master-phase2`)
 
-Verification queue + agent evidence confirmation UI (writes `confirmed` evidence with
-audit), pre-tour checklist + listing-agent question export, comparison 2–4, dashboard,
-Opportunity Radar, household profiles, shared multi-user profile tables.
+Test evidence: 26 files / **208 tests passing**; tsc, eslint, build green; Playwright
+flow: load fictional demo clients → queue (8 items) → record in-person answer → item
+resolved, 1 audit entry → dashboard KPIs + Radar → property pre-tour checklist →
+search what-if; 0 console errors (fixed a pre-existing $1.20M/$1.2M hydration mismatch),
+0px mobile overflow.
+
+| Item | Status | Notes |
+|---|---|---|
+| Verification log (append-only audit), precedence, conflicts | ✅ | `domain/verification.ts`; listing-agent answers = reported, can conflict with MLS |
+| Verification queue (demand-prioritized, stale flag) + record form | ✅ | `/verify`, `components/verify/*` |
+| Listing-agent questions (objective, deduped), copy-only | ✅ | never sent automatically |
+| Pre-tour checklist (must-haves pass/fail/confirm, sources, export) | ✅ | property page; master example covered by test |
+| Opportunity Radar (observed events only, deduped, dismiss/snooze, potential→confirmed) | ✅ | `domain/opportunity.ts`, dashboard |
+| Agent dashboard "Today" | ✅ | `/dashboard`; real state only, honest empty states |
+| Search flexibility what-if (exact deltas, never mutates) | ✅ | `/search` (apply to draft), saved search (read-only) |
+| Matching uses current listing price + verifications everywhere | ✅ | `withListingFacts`, `useEvidenceFn` |
+| Comparison 2–4 with requirement rows / unknowns | ⏳ | existing compare page not yet on new engine |
+| Alert categories (price crossing, back on market) via Radar → email | ⏳ | Radar is in-app; email still sends new confirmed matches only |
+| Buyer feedback → suggested criteria edits (approval required) | ⏳ | |
+| Household profiles / co-buyers, conflict resolution | ⏳ | needs shared multi-user tables |
+| AI / guided client intake (deterministic form first) | ⏳ | |
+| Verification shared across agents (data-rights permitting) | ⏳ | per-user today |
 
 ## Owner actions outstanding
 
