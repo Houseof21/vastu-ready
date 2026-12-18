@@ -67,6 +67,7 @@ export default async function rlsTests(db) {
   ok(!!(await tryAs(U.agent, "update subscriptions set plan='team' where user_id=$1", [U.agent])) || (await as(U.agent, "select plan from subscriptions")).rows[0].plan === "pro", "subscriptions: user can't self-grant a plan");
 
   await rpcTests(db, ok, U, as, tryAs);
+  await collabTests(db, ok, U, as, tryAs);
   console.log(`RLS tests: ${pass} passed, ${fail} failed`);
   if (fail) process.exitCode = 1;
 }
@@ -98,4 +99,31 @@ export async function rpcTests(db, ok, U, as, tryAs) {
   await as(U.buyer, "select public.accept_invite($1)", [ct]);
   ok((await as(U.buyer, "select * from clients where id=$1", [cid])).rows.length === 1, "client invite grants the buyer access");
   ok((await as(U.buyer, "select * from agent_notes where client_id=$1", [cid])).rows.length === 0, "…but never private notes");
+}
+
+// ---- 0009 collaboration tests -----------------------------------------------------
+export async function collabTests(db, ok, U, as, tryAs) {
+  const { rows: [c] } = await db.query("select id from clients where display_name='Rivera'");
+  const cid = c.id;
+  ok((await as(U.agent, "select public.my_client_role($1) r", [cid])).rows[0].r === "agent", "role: agent");
+  ok((await as(U.buyer, "select public.my_client_role($1) r", [cid])).rows[0].r === "member", "role: member");
+  ok((await as(U.other, "select public.my_client_role($1) r", [cid])).rows[0].r === null, "role: outsider null");
+  ok(!(await tryAs(U.agent, "insert into client_homes(client_id,property_id,added_by) values ($1,'p-1',$2)", [cid, U.agent])), "agent shares a home");
+  ok(!(await tryAs(U.buyer, "insert into client_homes(client_id,property_id,added_by) values ($1,'p-2',$2)", [cid, U.buyer])), "buyer adds a home");
+  ok(!!(await tryAs(U.buyer, "delete from client_homes where client_id=$1", [cid])) || (await db.query("select count(*)::int n from client_homes where client_id=$1", [cid])).rows[0].n === 2, "buyer can't remove homes");
+  ok(!!(await tryAs(U.other, "insert into client_homes(client_id,property_id,added_by) values ($1,'p-3',$2)", [cid, U.other])), "outsider can't add homes");
+  ok(!(await tryAs(U.buyer, "insert into client_comments(client_id,property_id,author_id,body) values ($1,'p-1',$2,'love it')", [cid, U.buyer])), "buyer comments");
+  ok(!!(await tryAs(U.buyer, "insert into client_comments(client_id,property_id,author_id,body) values ($1,'p-1',$2,'fake')", [cid, U.agent])), "buyer can't comment as agent");
+  ok((await as(U.other, "select * from client_comments")).rows.length === 0, "outsider can't read comments");
+  ok(!(await tryAs(U.buyer, "insert into client_reactions(client_id,property_id,user_id,reaction,pass_reasons) values ($1,'p-1',$2,'pass','{pool}')", [cid, U.buyer])), "buyer reacts with reasons");
+  ok(!!(await tryAs(U.buyer, "insert into client_reactions(client_id,property_id,user_id,reaction) values ($1,'p-1',$2,'love')", [cid, U.agent])), "buyer can't react for someone else");
+  ok(!(await tryAs(U.buyer, "insert into client_tours(client_id,property_id,requested_by) values ($1,'p-1',$2)", [cid, U.buyer])), "buyer requests a tour");
+  ok(!!(await tryAs(U.buyer, "insert into client_tours(client_id,property_id,requested_by,status) values ($1,'p-1',$2,'confirmed')", [cid, U.buyer])), "buyer can't create a confirmed tour");
+  await as(U.buyer, "update client_tours set status='confirmed' where client_id=$1", [cid]);
+  ok((await db.query("select status from client_tours where client_id=$1", [cid])).rows[0].status === "requested", "buyer can't confirm a tour");
+  await as(U.agent, "update client_tours set status='confirmed' where client_id=$1", [cid]);
+  ok((await db.query("select status from client_tours where client_id=$1", [cid])).rows[0].status === "confirmed", "agent confirms a tour");
+  ok(!(await tryAs(U.agent, "insert into client_tasks(client_id,title,created_by) values ($1,'Call lender',$2)", [cid, U.agent])), "agent adds task");
+  ok((await as(U.buyer, "select * from client_tasks")).rows.length === 0, "buyer can't see agent tasks");
+  ok((await as(U.owner, "select * from client_tasks")).rows.length === 1, "org owner sees tasks");
 }

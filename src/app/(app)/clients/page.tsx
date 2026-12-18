@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
 import { newWorkspace } from "@/domain/workspace";
 import { seedDemoWorkspace } from "@/lib/demo-workspace";
+import { SharedClientsList } from "@/components/team/shared-clients-list";
 
 export default function ClientsPage() {
   const { workspaces, upsertWorkspace, realtorProfile, role } = useUserState();
@@ -34,6 +35,8 @@ export default function ClientsPage() {
           <Badge tone="caution">Switch to Realtor mode in Settings to manage clients</Badge>
         ) : null}
       </div>
+
+      <div className="mt-5"><SharedClientsList /></div>
 
       <Card className="mt-5">
         <CardBody>

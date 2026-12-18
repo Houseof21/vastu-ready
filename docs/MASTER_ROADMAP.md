@@ -81,7 +81,7 @@ review → undo, review persists across reload, 0px horizontal overflow, 0 conso
 ## Phase 3 (P2) checklist — status 2026-12-18 (branch `feat/master-phase3`)
 
 Test evidence: `npx vitest run` 28 files / **224 tests**; **`npm run test:db`**: all 8
-migrations applied to real Postgres (PGlite) + **37 RLS/RPC tests passing**; browser:
+migrations applied to real Postgres (PGlite) + **56 RLS/RPC tests passing** (9 migrations); browser:
 demo agent page, 404 for unknown slug, lead API 400/503/400(honeypot), pipeline stage
 move with history; 0 console errors; 0px mobile overflow.
 
@@ -99,7 +99,9 @@ default `'mock'`); it cannot have run anywhere, so it was corrected in place.
 | Settings → Team (seats in use, members, invite link) + `/join` | 🔌 | honest "accounts not on" state in demo |
 | Move local clients/searches/notes into team tables (previewed, local copies kept) | 🔌 | `domain/team-migration.ts` (tested) + Settings action |
 | Agent page editor in Settings | 🔌 | upsert under RLS; `/a/[slug]` reads enabled pages |
-| Clients/workspaces UI reading from shared tables (multi-user live collaboration) | ⏳ | biggest remaining Phase 3 item |
+| Shared client collaboration schema: homes, comments, reactions (+pass reasons), tour requests, agent-only tasks | ✅ (DB) | migration 0009; **56 DB tests** total (buyers can't confirm tours, see tasks/notes, or act as others) |
+| Shared client workspace UI (`/team/clients/[id]`): versioned profile, matches, sharing, reactions, comments, tours, notes/tasks, people + client invites | 🔌 | `components/team/*`, `lib/shared-client-repo.ts`; typechecked + demo-mode verified; **not yet exercised end-to-end against a live Supabase** |
+| Shared clients list on Clients page | 🔌 | hidden unless signed in with accounts |
 | Stripe seat quantity / proration | ⛔ | needs approved Team pricing |
 | Branded printable report (PDF via browser) | ✅ | `/report/[id]`; demo label, sources, disclaimers; header hidden in print |
 | Embeddable search/Vastu widget | ⏳ | |
