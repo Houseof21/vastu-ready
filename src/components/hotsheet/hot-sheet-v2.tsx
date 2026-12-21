@@ -294,7 +294,7 @@ export function HotSheetV2() {
         <div className="flex items-center gap-2">
           <div className="flex rounded-pill border border-line p-0.5" role="radiogroup" aria-label="Data source">
             {(["demo", "live"] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={mode === m} onClick={() => { setMode(m); setPages(1); }} className={`rounded-pill px-3 py-1 text-xs font-medium ${mode === m ? "bg-forest text-white" : "text-ink-2"}`}>
+              <button key={m} role="radio" aria-checked={mode === m} onClick={() => { setMode(m); setPages(1); }} className={`rounded-pill px-3 py-1 text-xs font-medium ${mode === m ? "bg-forest text-on-action" : "text-ink-2"}`}>
                 {m === "demo" ? "Demo" : "Live feed"}
               </button>
             ))}
@@ -322,7 +322,7 @@ export function HotSheetV2() {
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={tab === t.key} onClick={() => { setTab(t.key); setPages(1); }} className={`-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium ${tab === t.key ? "border-forest text-forest" : "border-transparent text-ink-2 hover:text-ink"}`}>
             {t.label}
-            {tabCount(t.key) ? <span className="ml-1.5 rounded-pill bg-forest px-1.5 py-0.5 text-[0.65rem] text-white">{tabCount(t.key)}</span> : null}
+            {tabCount(t.key) ? <span className="ml-1.5 rounded-pill bg-forest px-1.5 py-0.5 text-[0.65rem] text-on-action">{tabCount(t.key)}</span> : null}
           </button>
         ))}
       </div>

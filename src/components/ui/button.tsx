@@ -12,11 +12,11 @@ const button = cva(
   {
     variants: {
       variant: {
-        primary: "bg-forest text-white hover:bg-forest-700",
+        primary: "bg-forest text-on-action hover:bg-forest-700",
         secondary: "border border-line bg-surface text-ink hover:bg-sage-soft",
         ghost: "text-forest hover:bg-sage-soft",
-        gold: "bg-gold text-white hover:opacity-90",
-        destructive: "bg-concern text-white hover:opacity-90",
+        gold: "bg-gold text-on-action hover:opacity-90",
+        destructive: "bg-concern text-on-action hover:opacity-90",
       },
       size: {
         sm: "h-9 px-4 text-[0.82rem]",

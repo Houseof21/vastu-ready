@@ -42,7 +42,7 @@ export default function SearchesPage() {
                   <p className="mt-1 text-[0.7rem] text-muted">Email delivery depends on setup — see Settings → Integrations.</p>
                 ) : null}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <Link href={`/searches/${s.id}`} className="inline-flex items-center gap-1.5 rounded-pill bg-forest px-3 py-1.5 text-xs font-medium text-white hover:opacity-90">View matches</Link>
+                  <Link href={`/searches/${s.id}`} className="inline-flex items-center gap-1.5 rounded-pill bg-forest px-3 py-1.5 text-xs font-medium text-on-action hover:opacity-90">View matches</Link>
                   <Link href={`/searches/${s.id}?edit=1`} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2"><Pencil size={12} /> Edit</Link>
                   <button onClick={() => removeSavedSearch(s.id)} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-xs font-medium text-concern hover:bg-surface-2"><Trash2 size={12} /> Delete</button>
                 </div>

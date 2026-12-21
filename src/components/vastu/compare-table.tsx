@@ -63,7 +63,7 @@ export function CompareTable({ rows, pickId }: { rows: Row[]; pickId?: string | 
                   </span>
                   <span className="mt-0.5 block text-xs text-muted">{r.property.address.neighborhood}</span>
                   {r.property.id === pickId ? (
-                    <span className="mt-1 inline-block rounded-pill bg-forest px-2 py-0.5 text-[0.65rem] font-semibold text-white">
+                    <span className="mt-1 inline-block rounded-pill bg-forest px-2 py-0.5 text-[0.65rem] font-semibold text-on-action">
                       AI pick
                     </span>
                   ) : null}

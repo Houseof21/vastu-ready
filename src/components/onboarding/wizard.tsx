@@ -70,9 +70,9 @@ export function OnboardingWizard() {
               className={cn(
                 "grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold",
                 i < step
-                  ? "bg-forest text-white"
+                  ? "bg-forest text-on-action"
                   : i === step
-                    ? "bg-forest text-white"
+                    ? "bg-forest text-on-action"
                     : "bg-surface-2 text-muted",
               )}
             >

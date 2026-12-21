@@ -49,7 +49,7 @@ export default function LandingPage() {
       <header className="border-b border-line">
         <Container className="flex h-16 items-center justify-between">
           <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-forest text-sm font-bold text-white">V</span>
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-forest text-sm font-bold text-on-action">V</span>
             <span className="font-display text-lg font-semibold text-ink">{brand.name}</span>
           </div>
           <div className="flex items-center gap-2">

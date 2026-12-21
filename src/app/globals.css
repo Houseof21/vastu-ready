@@ -1,62 +1,148 @@
 @import "tailwindcss";
 
 /*
- * Vastu Ready design tokens (Tailwind v4 @theme).
- * Premium / architectural: warm cream canvas, charcoal ink, deep forest green,
- * muted sage, restrained gold. Meaning is never conveyed by color alone —
- * status always pairs with a label + icon.
+ * Design tokens — Architectural Minimalism (docs/DESIGN_SYSTEM.md).
+ * Semantic CSS custom properties hold the light and dark values; Tailwind
+ * colour names map onto them, so components never carry raw hex. Legacy names
+ * (forest, sage, caution, …) are kept as aliases so existing screens pick up
+ * the new palette without a rewrite. Meaning is never conveyed by colour alone:
+ * every status pairs a label and an icon.
  */
-@theme {
-  /* ---- Neutrals ---- */
-  --color-canvas: #f7f4ec; /* warm cream page background */
-  --color-surface: #ffffff; /* cards, sheets */
-  --color-surface-2: #fbf9f2; /* sunk panels */
-  --color-ink: #1b211d; /* primary text — charcoal green-black */
-  --color-ink-2: #4e564f; /* secondary text */
-  --color-muted: #7d857e; /* metadata */
-  --color-line: #e6e1d5; /* warm border */
-  --color-line-2: #efebe0;
+@custom-variant dark (&:where(.dark, .dark *));
 
-  /* ---- Brand ---- */
-  --color-forest: #1f4a39; /* deep forest green — primary */
-  --color-forest-600: #1a4031;
-  --color-forest-700: #133023; /* hover/darker */
-  --color-jade: #3a7861; /* secondary accent */
-  --color-sage: #d8e1d3; /* muted sage */
-  --color-sage-soft: #edf1ea; /* soft fills / selected */
-  --color-gold: #b2904f; /* restrained premium accent */
-  --color-gold-soft: #f0e7d4;
+:root {
+  color-scheme: light;
+  --vr-canvas: #f7f8f5;
+  --vr-surface: #ffffff;
+  --vr-surface-2: #f1f4f0;
+  --vr-elevated: #ffffff;
+  --vr-ink: #182824;
+  --vr-ink-2: #5c6b65;
+  --vr-muted: #5c6b65;
+  --vr-line: #dde3df;
+  --vr-line-2: #e9edea;
+  --vr-line-strong: #7f8f88; /* interactive outlines: >= 3:1 on surface */
+  --vr-brand: #123d34;
+  --vr-action: #087f5b;
+  --vr-action-hover: #066a4c;
+  --vr-on-action: #ffffff;
+  --vr-selected: #e4efe8;
+  --vr-selected-strong: #cbe0d3;
+  --vr-selected-text: #123d34;
+  --vr-confirmed-surface: #e4efe8;
+  --vr-confirmed-text: #123d34;
+  --vr-estimated-surface: #e8f1fb;
+  --vr-estimated-text: #1d5d95;
+  --vr-review-surface: #fff4de;
+  --vr-review-text: #8b5411;
+  --vr-fail-surface: #fdedee;
+  --vr-fail-text: #a82f35;
+  --vr-unknown-surface: #e9edea;
+  --vr-unknown-text: #52615a;
+  --vr-overlay: rgb(16 25 22 / 0.42);
+  --vr-shadow: 24 40 36;
+}
 
-  /* ---- Semantic (always paired with label + icon) ---- */
-  --color-strong: #1f6b4a; /* strong / verified */
-  --color-strong-soft: #e4f0e7;
-  --color-good: #3a7861; /* good / likely */
-  --color-good-soft: #e6f0ea;
-  --color-caution: #9a6b20; /* needs verification */
-  --color-caution-soft: #f6ecd7;
-  --color-concern: #9c4a34; /* potential concern / pass */
-  --color-concern-soft: #f4e3dc;
-  --color-info: #35617f;
-  --color-info-soft: #e3edf3;
+.dark {
+  color-scheme: dark;
+  --vr-canvas: #101916;
+  --vr-surface: #18241f;
+  --vr-surface-2: #142019;
+  --vr-elevated: #202e28;
+  --vr-ink: #f2f6f3;
+  --vr-ink-2: #b7c7be;
+  --vr-muted: #a9bab1;
+  --vr-line: #384b42;
+  --vr-line-2: #2a3a33;
+  --vr-line-strong: #6f857a;
+  --vr-brand: #92d4b8;
+  --vr-action: #75d6aa;
+  --vr-action-hover: #92e2bd;
+  --vr-on-action: #10271c;
+  --vr-selected: #244a39;
+  --vr-selected-strong: #2e5a46;
+  --vr-selected-text: #c5f2dc;
+  --vr-confirmed-surface: #244a39;
+  --vr-confirmed-text: #c5f2dc;
+  --vr-estimated-surface: #253c53;
+  --vr-estimated-text: #c3ddf9;
+  --vr-review-surface: #47361d;
+  --vr-review-text: #ffe0a6;
+  --vr-fail-surface: #49282b;
+  --vr-fail-text: #ffd0d3;
+  --vr-unknown-surface: #303d37;
+  --vr-unknown-text: #d1ded6;
+  --vr-overlay: rgb(0 0 0 / 0.55);
+  --vr-shadow: 0 0 0;
+}
+
+@theme inline {
+  /* ---- Semantic ---- */
+  --color-canvas: var(--vr-canvas);
+  --color-surface: var(--vr-surface);
+  --color-surface-2: var(--vr-surface-2);
+  --color-elevated: var(--vr-elevated);
+  --color-ink: var(--vr-ink);
+  --color-ink-2: var(--vr-ink-2);
+  --color-muted: var(--vr-muted);
+  --color-line: var(--vr-line);
+  --color-line-2: var(--vr-line-2);
+  --color-line-strong: var(--vr-line-strong);
+  --color-brand: var(--vr-brand);
+  --color-action: var(--vr-action);
+  --color-action-hover: var(--vr-action-hover);
+  --color-on-action: var(--vr-on-action);
+  --color-selected: var(--vr-selected);
+  --color-selected-text: var(--vr-selected-text);
+  --color-confirmed: var(--vr-confirmed-text);
+  --color-confirmed-soft: var(--vr-confirmed-surface);
+  --color-estimated: var(--vr-estimated-text);
+  --color-estimated-soft: var(--vr-estimated-surface);
+  --color-review: var(--vr-review-text);
+  --color-review-soft: var(--vr-review-surface);
+  --color-fail: var(--vr-fail-text);
+  --color-fail-soft: var(--vr-fail-surface);
+  --color-unknown: var(--vr-unknown-text);
+  --color-unknown-soft: var(--vr-unknown-surface);
+  --color-overlay: var(--vr-overlay);
+
+  /* ---- Legacy aliases (pre-design-system screens) ---- */
+  --color-forest: var(--vr-action);
+  --color-forest-600: var(--vr-action-hover);
+  --color-forest-700: var(--vr-action-hover);
+  --color-jade: var(--vr-action);
+  --color-sage: var(--vr-selected-strong);
+  --color-sage-soft: var(--vr-selected);
+  --color-gold: var(--vr-review-text);
+  --color-gold-soft: var(--vr-review-surface);
+  --color-strong: var(--vr-confirmed-text);
+  --color-strong-soft: var(--vr-confirmed-surface);
+  --color-good: var(--vr-confirmed-text);
+  --color-good-soft: var(--vr-confirmed-surface);
+  --color-caution: var(--vr-review-text);
+  --color-caution-soft: var(--vr-review-surface);
+  --color-concern: var(--vr-fail-text);
+  --color-concern-soft: var(--vr-fail-surface);
+  --color-info: var(--vr-estimated-text);
+  --color-info-soft: var(--vr-estimated-surface);
 
   /* ---- Typography (self-hosted via @fontsource) ---- */
-  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Manrope Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-  /* ---- Radius ---- */
+  /* ---- Radius: 8 controls, 12 panels, 16 dialogs, pill for chips ---- */
   --radius-sm: 8px;
   --radius: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 22px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
 
-  /* ---- Shadows (soft, border-first) ---- */
-  --shadow-xs: 0 1px 2px 0 rgb(27 33 29 / 0.04);
-  --shadow-sm: 0 1px 3px 0 rgb(27 33 29 / 0.06), 0 1px 2px -1px rgb(27 33 29 / 0.05);
-  --shadow-md: 0 6px 18px -4px rgb(27 33 29 / 0.1), 0 2px 6px -2px rgb(27 33 29 / 0.06);
-  --shadow-lg: 0 18px 44px -12px rgb(27 33 29 / 0.16);
+  /* ---- Elevation: border-first, subtle shadows for menus/drawers ---- */
+  --shadow-xs: 0 1px 2px 0 rgb(var(--vr-shadow) / 0.05);
+  --shadow-sm: 0 1px 3px 0 rgb(var(--vr-shadow) / 0.07), 0 1px 2px -1px rgb(var(--vr-shadow) / 0.05);
+  --shadow-md: 0 6px 18px -4px rgb(var(--vr-shadow) / 0.12), 0 2px 6px -2px rgb(var(--vr-shadow) / 0.07);
+  --shadow-lg: 0 18px 44px -12px rgb(var(--vr-shadow) / 0.2);
 
-  /* ---- Container ---- */
   --breakpoint-2xl: 90rem;
 }
 
@@ -72,12 +158,14 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
+    font-feature-settings: "cv11", "ss03";
     font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-jade);
+    outline: 2px solid var(--vr-action);
     outline-offset: 2px;
     border-radius: 6px;
   }
@@ -95,16 +183,21 @@
 @layer utilities {
   .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.015em;
-    font-weight: 400;
+    letter-spacing: -0.02em;
+    font-weight: 600;
   }
   .container-page {
     width: 100%;
     margin-inline: auto;
-    max-width: 80rem;
-    padding-inline: 1.25rem;
+    max-width: 100rem;
+    padding-inline: 1rem;
   }
-  @media (min-width: 1024px) {
+  @media (min-width: 768px) {
+    .container-page {
+      padding-inline: 1.5rem;
+    }
+  }
+  @media (min-width: 1280px) {
     .container-page {
       padding-inline: 2rem;
     }

@@ -84,7 +84,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b border-line bg-canvas/85 backdrop-blur print:hidden">
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <Link href={home} className="flex items-center gap-2">
-          <span className="grid h-8 w-8 place-items-center rounded-md bg-forest text-sm font-bold text-white">V</span>
+          <span className="grid h-8 w-8 place-items-center rounded-md bg-forest text-sm font-bold text-on-action">V</span>
           <span className="font-display text-lg font-semibold text-ink">{brand.name}</span>
           {isRealtor ? (
             <span className="rounded-pill border border-line px-2 py-0.5 text-[0.65rem] font-medium text-muted">Realtor</span>
@@ -109,7 +109,7 @@ export function SiteHeader() {
               <GitCompare size={15} aria-hidden />
               <span className="hidden sm:inline">Compare</span>
               {compare.length > 0 ? (
-                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1 text-[0.65rem] font-bold text-white">
+                <span className="grid h-5 min-w-5 place-items-center rounded-full bg-forest px-1 text-[0.65rem] font-bold text-on-action">
                   {compare.length}
                 </span>
               ) : null}

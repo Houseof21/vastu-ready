@@ -569,7 +569,7 @@ function Stepper({ step }: { step: number }) {
           <span
             className={cn(
               "grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-bold",
-              i <= step ? "bg-forest text-white" : "bg-surface-2 text-muted",
+              i <= step ? "bg-forest text-on-action" : "bg-surface-2 text-muted",
             )}
           >
             {i < step ? <Check size={13} /> : i + 1}

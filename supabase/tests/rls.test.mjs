@@ -68,6 +68,7 @@ export default async function rlsTests(db) {
 
   await rpcTests(db, ok, U, as, tryAs);
   await collabTests(db, ok, U, as, tryAs);
+  await sharedWorkspaceTests(db, ok, U, as, tryAs);
   console.log(`RLS tests: ${pass} passed, ${fail} failed`);
   if (fail) process.exitCode = 1;
 }
@@ -126,4 +127,83 @@ export async function collabTests(db, ok, U, as, tryAs) {
   ok(!(await tryAs(U.agent, "insert into client_tasks(client_id,title,created_by) values ($1,'Call lender',$2)", [cid, U.agent])), "agent adds task");
   ok((await as(U.buyer, "select * from client_tasks")).rows.length === 0, "buyer can't see agent tasks");
   ok((await as(U.owner, "select * from client_tasks")).rows.length === 1, "org owner sees tasks");
+}
+
+// ---- 0010 shared workspace tests ---------------------------------------------------
+export async function sharedWorkspaceTests(db, ok, U, as, tryAs) {
+  const { rows: [c] } = await db.query("select id from clients where display_name='Rivera'");
+  const cid = c.id;
+  const ev = async () => (await db.query("select id, type from workspace_events where client_id=$1 order by at, id", [cid])).rows;
+  // Sources follow who added the home; buyers can't pose as the agent.
+  ok((await db.query("select source from client_homes where client_id=$1 and property_id='p-1'", [cid])).rows[0]?.source === "agent", "home source: agent (backfilled/derived)");
+  ok((await db.query("select source from client_homes where client_id=$1 and property_id='p-2'", [cid])).rows[0]?.source === "buyer", "home source: buyer");
+  ok(!!(await tryAs(U.buyer, "insert into client_homes(client_id,property_id,added_by,source) values ($1,'p-9',$2,'agent')", [cid, U.buyer])), "buyer can't add as agent");
+  ok(!!(await tryAs(U.buyer, "insert into client_homes(client_id,property_id,added_by,source) values ($1,'p-9',$2,'system')", [cid, U.buyer])), "buyer can't add system suggestions");
+  ok(!(await tryAs(U.buyer, "insert into client_homes(client_id,property_id,added_by,external_address,external_url) values ($1,'ext:12 oak st',$2,'12 Oak St','https://example.com/x')", [cid, U.buyer])), "buyer adds an external home by address + link");
+  ok(!!(await tryAs(U.buyer, "insert into client_homes(client_id,property_id,added_by,external_url) values ($1,'ext:bad',$2,'javascript:alert(1)')", [cid, U.buyer])), "non-http links rejected");
+  ok(!!(await tryAs(U.buyer, "insert into client_homes(client_id,property_id,added_by) values ($1,'p-2',$2)", [cid, U.buyer])), "duplicate home rejected (one row per listing)");
+  ok((await ev()).some((e) => e.id === "added:ext:12 oak st" && e.type === "home_added"), "home_added event logged by trigger");
+  // Ratings: own row only, edits update one event, clear removes it.
+  ok(!(await tryAs(U.buyer, "insert into client_ratings(client_id,property_id,user_id,rating) values ($1,'p-1',$2,4)", [cid, U.buyer])), "buyer rates 4/5");
+  ok(!!(await tryAs(U.buyer, "insert into client_ratings(client_id,property_id,user_id,rating) values ($1,'p-1',$2,5)", [cid, U.agent])), "buyer can't rate as agent");
+  ok(!!(await tryAs(U.buyer, "insert into client_ratings(client_id,property_id,user_id,rating) values ($1,'p-2',$2,6)", [cid, U.buyer])), "rating must be 1–5");
+  ok(!(await tryAs(U.agent, "insert into client_ratings(client_id,property_id,user_id,rating) values ($1,'p-1',$2,3)", [cid, U.agent])), "agent rates separately");
+  await as(U.buyer, "update client_ratings set rating=5 where client_id=$1 and user_id=$2", [cid, U.buyer]);
+  await as(U.buyer, "update client_ratings set rating=4 where client_id=$1 and user_id=$2", [cid, U.buyer]);
+  ok((await ev()).filter((e) => e.type === "rated").length === 2, "rating edits don't add events (one per person)");
+  ok((await as(U.buyer, "select * from client_ratings where client_id=$1", [cid])).rows.length === 2, "both ratings visible to the buyer (no single hidden score)");
+  await as(U.agent, "update client_ratings set rating=1 where user_id=$1", [U.buyer]);
+  ok((await db.query("select rating from client_ratings where user_id=$1", [U.buyer])).rows[0].rating === 4, "agent can't change the buyer's rating");
+  ok((await as(U.other, "select * from client_ratings")).rows.length === 0, "outsider can't read ratings");
+  // Decisions: shortlist, pass, undo.
+  await as(U.buyer, "update client_reactions set reaction='shortlist', pass_reasons='{}' where client_id=$1 and user_id=$2", [cid, U.buyer]);
+  ok((await db.query("select reaction from client_reactions where user_id=$1", [U.buyer])).rows[0].reaction === "shortlist", "buyer shortlists");
+  ok(!(await tryAs(U.buyer, "delete from client_reactions where client_id=$1 and user_id=$2", [cid, U.buyer])), "buyer undoes a decision");
+  ok(!(await ev()).some((e) => e.id === `decided:p-1:${U.buyer}`), "undo removes the decision event");
+  // Comments: replies, own edits only, soft delete.
+  const { rows: [root] } = await as(U.buyer, "insert into client_comments(client_id,property_id,author_id,body) values ($1,'p-1',$2,'Is the yard fenced?') returning id", [cid, U.buyer]);
+  ok(!(await tryAs(U.agent, "insert into client_comments(client_id,property_id,author_id,body,parent_id) values ($1,'p-1',$2,'Checking',$3)", [cid, U.agent, root.id])), "agent replies in the thread");
+  ok(!!(await tryAs(U.agent, "insert into client_comments(client_id,property_id,author_id,body,parent_id) values ($1,'p-2',$2,'x',$3)", [cid, U.agent, root.id])), "reply must be on the same home");
+  await as(U.agent, "update client_comments set body='edited by agent' where id=$1", [root.id]);
+  ok((await db.query("select body from client_comments where id=$1", [root.id])).rows[0].body === "Is the yard fenced?", "can't edit someone else's message");
+  ok(!(await tryAs(U.buyer, "update client_comments set body='Is the back yard fenced?', edited_at=now() where id=$1", [root.id])), "author edits own message");
+  ok(!!(await tryAs(U.buyer, "update client_comments set author_id=$2 where id=$1", [root.id, U.agent])), "author can't reassign a message");
+  ok(!(await tryAs(U.buyer, "update client_comments set body='', deleted_at=now() where id=$1", [root.id])), "author deletes own message (soft)");
+  ok(!!(await tryAs(U.buyer, "update client_comments set body='back', deleted_at=null where id=$1", [root.id])), "deleted messages stay deleted");
+  ok((await ev()).some((e) => e.type === "replied"), "reply event logged");
+  // Tours: suggested vs requested, scheduled needs a time, cancel is audited.
+  ok(!!(await tryAs(U.buyer, "insert into client_tours(client_id,property_id,requested_by,status) values ($1,'p-2',$2,'suggested')", [cid, U.buyer])), "buyer can't create an agent suggestion");
+  ok(!!(await tryAs(U.buyer, "insert into client_tours(client_id,property_id,requested_by,scheduled_for) values ($1,'p-2',$2,now())", [cid, U.buyer])), "a request can't carry a booked time");
+  const { rows: [t] } = await as(U.buyer, "insert into client_tours(client_id,property_id,requested_by,preferred_times) values ($1,'p-2',$2,'Sat morning') returning id", [cid, U.buyer]);
+  ok(!!(await tryAs(U.agent, "update client_tours set status='scheduled' where id=$1", [t.id])), "scheduled requires a confirmed time");
+  ok(!(await tryAs(U.agent, "update client_tours set status='scheduled', scheduled_for='2027-01-09 10:00-05' where id=$1", [t.id])), "agent schedules with a time");
+  await as(U.buyer, "update client_tours set status='completed' where id=$1", [t.id]);
+  ok((await db.query("select status from client_tours where id=$1", [t.id])).rows[0].status === "scheduled", "buyer can't mark a tour done");
+  ok(!!(await tryAs(U.other, "select public.cancel_tour($1)", [t.id])), "outsider can't cancel");
+  ok(!(await tryAs(U.buyer, "select public.cancel_tour($1, 'Found another home')", [t.id])), "buyer cancels via RPC");
+  const hist = (await as(U.buyer, "select to_status, note from client_tour_events where tour_id=$1 order by id", [t.id])).rows;
+  ok(hist.map((h) => h.to_status).join() === "requested,scheduled,cancelled" && hist[2].note === "Found another home", "tour history audited with reason");
+  ok(!!(await tryAs(U.buyer, "insert into client_tour_events(tour_id,client_id,to_status) values ($1,$2,'scheduled')", [t.id, cid])), "tour history can't be forged");
+  // Events can't be forged or erased by users.
+  ok(!!(await tryAs(U.buyer, "insert into workspace_events(client_id,id,type) values ($1,'x','home_added')", [cid])), "events can't be inserted directly");
+  await as(U.buyer, "delete from workspace_events where client_id=$1", [cid]);
+  ok((await ev()).length > 0, "events can't be deleted by users");
+  ok((await as(U.other, "select * from workspace_events")).rows.length === 0, "outsider can't read activity");
+  ok(!!(await tryAs(U.buyer, "select public.ws_trg_events()")), "event writer can't be called directly");
+  // Agent-private assessment.
+  ok(!(await tryAs(U.agent, "insert into client_home_assessments(client_id,property_id,rating,note) values ($1,'p-1',2,'Overpriced')", [cid])), "agent writes a private assessment");
+  ok((await as(U.buyer, "select * from client_home_assessments")).rows.length === 0, "buyer can't read private assessments");
+  ok(!!(await tryAs(U.buyer, "insert into client_home_assessments(client_id,property_id,note) values ($1,'p-2','x')", [cid])), "buyer can't write assessments");
+  // Archive is agent-side only.
+  await as(U.buyer, "update client_homes set archived_at=now() where client_id=$1", [cid]);
+  ok((await db.query("select count(*)::int n from client_homes where client_id=$1 and archived_at is not null", [cid])).rows[0].n === 0, "buyer can't archive");
+  await as(U.agent, "update client_homes set archived_at=now() where client_id=$1 and property_id='p-1'", [cid]);
+  ok((await ev()).some((e) => e.id === "archive:p-1" && e.type === "archived"), "agent archives; event logged");
+  // Read state & prefs: own rows only, email off by default.
+  ok(!(await tryAs(U.buyer, "insert into notification_reads(user_id,client_id,scope) values ($1,$2,'p-1')", [U.buyer, cid])), "buyer marks a thread read");
+  ok(!!(await tryAs(U.buyer, "insert into notification_reads(user_id,client_id,scope) values ($1,$2,'all')", [U.agent, cid])), "can't write someone else's read state");
+  ok(!!(await tryAs(U.other, "insert into notification_reads(user_id,client_id,scope) values ($1,$2,'all')", [U.other, cid])), "outsider can't attach read state to a client");
+  ok((await as(U.agent, "select * from notification_reads")).rows.length === 0, "read state is private per user");
+  await as(U.buyer, "insert into notification_prefs(user_id,client_id) values ($1,$2)", [U.buyer, cid]);
+  ok((await as(U.buyer, "select email from notification_prefs")).rows[0]?.email === false, "email notifications off by default");
 }

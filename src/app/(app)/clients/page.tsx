@@ -64,7 +64,7 @@ export default function ClientsPage() {
               </div>
               <p className="mt-1 text-xs text-muted">{w.tours.length} tours · {w.tasks.length} tasks</p>
               <div className="mt-3 flex gap-2">
-                <Link href={`/workspace/${w.id}`} className="inline-flex items-center gap-1.5 rounded-pill bg-forest px-3 py-1.5 text-xs font-medium text-white hover:opacity-90">Open</Link>
+                <Link href={`/workspace/${w.id}`} className="inline-flex items-center gap-1.5 rounded-pill bg-forest px-3 py-1.5 text-xs font-medium text-on-action hover:opacity-90">Open</Link>
                 <Link href={`/workspace/${w.id}?view=client`} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2"><Eye size={13} /> Preview client view</Link>
               </div>
             </CardBody>

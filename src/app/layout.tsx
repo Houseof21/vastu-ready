@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
-import "@fontsource-variable/fraunces";
-import "@fontsource-variable/fraunces/full-italic.css";
 import { brand } from "@/config/brand";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { UserStateProvider } from "@/components/providers/user-state";
