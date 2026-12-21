@@ -15,6 +15,7 @@ import { CompassDiagram } from "./compass-diagram";
 import { CompsTable } from "./comps-table";
 import { FeedbackButtons } from "./feedback-buttons";
 import { SaveButton, CompareButton } from "./actions";
+import { AddToWorkspaceButton } from "@/components/workspace/add-to-workspace";
 import { PropertyImage } from "./property-image";
 import { FictionalBanner, ManualEntryBanner, RealListingBanner, GisDerivedBanner } from "./disclosure-banner";
 import { OrientationConfirm } from "@/components/orientation/orientation-confirm";
@@ -143,6 +144,7 @@ export function PropertyReport({
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <SaveButton propertyId={p.id} />
             <CompareButton propertyId={p.id} />
+            <AddToWorkspaceButton propertyId={p.id} />
             {editable ? (
               <>
                 <Link

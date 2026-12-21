@@ -1,36 +1,36 @@
 import { newWorkspace, type Workspace } from "@/domain/workspace";
 import { DEMO_PROPERTIES } from "@/data/demo";
+import { AGENT_ID, PRIMARY_BUYER_ID, addComment, addHome, decide, markRead, normalizeWorkspace, rate, requestTour } from "@/domain/shared-workspace";
 
 /**
- * A clearly-labeled demo shared workspace so the client–realtor portal is
- * reviewable without live data. Homes referenced are the fictional demo homes.
+ * A clearly labelled demo shared workspace (fictional homes, sample names) so the
+ * buyer–agent workflow is reviewable without accounts. Built with the same
+ * reducers the app uses, so the activity it shows is internally consistent.
  */
 export function seedDemoWorkspace(realtorName = "Your Agent", clientName = "Sample Client"): Workspace {
-  const ws = newWorkspace(`ws-demo-${Date.now().toString(36)}`, clientName, realtorName);
-  const ids = DEMO_PROPERTIES.slice(0, 3).map((p) => p.id);
+  const id = `ws-demo-${Date.now().toString(36)}`;
   const now = Date.now();
-  ws.sharedHomes = ids.map((propertyId, i) => ({
-    propertyId,
-    addedBy: i === 0 ? "realtor" : "client",
-    at: now - (3 - i) * 3_600_000,
-    comments:
-      i === 0
-        ? [
-            { id: "c1", by: "realtor", authorName: realtorName, text: "This one matches your NE-facing preference — worth a tour.", at: now - 3_000_000 },
-            { id: "c2", by: "client", authorName: clientName, text: "Love the lot. Can we see it this weekend?", at: now - 2_400_000 },
-          ]
-        : [],
-    reactions: i === 0 ? { client: "love", realtor: "like" } : {},
-  }));
-  ws.tours = [
-    { id: "t1", propertyId: ids[0]!, by: "client", proposedFor: new Date(now + 2 * 86_400_000).toISOString().slice(0, 16), status: "proposed", note: "Saturday afternoon?", at: now - 2_000_000 },
-  ];
+  const at = (minsAgo: number) => now - minsAgo * 60_000;
+  const [a, b, c] = DEMO_PROPERTIES.slice(0, 3).map((p) => p.id);
+  let ws = normalizeWorkspace(newWorkspace(id, clientName, realtorName));
+  ws = addHome(ws, AGENT_ID, { kind: "catalog", propertyId: a!, note: "Matches your must-haves; facing still to confirm." }, at(300)).ws;
+  ws = addHome(ws, PRIMARY_BUYER_ID, { kind: "catalog", propertyId: b!, note: "Saw this one online — thoughts?" }, at(240)).ws;
+  ws = addHome(ws, AGENT_ID, { kind: "catalog", propertyId: c! }, at(200)).ws;
+  ws = addComment(ws, AGENT_ID, a!, "Primary bedroom on main is confirmed. Waiting on the guest bedroom location.", at(180), "seed-c1");
+  ws = markRead(ws, AGENT_ID, "all", at(170));
+  ws = rate(ws, PRIMARY_BUYER_ID, a!, 5, at(120));
+  ws = decide(ws, PRIMARY_BUYER_ID, a!, "shortlist", at(119));
+  ws = addComment(ws, PRIMARY_BUYER_ID, a!, "Love the lot. Can we see it this weekend?", at(118), "seed-c2", "seed-c1");
+  ws = requestTour(ws, PRIMARY_BUYER_ID, a!, at(117), "seed-t1", "Saturday afternoon");
+  ws = rate(ws, PRIMARY_BUYER_ID, b!, 3, at(90));
+  ws = decide(ws, PRIMARY_BUYER_ID, b!, "interested", at(89));
+  ws = decide(ws, PRIMARY_BUYER_ID, c!, "pass", at(60), ["too_small"]);
+  ws = markRead(ws, PRIMARY_BUYER_ID, "all", at(55));
+  ws = rate(ws, AGENT_ID, a!, 4, at(30));
   ws.tasks = [
-    { id: "k1", title: "Send pre-approval letter", done: false, by: "realtor", at: now - 1_800_000 },
-    { id: "k2", title: "Confirm Saturday tour time", done: false, by: "realtor", at: now - 1_700_000 },
+    { id: "k1", title: "Send pre-approval letter", done: false, by: "realtor", at: at(160) },
+    { id: "k2", title: "Confirm Saturday tour time with listing agent", done: false, by: "realtor", at: at(110) },
   ];
-  ws.realtorPrivateNotes = [
-    { id: "p1", text: "Client is pre-approved to $900k but prefers to stay under $800k. Flexible on commute.", at: now - 1_900_000 },
-  ];
+  ws.realtorPrivateNotes = [{ id: "p1", text: "Sample note: prefers to stay under $800k. Flexible on commute.", at: at(150) }];
   return ws;
 }

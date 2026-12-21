@@ -1,5 +1,7 @@
 "use client";
 
+import { addHome, normalizeWorkspace, AGENT_ID } from "@/domain/shared-workspace";
+
 import * as React from "react";
 import Link from "next/link";
 import { Sparkles, Plus, Check, Compass } from "lucide-react";
@@ -23,7 +25,7 @@ import type { WorkspaceActor } from "@/domain/workspace";
  * way — nothing here is fabricated.
  */
 export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string; actor: WorkspaceActor }) {
-  const { savedSearches, workspaces, upsertWorkspace } = useUserState();
+  const { savedSearches, workspaces, updateWorkspace } = useUserState();
   const props = useAllProperties();
 
   const ws = workspaces.find((w) => w.id === workspaceId);
@@ -98,11 +100,9 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
                         ) : (
                           <button
                             onClick={() => {
-                              if (!ws || ws.sharedHomes.some((h) => h.propertyId === property.id)) return;
-                              upsertWorkspace({
-                                ...ws,
-                                sharedHomes: [...ws.sharedHomes, { propertyId: property.id, addedBy: actor, at: Date.now(), comments: [], reactions: {} }],
-                              });
+                              if (!ws) return;
+                              // Explicit agent share of a suggested match (logged + deduplicated).
+                              updateWorkspace(ws.id, (w) => addHome(normalizeWorkspace(w), AGENT_ID, { kind: "catalog", propertyId: property.id, note: "Matches the saved search" }, Date.now()).ws);
                             }}
                             className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-sage-soft"
                           >

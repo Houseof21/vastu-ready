@@ -13,10 +13,10 @@ export function SaveButton({ propertyId, className }: { propertyId: string; clas
       onClick={() => toggleSaved(propertyId)}
       aria-pressed={saved}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-medium transition-colors",
+        "inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors md:min-h-9",
         saved
-          ? "border-forest bg-sage-soft text-forest"
-          : "border-line bg-surface text-ink-2 hover:bg-surface-2",
+          ? "border-action bg-selected text-selected-text"
+          : "border-line-strong/50 bg-surface text-ink hover:bg-surface-2",
         className,
       )}
     >
@@ -38,10 +38,10 @@ export function CompareButton({ propertyId, className }: { propertyId: string; c
       disabled={full}
       title={full ? `Compare up to ${COMPARE_LIMIT} homes` : undefined}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-pill border px-3.5 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 md:min-h-9",
         on
-          ? "border-forest bg-sage-soft text-forest"
-          : "border-line bg-surface text-ink-2 hover:bg-surface-2",
+          ? "border-action bg-selected text-selected-text"
+          : "border-line-strong/50 bg-surface text-ink hover:bg-surface-2",
         className,
       )}
     >

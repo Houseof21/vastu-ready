@@ -11,7 +11,7 @@ export function Container({ className, ...props }: React.HTMLAttributes<HTMLDivE
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("rounded-lg border border-line bg-surface shadow-sm", className)}
+      className={cn("rounded-lg border border-line bg-surface", className)}
       {...props}
     />
   );
@@ -25,7 +25,7 @@ export function Eyebrow({ className, ...props }: React.HTMLAttributes<HTMLParagr
   return (
     <p
       className={cn(
-        "text-xs font-semibold uppercase tracking-[0.16em] text-jade",
+        "text-[0.8rem] font-semibold text-ink-2",
         className,
       )}
       {...props}
@@ -39,14 +39,19 @@ const badge = cva(
     variants: {
       tone: {
         neutral: "border-line bg-surface-2 text-ink-2",
-        forest: "border-sage bg-sage-soft text-forest",
-        sage: "border-sage bg-sage text-forest",
-        gold: "border-[color:var(--color-gold)] bg-gold-soft text-gold",
-        strong: "border-[color:var(--color-strong-soft)] bg-strong-soft text-strong",
-        good: "border-[color:var(--color-good-soft)] bg-good-soft text-good",
-        caution: "border-[color:var(--color-caution-soft)] bg-caution-soft text-caution",
-        concern: "border-[color:var(--color-concern-soft)] bg-concern-soft text-concern",
-        info: "border-[color:var(--color-info-soft)] bg-info-soft text-info",
+        forest: "border-transparent bg-selected text-selected-text",
+        sage: "border-transparent bg-selected text-selected-text",
+        gold: "border-transparent bg-review-soft text-review",
+        strong: "border-transparent bg-confirmed-soft text-confirmed",
+        good: "border-transparent bg-confirmed-soft text-confirmed",
+        caution: "border-transparent bg-review-soft text-review",
+        concern: "border-transparent bg-fail-soft text-fail",
+        info: "border-transparent bg-estimated-soft text-estimated",
+        confirmed: "border-transparent bg-confirmed-soft text-confirmed",
+        estimated: "border-transparent bg-estimated-soft text-estimated",
+        review: "border-transparent bg-review-soft text-review",
+        fail: "border-transparent bg-fail-soft text-fail",
+        unknown: "border-transparent bg-unknown-soft text-unknown",
       },
     },
     defaultVariants: { tone: "neutral" },

@@ -1,5 +1,4 @@
-import { SiteHeader } from "@/components/layout/site-header";
-import { SiteFooter } from "@/components/layout/site-footer";
+import { AppShell } from "@/components/shell/app-shell";
 import { CatalogProvider } from "@/components/providers/catalog";
 import { SupabaseSync } from "@/components/providers/supabase-sync";
 import { DEMO_PROPERTIES } from "@/data/demo";
@@ -27,15 +26,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const catalog = fetched.length ? fetched : DEMO_PROPERTIES;
 
   return (
-    <div className="flex min-h-dvh flex-col">
-      <SiteHeader />
-      <main className="flex-1">
-        <CatalogProvider catalog={catalog} live={live}>
-          {children}
-        </CatalogProvider>
-      </main>
+    <CatalogProvider catalog={catalog} live={live}>
+      <AppShell>{children}</AppShell>
       <SupabaseSync />
-      <SiteFooter />
-    </div>
+    </CatalogProvider>
   );
 }

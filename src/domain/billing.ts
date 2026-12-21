@@ -65,10 +65,11 @@ export function hasFeature(sub: SubscriptionRecord | null, feature: Feature, now
 }
 
 /** Route prefixes that need a paid feature. Pages AND their API routes. */
+// The shared workspace (/workspace, /home, /inbox, /tours) is NOT gated: invited
+// buyers must reach it without a plan. Access to its data is enforced by RLS
+// (members and the agent side only). Agent tools for running clients stay paid.
 export const GATED_ROUTES: { prefix: string; feature: Feature }[] = [
   { prefix: "/clients", feature: "client_portal" },
-  { prefix: "/workspace", feature: "client_portal" },
-  { prefix: "/tours", feature: "client_portal" },
   { prefix: "/tasks", feature: "client_portal" },
   { prefix: "/searches", feature: "auto_match" },
   { prefix: "/dashboard", feature: "client_portal" },

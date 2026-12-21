@@ -2,78 +2,116 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Users, Plus, Eye } from "lucide-react";
-import { Container, Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
+import { Eye, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState, PageHeader, relativeTime } from "@/components/ui/status";
 import { useUserState } from "@/components/providers/user-state";
 import { newWorkspace } from "@/domain/workspace";
+import { AGENT_ID, normalizeWorkspace, openTour, unreadCounts } from "@/domain/shared-workspace";
+import { STAGE_LABEL } from "@/domain/crm";
 import { seedDemoWorkspace } from "@/lib/demo-workspace";
+import { useNow } from "@/lib/use-matches";
 import { SharedClientsList } from "@/components/team/shared-clients-list";
+
+function nextAction(ws: ReturnType<typeof normalizeWorkspace>): string {
+  const requested = ws.sharedHomes.filter((h) => openTour(ws, h.propertyId)?.v2Status === "requested").length;
+  if (requested) return `Confirm ${requested} tour request${requested === 1 ? "" : "s"}`;
+  const unread = unreadCounts(ws, AGENT_ID).total;
+  if (unread) return `Review ${unread} update${unread === 1 ? "" : "s"}`;
+  if (!ws.sharedHomes.length) return "Share first homes";
+  return "—";
+}
 
 export default function ClientsPage() {
   const { workspaces, upsertWorkspace, realtorProfile, role } = useUserState();
   const [clientName, setClientName] = React.useState("");
   const realtorName = realtorProfile?.name || "Your Agent";
-
-  function addDemo() {
-    upsertWorkspace(seedDemoWorkspace(realtorName, "Sample Client"));
-  }
-  function addClient() {
-    if (!clientName.trim()) return;
-    upsertWorkspace(newWorkspace(`ws-${Date.now().toString(36)}`, clientName.trim(), realtorName));
-    setClientName("");
-  }
+  const now = useNow();
+  const rows = workspaces.map(normalizeWorkspace).sort((a, b) => lastTouch(b) - lastTouch(a));
 
   return (
-    <Container className="py-8">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <Eyebrow>Realtor</Eyebrow>
-          <h1 className="font-display text-3xl font-semibold text-ink">Clients</h1>
-        </div>
-        {role !== "realtor" ? (
-          <Badge tone="caution">Switch to Realtor mode in Settings to manage clients</Badge>
-        ) : null}
+    <div className="container-page py-6">
+      <PageHeader
+        title="Clients"
+        description="Each client has one shared workspace with you — homes, feedback, tours and conversations in one place."
+        actions={
+          <Button variant="secondary" size="sm" onClick={() => upsertWorkspace(seedDemoWorkspace(realtorName, "Sample Client"))}>
+            Add sample workspace
+          </Button>
+        }
+      />
+      {role !== "realtor" ? <p className="mt-3 rounded-sm bg-review-soft px-3 py-2 text-sm text-review">You&apos;re in buyer mode. Switch to agent mode in Settings to manage clients.</p> : null}
+
+      <div className="mt-5">
+        <SharedClientsList />
       </div>
 
-      <div className="mt-5"><SharedClientsList /></div>
+      <form
+        className="mt-5 flex flex-wrap items-end gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!clientName.trim()) return;
+          upsertWorkspace(newWorkspace(`ws-${Date.now().toString(36)}`, clientName.trim(), realtorName));
+          setClientName("");
+        }}
+      >
+        <label className="min-w-[14rem] flex-1 text-sm">
+          <span className="font-medium text-ink">New client (saved in this browser)</span>
+          <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client name" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-3 text-sm md:h-10" />
+        </label>
+        <Button type="submit" size="sm" disabled={!clientName.trim()}>
+          <Plus size={16} aria-hidden /> Create workspace
+        </Button>
+      </form>
 
-      <Card className="mt-5">
-        <CardBody>
-          <Eyebrow>New client workspace</Eyebrow>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <input
-              value={clientName}
-              onChange={(e) => setClientName(e.target.value)}
-              placeholder="Client name"
-              className="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-sm"
-            />
-            <Button variant="primary" onClick={addClient}><Plus size={14} /> Create</Button>
-            <Button variant="secondary" onClick={addDemo}>Add demo workspace</Button>
+      <div className="mt-6">
+        {rows.length === 0 ? (
+          <EmptyState title="No client workspaces yet" body="Create one above, or add the sample workspace to see how buyers and agents collaborate." />
+        ) : (
+          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+            <table className="w-full min-w-[44rem] text-sm">
+              <thead className="border-b border-line text-left text-xs text-ink-2">
+                <tr>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Client</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Stage</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Homes</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Last activity</th>
+                  <th scope="col" className="px-4 py-2.5 font-medium">Next action</th>
+                  <th scope="col" className="px-4 py-2.5"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line-2">
+                {rows.map((w) => {
+                  const unread = unreadCounts(w, AGENT_ID).total;
+                  return (
+                    <tr key={w.id} className="hover:bg-surface-2/60">
+                      <td className="px-4 py-3">
+                        <Link href={`/workspace/${w.id}`} className="font-semibold text-ink hover:text-action">
+                          {w.clientName}
+                        </Link>
+                        {unread ? <span className="ml-2 rounded-pill bg-action px-1.5 text-[0.68rem] font-semibold text-on-action">{unread} new</span> : null}
+                      </td>
+                      <td className="px-4 py-3 text-ink-2">{w.crm ? STAGE_LABEL[w.crm.stage] : "—"}</td>
+                      <td className="px-4 py-3 tabular-nums text-ink-2">{w.sharedHomes.length}</td>
+                      <td className="px-4 py-3 text-ink-2">{lastTouch(w) ? relativeTime(lastTouch(w), now) : "—"}</td>
+                      <td className="px-4 py-3 text-ink">{nextAction(w)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <Link href={`/workspace/${w.id}?view=client`} className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-xs font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
+                          <Eye size={14} aria-hidden /> Buyer view
+                        </Link>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        </CardBody>
-      </Card>
-
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {workspaces.map((w) => (
-          <Card key={w.id}>
-            <CardBody>
-              <div className="flex items-center justify-between">
-                <p className="flex items-center gap-2 font-medium text-ink"><Users size={15} /> {w.clientName}</p>
-                <Badge tone="neutral">{w.sharedHomes.length} homes</Badge>
-              </div>
-              <p className="mt-1 text-xs text-muted">{w.tours.length} tours · {w.tasks.length} tasks</p>
-              <div className="mt-3 flex gap-2">
-                <Link href={`/workspace/${w.id}`} className="inline-flex items-center gap-1.5 rounded-pill bg-forest px-3 py-1.5 text-xs font-medium text-on-action hover:opacity-90">Open</Link>
-                <Link href={`/workspace/${w.id}?view=client`} className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3 py-1.5 text-xs font-medium text-ink-2 hover:bg-surface-2"><Eye size={13} /> Preview client view</Link>
-              </div>
-            </CardBody>
-          </Card>
-        ))}
-        {workspaces.length === 0 ? (
-          <p className="text-sm text-ink-2">No client workspaces yet. Create one or add the demo workspace.</p>
-        ) : null}
+        )}
       </div>
-    </Container>
+    </div>
   );
+}
+
+function lastTouch(w: ReturnType<typeof normalizeWorkspace>): number {
+  return Math.max(w.createdAt, ...w.sharedHomes.map((h) => h.lastActivityAt ?? h.at), ...(w.events ?? []).map((e) => e.at));
 }

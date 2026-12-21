@@ -9,6 +9,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { PropertyImage } from "./property-image";
 import { VerdictBadge } from "./badges";
 import { SaveButton, CompareButton } from "./actions";
+import { AddToWorkspaceButton } from "@/components/workspace/add-to-workspace";
 import { scoreColor } from "./status";
 
 function MiniScore({ label, score }: { label: string; score: number }) {
@@ -85,6 +86,7 @@ export function PropertyCard({
           </ButtonLink>
           <SaveButton propertyId={p.id} />
           <CompareButton propertyId={p.id} />
+          <AddToWorkspaceButton propertyId={p.id} />
         </div>
       </div>
     </Card>
