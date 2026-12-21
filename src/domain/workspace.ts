@@ -106,6 +106,8 @@ export type Workspace = {
   createdAt: number;
   // ---- v2 shared workspace ----
   modelVersion?: number;
+  /** Explicit participant list (live accounts); otherwise derived from household. */
+  participants?: import("./shared-workspace").Participant[];
   events?: import("./shared-workspace").WorkspaceEvent[];
   readState?: Record<string, import("./shared-workspace").ReadState>;
   notifyPrefs?: Record<string, import("./shared-workspace").NotifyPrefs>;

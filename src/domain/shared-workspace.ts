@@ -37,6 +37,7 @@ export const PRIMARY_BUYER_ID = "buyer";
 
 /** Agent first, then the buyer side (household members when known, else the client). */
 export function participantsOf(ws: Workspace): Participant[] {
+  if (ws.participants?.length) return ws.participants;
   const agent: Participant = { id: AGENT_ID, name: ws.realtorName || "Agent", role: "agent" };
   const members = ws.household?.members ?? [];
   if (members.length > 0) {

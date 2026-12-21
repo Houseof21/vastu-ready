@@ -4,22 +4,23 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/cn";
 
 /**
- * Button system. Primary = deep forest. Gold is never a primary CTA.
- * Destructive reserved for truly destructive actions.
+ * Button system (docs/DESIGN_SYSTEM.md): 8px radius, 44px touch height on mobile.
+ * Primary = jade action. Secondary = surface + visible outline. Destructive only
+ * for destructive flows. One primary per panel.
  */
 const button = cva(
-  "inline-flex items-center justify-center gap-2 rounded-pill font-semibold transition-colors focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 whitespace-nowrap",
+  "inline-flex items-center justify-center gap-2 rounded-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-55 whitespace-nowrap active:translate-y-px",
   {
     variants: {
       variant: {
-        primary: "bg-forest text-on-action hover:bg-forest-700",
-        secondary: "border border-line bg-surface text-ink hover:bg-sage-soft",
-        ghost: "text-forest hover:bg-sage-soft",
+        primary: "bg-action text-on-action hover:bg-action-hover",
+        secondary: "border border-line-strong/60 bg-surface text-ink hover:bg-surface-2",
+        ghost: "text-action hover:bg-selected",
         gold: "bg-gold text-on-action hover:opacity-90",
         destructive: "bg-concern text-on-action hover:opacity-90",
       },
       size: {
-        sm: "h-9 px-4 text-[0.82rem]",
+        sm: "h-11 px-3.5 text-[0.82rem] md:h-9",
         md: "h-11 px-5 text-sm",
         lg: "h-12 px-6 text-[0.95rem]",
       },

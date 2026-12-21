@@ -46,6 +46,10 @@ type State = {
   verifications: VerificationEntry[];
   /** Opportunity Radar: dismissed/snoozed ids + last bucket snapshot. */
   radar: RadarState;
+  /** Workspace in context: the agent's selected client, or the buyer's home space. */
+  activeWorkspaceId: string | null;
+  /** Demo only: which buyer-side participant this browser acts as ("buyer" or "hh:<id>"). */
+  actingAs: string;
 };
 
 export type RadarState = {
@@ -88,6 +92,8 @@ const EMPTY: State = {
   hotSheetReview: emptyReview(),
   verifications: [],
   radar: EMPTY_RADAR,
+  activeWorkspaceId: null,
+  actingAs: "buyer",
 };
 /** Floor-plan data URLs above this size aren't persisted (localStorage quota). */
 const MAX_PERSIST_FLOORPLAN = 1_200_000;
@@ -136,6 +142,8 @@ function hydrateOnce() {
         hotSheetReview: sanitizeReview(parsed.hotSheetReview),
         verifications: sanitizeVerifications(parsed.verifications),
         radar: sanitizeRadar(parsed.radar),
+        activeWorkspaceId: typeof parsed.activeWorkspaceId === "string" ? parsed.activeWorkspaceId : null,
+        actingAs: typeof parsed.actingAs === "string" && /^(buyer|hh:[\w-]{1,80})$/.test(parsed.actingAs) ? parsed.actingAs : "buyer",
       };
     }
   } catch {
@@ -243,6 +251,15 @@ const actions = {
     }),
   removeWorkspace: (id: string) =>
     setState({ ...state, workspaces: state.workspaces.filter((x) => x.id !== id) }),
+  /** Functional update against the latest stored copy (safe for rapid successive actions). */
+  updateWorkspace: (id: string, fn: (w: Workspace) => Workspace) => {
+    const cur = state.workspaces.find((x) => x.id === id);
+    if (!cur) return;
+    const next = fn(cur);
+    setState({ ...state, workspaces: state.workspaces.map((x) => (x.id === id ? next : x)) });
+  },
+  setActiveWorkspace: (activeWorkspaceId: string | null) => setState({ ...state, activeWorkspaceId }),
+  setActingAs: (actingAs: string) => setState({ ...state, actingAs }),
   // --- Hot Sheet review state (functional update keeps concurrent edits safe) ---
   updateReview: (fn: (r: ReviewState) => ReviewState) => setState({ ...state, hotSheetReview: fn(state.hotSheetReview) }),
   // --- Verification (append-only) ---
