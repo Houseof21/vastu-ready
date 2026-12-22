@@ -170,15 +170,18 @@ Implemented (demo mode, browser-tested):
 - [x] Migration 0010 + 50 new RLS/trigger tests (106 DB tests total); live Supabase adapter + action backend for the same UI.
 - [x] Dashboard to spec (3 drill-in metrics, 2:1, Opportunity Radar, tours/follow-ups/tasks rail); Discover (quick filters, all-filters drawer, chips, grid/list, evidence buckets, near misses, compare tray); Hot Sheet dense table with day groups; property report sticky nav + requirements table; homepage per §6; Clients table; Tours/Showings grouped by status.
 - [x] Shared status primitives (MatchStatus/Summary, EvidenceIndicator, EmptyState, ErrorState, Skeleton, PageHeader, Dialog/Sheet/Drawer with focus trap).
-- [x] QA: 11 routes × 320/375/768/1024/1280/1440 × light/dark — 0 horizontal overflow, 0 console errors; contrast computed for every token pair (text ≥4.5:1, control borders ≥3:1).
+- [x] QA: 21 routes (latest sweep at 320/768/1280; earlier 11 routes at all six widths) × 320/375/768/1024/1280/1440 × light/dark — 0 horizontal overflow, 0 console errors; contrast computed for every token pair (text ≥4.5:1, control borders ≥3:1).
 
 Not done / blocked:
 - [ ] Live two-account test of the workspace against a real Supabase (needs keys + migrations 0001–0010).
 - [ ] Map view in Discover — no authorized map provider; toggle intentionally absent.
 - [ ] Realtime updates — polling on focus + every 60s only; no realtime claimed.
-- [ ] Email/push "new activity" notices for the workspace (preference stored; sending not wired).
-- [ ] Vastu Studio full-screen redesign, floor-plan overlay polish, Growth page, Transactions page — still on the earlier UI.
-- [ ] Older screens (Analyze, Preferences, Settings, Verify, Pipeline, Compare) use the new tokens but not yet re-laid-out.
+- [x] Opt-in workspace activity email (count + link only, 15-min quiet period, dedupe log — migration 0011, daily cron `/api/cron/workspace-digest`); toggle in live workspaces. Not sent until Supabase + Resend + CRON_SECRET are set; never sent in demo.
+- [x] Transactions page (cross-client milestones; entered dates only) and Growth page (public page link + real lead rows; explains when accounts are off).
+- [x] Compare: aligned 2–4 columns, sticky labels, facts + requirements, unknowns explicit, highlighted differences; advisor scores collapsed.
+- [x] Older screens on the shared page header/controls; Settings has Role + Appearance.
+- [ ] Vastu Studio full-screen redesign and floor-plan overlay polish — still on the earlier UI.
+- [ ] Push notifications — not configured, not claimed.
 - [ ] Final name/logo — owner decision; trademark/domain not cleared.
 
 ## Owner actions outstanding
