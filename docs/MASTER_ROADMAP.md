@@ -187,7 +187,13 @@ Not done / blocked:
 - [x] Property potential checker on reports: evidence-based ideas (already has / idea / needs a professional / unknown), questions to ask, costs only from the user's own ranges.
 - [x] Embeddable widget `/embed/<slug>`: lead form + quick search (demo catalog, or live only with `EMBED_LIVE_LISTINGS=true` after licence check); framing limited to the agent's https allowlist (migration 0013); every other page now sends `frame-ancestors 'none'` + `X-Frame-Options: DENY`. Growth page shows snippet + allowlist editor.
 - [x] Realtime workspace activity via Supabase Realtime (migration 0014), RLS-filtered, polling fallback; UI says "live" only while subscribed.
-- [ ] Live verification of all of the above needs Supabase (migrations 0001–0014) — not yet run.
+- [ ] Live verification of all of the above needs Supabase (migrations 0001–0015) — not yet run.
+
+## Website + app — 2026-12-21 (branch `feat/app`, see docs/MOBILE.md)
+- [x] Installable web app: manifest, icons (provisional monogram), offline screen, service worker (no data caching), safe-area aware shell.
+- [x] Push notifications: Web Push for site/installed app; FCM for store apps (iOS via APNs). Migration 0015 (own-device RLS, server-only push log). Server decides recipients from the activity log; generic payloads only. Settings → App & notifications.
+- [x] Capacitor 9 iOS + Android projects with native icons/splash, back button, notification taps.
+- [ ] Owner: app id, Apple/Google developer accounts, Firebase project, VAPID keys, privacy policy/terms, store listings. Store builds not produced here (no Android SDK/Xcode).
 - [ ] Push notifications — not configured, not claimed.
 - [ ] Final name/logo — owner decision; trademark/domain not cleared.
 

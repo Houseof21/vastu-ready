@@ -1,5 +1,5 @@
 import { createSign } from "node:crypto";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { getAdminSupabase } from "@/lib/supabase/admin";
 import { planPushes, pushPayload, type PushEvent } from "@/domain/push";
 
