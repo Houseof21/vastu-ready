@@ -12,7 +12,7 @@ import { setTrial } from "@/lib/trial";
 export function StartTrial() {
   const router = useRouter();
   const hydrated = useHydrated();
-  const { realtorProfile, workspaces, setRole, setRealtorProfile, upsertWorkspace, upsertSavedSearch } = useUserState();
+  const { realtorProfile, workspaces, savedSearches, setRole, setRealtorProfile, upsertWorkspace, upsertSavedSearch } = useUserState();
   const [name, setName] = React.useState("");
   const [brokerage, setBrokerage] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -29,14 +29,20 @@ export function StartTrial() {
   function start(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const agentName = name.trim() || realtorProfile?.name || "You";
+    // No name given → no name (the dashboard says "Today" instead of greeting "You").
+    const agentName = name.trim() || realtorProfile?.name || "";
     setRealtorProfile({ ...(realtorProfile ?? emptyRealtorProfile()), name: agentName, brokerage: brokerage.trim() || realtorProfile?.brokerage || "" });
     setRole("realtor");
-    // Seed sample clients once; a returning visitor keeps their own.
-    if (!workspaces.some((w) => w.id.startsWith("ws-demo"))) {
-      const d = seedDemoClients(agentName);
+    // Seed the two trial clients once (identified by their saved searches); a returning visitor keeps their own.
+    if (!savedSearches.some((x) => x.id.startsWith("ss-demoA-"))) {
+      const d = seedDemoClients(agentName || "Your agent");
       d.workspaces.forEach(upsertWorkspace);
       d.searches.forEach(upsertSavedSearch);
+    }
+    // A sample workspace made earlier from the buyer side names the client "You";
+    // seen from the agent side that reads as the agent. Give it a client name.
+    for (const w of workspaces) {
+      if (w.id.startsWith("ws-demo-") && w.clientName === "You") upsertWorkspace({ ...w, clientName: "Sample client (fictional)" });
     }
     setTrial({ on: true, guideHidden: false });
     router.push("/dashboard");
