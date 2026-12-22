@@ -9,6 +9,14 @@ import { PreTourPanel } from "@/components/property/pretour-panel";
 import { OwnershipCostPanel } from "@/components/property/ownership-cost-panel";
 import { useScoredProperty, usePreferences } from "@/lib/use-scored";
 import { useHydrated } from "@/components/providers/user-state";
+import { RequirementsTable } from "@/components/property/requirements-table";
+
+const SECTIONS = [
+  { id: "overview", label: "Overview" },
+  { id: "match", label: "Match" },
+  { id: "pre-tour", label: "Floor plan & tour" },
+  { id: "costs", label: "Costs" },
+];
 
 /**
  * Client report page. Resolves the property (demo catalog or the buyer's own
@@ -22,16 +30,33 @@ export function PropertyReportView({ id }: { id: string }) {
 
   return (
     <Container className="py-6">
-      <Link href="/feed" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-forest">
-        <ArrowLeft size={15} aria-hidden /> Back to feed
+      <Link href="/feed" className="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-ink">
+        <ArrowLeft size={15} aria-hidden /> Discover
       </Link>
 
       <div className="mt-4">
         {scored ? (
           <>
-            <PropertyReport property={scored.property} analysis={scored.analysis} prefs={prefs} />
-            <div id="pre-tour"><PreTourPanel property={scored.property} /></div>
-            <OwnershipCostPanel property={scored.property} />
+            <nav aria-label="Report sections" className="sticky top-16 z-20 -mx-4 mb-4 overflow-x-auto border-b border-line bg-canvas/95 px-4 backdrop-blur md:-mx-6 md:px-6 xl:-mx-8 xl:px-8">
+              <ul className="flex gap-1 py-2">
+                {SECTIONS.map((s) => (
+                  <li key={s.id}>
+                    <a href={`#${s.id}`} className="inline-flex min-h-10 items-center whitespace-nowrap rounded-sm px-3 text-sm font-medium text-ink-2 hover:bg-surface-2 hover:text-ink">
+                      {s.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div id="overview" className="scroll-mt-32">
+              <PropertyReport property={scored.property} analysis={scored.analysis} prefs={prefs} />
+            </div>
+            <section id="match" aria-labelledby="match-h" className="mt-6 scroll-mt-32 rounded-lg border border-line bg-surface p-4 md:p-5">
+              <h2 id="match-h" className="mb-3 text-lg font-semibold text-ink">How it fits</h2>
+              <RequirementsTable property={scored.property} />
+            </section>
+            <div id="pre-tour" className="scroll-mt-32"><PreTourPanel property={scored.property} /></div>
+            <div id="costs" className="scroll-mt-32"><OwnershipCostPanel property={scored.property} /></div>
           </>
         ) : !hydrated ? (
           <div className="py-24 text-center text-muted">Loading report…</div>

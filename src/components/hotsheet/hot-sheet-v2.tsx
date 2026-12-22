@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { RefreshCw, Loader2, CheckCheck, Undo2, EyeOff, Bookmark, BookmarkCheck, Users, ChevronDown, AlertTriangle, ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
+import { Card, CardBody, Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
 import { formatUsd } from "@/lib/format";
