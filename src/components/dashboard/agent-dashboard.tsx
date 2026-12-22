@@ -106,7 +106,9 @@ export function AgentDashboard() {
     { label: "Confirmed client matches", value: confirmedMatches, hint: "From recent listing activity", href: "#radar" },
     { label: "Needs verification", value: verifyCount, hint: "Facts to confirm for client matches", href: "/verify" },
   ];
-  const first = realtorProfile?.name?.trim().split(/\s+/)[0];
+  // "You" was stored as a placeholder name by the first trial release; it isn't a name.
+  const rawFirst = realtorProfile?.name?.trim().split(/\s+/)[0];
+  const first = rawFirst && rawFirst !== "You" ? rawFirst : undefined;
   const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }).format(now));
   const greeting = first ? `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${first}` : "Today";
   const subtitle = unreadUpdates

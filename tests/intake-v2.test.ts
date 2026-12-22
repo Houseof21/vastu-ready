@@ -70,3 +70,22 @@ describe("intake v2 → canonical criteria", () => {
     expect(legacy.rules.find((r) => r.field === "facing")?.mode).toBe("required");
   });
 });
+
+describe("intake: one-story (ranch) branch", () => {
+  it("requires one story and skips main-level bedroom rules (every bedroom is on the main level)", () => {
+    const { criteria, recap } = intakeToCriteria({ ...SAMPLE, stories: "one" });
+    expect(criteria.rules.find((r) => r.field === "stories")).toMatchObject({ mode: "required", test: { kind: "range", max: 1 } });
+    expect(criteria.rules.some((r) => r.field === "primaryLevel" || r.field === "bedroomsMain")).toBe(false);
+    expect(criteria.rules.find((r) => r.field === "beds")?.test).toEqual({ kind: "range", min: 5 });
+    expect(recap.some((l) => /Stories/i.test(l))).toBe(true);
+  });
+  it("two or more floors is its own requirement; 'either' adds nothing", () => {
+    expect(intakeToCriteria({ ...SAMPLE, stories: "two_plus" }).criteria.rules.find((r) => r.field === "stories")?.test).toEqual({ kind: "range", min: 2 });
+    expect(intakeToCriteria({ ...SAMPLE, stories: "either" }).criteria.rules.some((r) => r.field === "stories")).toBe(false);
+  });
+  it("a reversed budget is caught as an error before saving", async () => {
+    const { validateCriteria } = await import("@/domain/criteria");
+    const { criteria } = intakeToCriteria({ ...SAMPLE, budgetMin: 900_000, budgetMax: 800_000 });
+    expect(validateCriteria(criteria).some((i) => i.level === "error" && /minimum is above maximum/.test(i.message))).toBe(true);
+  });
+});

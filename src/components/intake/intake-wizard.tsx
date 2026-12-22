@@ -18,6 +18,7 @@ import {
   type OpportunityPaths,
 } from "@/domain/intake";
 import { emptySavedSearch } from "@/domain/search";
+import { validateCriteria } from "@/domain/criteria";
 import { newWorkspace } from "@/domain/workspace";
 import { CARDINALS, type Cardinal8 } from "@/domain/types";
 
@@ -74,6 +75,8 @@ export function IntakeWizard() {
   const [clientTarget, setClientTarget] = React.useState<string>("new");
   const [clientName, setClientName] = React.useState("");
   const { criteria, recap } = intakeToCriteria(a);
+  const issues = validateCriteria(criteria);
+  const blocking = issues.some((i) => i.level === "error");
   const agent = role === "realtor";
   const set = <K extends keyof IntakeAnswers>(k: K, v: IntakeAnswers[K]) => setA((p) => ({ ...p, [k]: v }));
   const num = (v: string) => (v === "" ? null : Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
@@ -87,7 +90,8 @@ export function IntakeWizard() {
     void (async () => {
       await Promise.resolve();
       const d = loadDraft();
-      if (d) {
+      // Only a draft with real answers counts as "in progress".
+      if (d && (d.step > 0 || JSON.stringify(d.a) !== JSON.stringify(emptyIntake()))) {
         setA(d.a);
         setStep(d.step);
         setResumed(true);
@@ -210,11 +214,27 @@ export function IntakeWizard() {
             </div>
           ) : step === 1 ? (
             <div className="divide-y divide-line-2">
-              <NeedRow label="Primary bedroom on the main (entry) level" value={a.primaryOnMain} onChange={(n) => set("primaryOnMain" as NeedKey, n)} />
-              <NeedRow label="A guest or second bedroom on the main level" value={a.guestOnMain} onChange={(n) => set("guestOnMain" as NeedKey, n)} />
-              {a.primaryOnMain !== "no" && a.guestOnMain !== "no" ? (
-                <p className="py-2 text-xs text-muted">That means at least 2 bedrooms on the main level: the primary plus one more.</p>
-              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span className="text-sm text-ink">How many floors?</span>
+                <div role="radiogroup" aria-label="How many floors" className="flex flex-wrap gap-1">
+                  {([["one", "One story (ranch)"], ["two_plus", "Two or more"], ["either", "Either"]] as const).map(([k, label]) => (
+                    <button key={k} type="button" role="radio" aria-checked={(a.stories ?? "either") === k} onClick={() => set("stories", k)} className={chip((a.stories ?? "either") === k)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {a.stories === "one" ? (
+                <p className="py-2.5 text-sm text-ink-2">On a one-story home every bedroom is on the main level, so we&apos;ll skip the bedroom-level questions.</p>
+              ) : (
+                <>
+                  <NeedRow label="Primary bedroom on the main (entry) level" value={a.primaryOnMain} onChange={(n) => set("primaryOnMain" as NeedKey, n)} />
+                  <NeedRow label="A guest or second bedroom on the main level" value={a.guestOnMain} onChange={(n) => set("guestOnMain" as NeedKey, n)} />
+                  {a.primaryOnMain !== "no" && a.guestOnMain !== "no" ? (
+                    <p className="py-2 text-xs text-muted">That means at least 2 bedrooms on the main level: the primary plus one more.</p>
+                  ) : null}
+                </>
+              )}
               <NeedRow label="Step-free way into the home" value={a.stepFree} onChange={(n) => set("stepFree" as NeedKey, n)} />
               <NeedRow label="Office or study on the main level" value={a.office} onChange={(n) => set("office" as NeedKey, n)} />
             </div>
@@ -326,6 +346,16 @@ export function IntakeWizard() {
             </div>
           ) : (
             <div>
+              {issues.length ? (
+                <div className="mb-4 space-y-2" role="alert">
+                  {issues.map((i) => (
+                    <p key={i.message} className={`rounded-lg px-3 py-2 text-sm ${i.level === "error" ? "bg-fail-soft text-fail" : "bg-review-soft text-review"}`}>
+                      {i.level === "error" ? "Please fix: " : "Check: "}
+                      {i.message}
+                    </p>
+                  ))}
+                </div>
+              ) : null}
               <p className="text-sm font-medium text-ink">Here&apos;s what we heard</p>
               {recap.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">{recap.map((r) => <li key={r}>{r}</li>)}</ul>
@@ -355,7 +385,7 @@ export function IntakeWizard() {
         ) : (
           <Button
             onClick={save}
-            disabled={(agent && clientTarget === "new" && !clientName.trim()) || (a.budgetMin != null && a.budgetMax != null && a.budgetMin > a.budgetMax)}
+            disabled={blocking || (agent && clientTarget === "new" && !clientName.trim()) || (a.budgetMin != null && a.budgetMax != null && a.budgetMin > a.budgetMax)}
           >
             Looks right, save
           </Button>

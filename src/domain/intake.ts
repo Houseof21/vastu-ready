@@ -44,6 +44,8 @@ export type IntakeAnswers = {
   timeframe: "asap" | "3_months" | "6_months" | "browsing" | null;
   primaryOnMain: "required" | "preferred" | "no";
   guestOnMain: "required" | "preferred" | "no";
+  /** one = single story (ranch) required; two_plus = multi-level; either = no preference. */
+  stories?: "one" | "two_plus" | "either";
   stepFree: "required" | "preferred" | "no";
   office: "required" | "preferred" | "no";
   garageMin: number | null;
@@ -95,8 +97,12 @@ export function intakeToCriteria(a: IntakeAnswers): { criteria: SearchCriteria; 
   if (lo != null || hi != null) add({ field: "price", mode: "required", test: { kind: "range", ...(lo != null ? { min: lo } : {}), ...(hi != null ? { max: hi } : {}) } });
   if (a.bedsMin && a.bedsMin > 0) add({ field: "beds", mode: "required", test: { kind: "range", min: Math.round(a.bedsMin) } });
   if (a.bathsMin && a.bathsMin > 0) add({ field: "baths", mode: "required", test: { kind: "range", min: a.bathsMin } });
-  if (a.primaryOnMain !== "no") add({ field: "primaryLevel", mode: a.primaryOnMain, test: { kind: "oneOf", values: ["main"] } });
-  if (a.guestOnMain !== "no") {
+  const ranch = a.stories === "one";
+  if (ranch) add({ field: "stories", mode: "required", test: { kind: "range", max: 1 } });
+  if (a.stories === "two_plus") add({ field: "stories", mode: "required", test: { kind: "range", min: 2 } });
+  // On a one-story home every bedroom is on the main level, so those questions are skipped.
+  if (!ranch && a.primaryOnMain !== "no") add({ field: "primaryLevel", mode: a.primaryOnMain, test: { kind: "oneOf", values: ["main"] } });
+  if (!ranch && a.guestOnMain !== "no") {
     // A main-level guest room means 2 main-level bedrooms if the primary is also there, else 1.
     const n = a.primaryOnMain !== "no" ? 2 : 1;
     add({ field: "bedroomsMain", mode: a.guestOnMain, test: { kind: "range", min: n } });

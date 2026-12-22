@@ -190,7 +190,8 @@
 @layer utilities {
   /* Horizontal scrollers become the containing block for visually-hidden (absolute)
      labels inside them, so those labels can't widen the page on small screens. */
-  .overflow-x-auto {
+  /* (Sticky scrollers are already a containing block; forcing relative would unstick them.) */
+  .overflow-x-auto:not(.sticky) {
     position: relative;
   }
   .font-display {

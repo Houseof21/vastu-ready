@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { GitCompare, Plus, UserPlus, Users } from "lucide-react";
+import { GitCompare, Layers, Plus, UserPlus, Users } from "lucide-react";
+import { reviewCandidates } from "@/domain/review";
 import Link from "next/link";
 import type { Workspace } from "@/domain/workspace";
 import type { Property } from "@/domain/property";
@@ -104,6 +105,7 @@ export function SharedWorkspace({
   );
 
   const counts = tabCounts(ws, me);
+  const toReview = reviewCandidates(ws, me).length;
   const unread = unreadCounts(ws, me);
   const listedMap = useListedAt(sort === "listed", mode);
   const listedAt = (id: string) => listedMap[id];
@@ -157,6 +159,14 @@ export function SharedWorkspace({
             {inviteHref ? (
               <Link href={inviteHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-10">
                 <UserPlus size={16} aria-hidden /> Invite
+              </Link>
+            ) : null}
+            {toReview > 0 ? (
+              <Link
+                href={`/workspace/${encodeURIComponent(ws.id)}/review`}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-action bg-selected px-3 text-sm font-semibold text-selected-text hover:bg-sage md:min-h-10"
+              >
+                <Layers size={16} aria-hidden /> Review {toReview} home{toReview === 1 ? "" : "s"}
               </Link>
             ) : null}
             {ws.sharedHomes.length >= 2 ? (
