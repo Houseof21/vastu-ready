@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { getBrowserSupabase } from "@/lib/supabase/client";
+import { useWorkspaceRealtime } from "@/lib/realtime";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useUserState } from "@/components/providers/user-state";
 import { AGENT_ID, normalizeWorkspace, notificationsFor, unreadCounts, type EventType } from "@/domain/shared-workspace";
@@ -23,7 +24,7 @@ export type InboxItem = {
   unread: boolean;
 };
 
-export type InboxState = { mode: "demo" | "live"; items: InboxItem[]; unread: number; loading: boolean; error: string | null; refresh: () => void };
+export type InboxState = { mode: "demo" | "live"; realtime: boolean; items: InboxItem[]; unread: number; loading: boolean; error: string | null; refresh: () => void };
 
 const LIVE_MESSAGES: Partial<Record<EventType, string>> = {
   home_added: "A home was added",
@@ -101,6 +102,7 @@ export function useInbox(): InboxState {
     };
   }, [live, tick]);
 
+  const realtime = useWorkspaceRealtime(live, null, refresh);
   React.useEffect(() => {
     if (!live) return;
     const onFocus = () => refresh();
@@ -131,7 +133,7 @@ export function useInbox(): InboxState {
   }, [live, workspaces, role, actingAs]);
 
   const items = live ? liveItems : demoItems;
-  return { mode: live ? "live" : "demo", items, unread: items.filter((i) => i.unread).length, loading, error, refresh };
+  return { mode: live ? "live" : "demo", realtime, items, unread: items.filter((i) => i.unread).length, loading, error, refresh };
 }
 
 /** Unread count for one workspace in demo mode (used for list badges). */

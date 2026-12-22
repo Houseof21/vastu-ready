@@ -57,6 +57,7 @@ export function SharedWorkspace({
   criteria,
   mode,
   inviteHref,
+  realtime = false,
 }: {
   ws: Workspace;
   me: string;
@@ -64,6 +65,7 @@ export function SharedWorkspace({
   criteria: SearchCriteria | null;
   mode: "demo" | "live";
   inviteHref?: string;
+  realtime?: boolean;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -131,7 +133,7 @@ export function SharedWorkspace({
       <div className="-mx-4 border-b border-line bg-canvas/95 px-4 pb-3 pt-4 backdrop-blur md:sticky md:top-16 md:z-30 md:-mx-6 md:px-6 xl:-mx-8 xl:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-sm text-ink-2">Shared workspace{mode === "demo" ? " · demo (saved in this browser)" : ""}</p>
+            <p className="text-sm text-ink-2">Shared workspace{mode === "demo" ? " · demo (saved in this browser)" : realtime ? " · live updates on" : " · refreshes every minute"}</p>
             <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">{title}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">

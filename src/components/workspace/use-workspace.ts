@@ -7,6 +7,7 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { AGENT_ID, normalizeWorkspace, participantsOf } from "@/domain/shared-workspace";
 import { criteriaOf, sanitizeCriteria, type SearchCriteria } from "@/domain/criteria";
 import type { Workspace } from "@/domain/workspace";
+import { useWorkspaceRealtime } from "@/lib/realtime";
 import { demoBackend, liveBackend, loadLiveWorkspace, type WorkspaceBackend } from "@/lib/workspace-backend";
 
 export type WorkspaceHandle = {
@@ -17,6 +18,8 @@ export type WorkspaceHandle = {
   me: string;
   isAgentSide: boolean;
   backend?: WorkspaceBackend;
+  /** True only while a Realtime subscription is delivering updates (live mode). */
+  realtime: boolean;
   /** Agreed household requirements, else the linked saved search; null = none set. */
   criteria: SearchCriteria | null;
   reload: () => void;
@@ -33,6 +36,18 @@ export function useWorkspace(id: string, source: "demo" | "live", view?: "client
   const [live, setLive] = React.useState<{ ws: Workspace; me: string; criteria: SearchCriteria | null } | { error: string } | null>(null);
   const [tick, setTick] = React.useState(0);
   const reload = React.useCallback(() => setTick((t) => t + 1), []);
+  const realtime = useWorkspaceRealtime(source === "live" && !!user, source === "live" ? id : null, reload);
+  // Fallback: refresh live workspaces when the tab regains focus and every 60s.
+  React.useEffect(() => {
+    if (source !== "live" || realtime) return;
+    const onFocus = () => reload();
+    window.addEventListener("focus", onFocus);
+    const t = window.setInterval(reload, 60_000);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(t);
+    };
+  }, [source, realtime, reload]);
 
   React.useEffect(() => {
     if (source !== "live") return;
@@ -75,10 +90,10 @@ export function useWorkspace(id: string, source: "demo" | "live", view?: "client
   const liveBe = React.useMemo(() => (liveReady ? liveBackend(id, liveReady.me === AGENT_ID, reload) : undefined), [liveReady?.me, id, reload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (source === "demo") {
-    if (!demoWs) return { status: "missing", me: validDemoMe, isAgentSide: false, criteria: null, reload };
-    return { status: "ready", ws: demoWs, me: validDemoMe, isAgentSide: validDemoMe === AGENT_ID, backend: demoBe, criteria: demoCriteria, reload };
+    if (!demoWs) return { status: "missing", me: validDemoMe, isAgentSide: false, criteria: null, reload, realtime: false };
+    return { status: "ready", realtime: false, ws: demoWs, me: validDemoMe, isAgentSide: validDemoMe === AGENT_ID, backend: demoBe, criteria: demoCriteria, reload };
   }
-  if (!live) return { status: "loading", me: "buyer", isAgentSide: false, criteria: null, reload };
-  if ("error" in live) return { status: "error", error: live.error, me: "buyer", isAgentSide: false, criteria: null, reload };
-  return { status: "ready", ws: live.ws, me: live.me, isAgentSide: live.me === AGENT_ID, backend: liveBe, criteria: live.criteria, reload };
+  if (!live) return { status: "loading", me: "buyer", isAgentSide: false, criteria: null, reload, realtime };
+  if ("error" in live) return { status: "error", error: live.error, me: "buyer", isAgentSide: false, criteria: null, reload, realtime };
+  return { status: "ready", realtime, ws: live.ws, me: live.me, isAgentSide: live.me === AGENT_ID, backend: liveBe, criteria: live.criteria, reload };
 }

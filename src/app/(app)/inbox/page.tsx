@@ -59,7 +59,7 @@ export default function InboxPage() {
     <div className="container-page max-w-4xl py-6">
       <PageHeader
         title={role === "realtor" ? "Inbox" : "Activity"}
-        description={inbox.mode === "demo" ? "Updates from workspaces saved in this browser (demo)." : "Updates from your shared workspaces. Refreshes when you return to this tab and every minute."}
+        description={inbox.mode === "demo" ? "Updates from workspaces saved in this browser (demo)." : inbox.realtime ? "Updates from your shared workspaces, live." : "Updates from your shared workspaces. Refreshes when you return to this tab and every minute."}
         actions={
           inbox.unread ? (
             <Button variant="secondary" size="sm" onClick={markAllRead}>

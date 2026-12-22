@@ -70,6 +70,7 @@ export function WorkspaceScreen({ id, embedded = false }: { id: string; embedded
         backend={handle.backend}
         criteria={handle.criteria}
         mode={handle.backend.mode}
+        realtime={handle.realtime}
         inviteHref={agentView && handle.backend.mode === "live" ? `/team/clients/${id}#invite` : undefined}
       />
       {isDemo ? (
