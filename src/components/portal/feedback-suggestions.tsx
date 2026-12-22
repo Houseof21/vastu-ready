@@ -1,5 +1,7 @@
 "use client";
 
+import { buyerIds, normalizeWorkspace } from "@/domain/shared-workspace";
+
 import * as React from "react";
 import { Lightbulb } from "lucide-react";
 import { Card, CardBody, Eyebrow } from "@/components/ui/primitives";
@@ -24,9 +26,14 @@ export function FeedbackSuggestions({ ws }: { ws: Workspace }) {
   const byId = React.useMemo(() => new Map(props.map((p) => [p.id, p])), [props]);
   if (!search) return null;
   const criteria = criteriaOf(search);
-  const feedback: FeedbackItem[] = ws.sharedHomes
-    .filter((h) => h.reactions.client)
-    .map((h) => ({ propertyId: h.propertyId, reaction: h.reactions.client!, reasons: h.passReasons?.client ?? [] }));
+  // Buyer-side decisions (per person) feed suggestions; the agent's own view is excluded.
+  const nws = normalizeWorkspace(ws);
+  const REACT = { shortlist: "love", interested: "like", pass: "pass" } as const;
+  const feedback: FeedbackItem[] = nws.sharedHomes.flatMap((h) =>
+    buyerIds(nws)
+      .filter((id) => h.decisions?.[id])
+      .map((id) => ({ propertyId: h.propertyId, reaction: REACT[h.decisions![id]], reasons: h.reasons?.[id] ?? [] })),
+  );
   const suggestions = suggestFromFeedback(feedback, (id) => (byId.get(id) ? evidenceFn(byId.get(id)!) : null), criteria).filter((s) => !hidden.has(s.id));
   if (!suggestions.length) return null;
   return (

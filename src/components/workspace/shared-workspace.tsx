@@ -128,7 +128,7 @@ export function SharedWorkspace({
   return (
     <div className="min-w-0">
       {/* Sticky context header */}
-      <div className="sticky top-16 z-30 -mx-4 border-b border-line bg-canvas/95 px-4 pb-3 pt-4 backdrop-blur md:-mx-6 md:px-6 xl:-mx-8 xl:px-8">
+      <div className="-mx-4 border-b border-line bg-canvas/95 px-4 pb-3 pt-4 backdrop-blur md:sticky md:top-16 md:z-30 md:-mx-6 md:px-6 xl:-mx-8 xl:px-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm text-ink-2">Shared workspace{mode === "demo" ? " · demo (saved in this browser)" : ""}</p>

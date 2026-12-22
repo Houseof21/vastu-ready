@@ -3,15 +3,19 @@
 import * as React from "react";
 import Link from "next/link";
 import { Radar, Bell, CalendarClock, ListTodo, MessageCircle, BellOff, X } from "lucide-react";
-import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
+import { Card, CardBody, Badge } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
 import { useActivity } from "@/lib/use-activity";
 import { useClientProfiles, useEvidenceFn } from "@/lib/use-evidence";
 import { useNow } from "@/lib/use-matches";
 import { buildOpportunities, OPPORTUNITY_LABEL } from "@/domain/opportunity";
-import { TOUR_STATUS_LABEL } from "@/domain/workspace";
 import { VerificationQueue } from "@/components/verify/verification-queue";
+import { buildVerificationQueue } from "@/domain/verification";
+import { useAllProperties } from "@/lib/use-scored";
+import { AGENT_ID, TOUR_STATUS_V2_LABEL, normalizeWorkspace, openTour, unreadCounts } from "@/domain/shared-workspace";
+import { formatWhen } from "@/components/workspace/home-card";
+import { PageHeader } from "@/components/ui/status";
 
 const fmt = (ms: number) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(ms);
 
@@ -21,7 +25,9 @@ const fmt = (ms: number) => new Intl.DateTimeFormat("en-US", { timeZone: "Americ
  * client messages. Empty sections say so instead of showing filler.
  */
 export function AgentDashboard() {
-  const { hotSheetReview, workspaces, radar, updateRadar } = useUserState();
+  const { hotSheetReview, workspaces: rawWorkspaces, radar, updateRadar, realtorProfile, verifications } = useUserState();
+  const workspaces = React.useMemo(() => rawWorkspaces.map(normalizeWorkspace), [rawWorkspaces]);
+  const allProps = useAllProperties();
   const { data, error } = useActivity("demo");
   const profiles = useClientProfiles();
   const evidenceFn = useEvidenceFn();
@@ -55,49 +61,73 @@ export function AgentDashboard() {
   const opps = (radarResult?.opportunities ?? []).filter((o) => !radar.dismissed[o.id] && (showSnoozed || !(radar.snoozedUntil[o.id] > now)));
   const unreviewed = (data?.events ?? []).filter((e) => !hotSheetReview.reviewedEvents[e.id]);
   const sinceVisit = hotSheetReview.sessionBaseline == null ? unreviewed : unreviewed.filter((e) => e.at > hotSheetReview.sessionBaseline!);
-  const tours = workspaces.flatMap((w) => w.tours.filter((t) => t.status !== "completed").map((t) => ({ ...t, client: w.clientName, wsId: w.id }))).sort((a, b) => a.proposedFor.localeCompare(b.proposedFor));
+  // Open tours: requests first (they need action), then scheduled by time. Requests are never shown as booked.
+  const tours = workspaces
+    .flatMap((w) => w.sharedHomes.map((h) => ({ t: openTour(w, h.propertyId), w, h })).filter((x) => x.t).map(({ t, w }) => ({ ...t!, client: w.clientName, wsId: w.id })))
+    .sort((a, b) => (a.v2Status === "scheduled" ? 1 : 0) - (b.v2Status === "scheduled" ? 1 : 0) || (a.scheduledFor ?? "").localeCompare(b.scheduledFor ?? "") || a.at - b.at);
   const tasks = workspaces.flatMap((w) => w.tasks.filter((t) => !t.done).map((t) => ({ ...t, client: w.clientName, wsId: w.id })));
   // Clients awaiting follow-up: latest client comment is newer than any realtor comment on that home.
   const followUps = workspaces.flatMap((w) =>
     w.sharedHomes
       .map((h) => {
-        const lastClient = Math.max(0, ...h.comments.filter((c) => c.by === "client").map((c) => c.at));
-        const lastAgent = Math.max(0, ...h.comments.filter((c) => c.by === "realtor").map((c) => c.at));
-        return lastClient > lastAgent ? { ws: w, propertyId: h.propertyId, at: lastClient, text: h.comments.filter((c) => c.by === "client").at(-1)?.text ?? "" } : null;
+        const live = (h.thread ?? []).filter((c) => !c.deletedAt);
+        const buyer = live.filter((c) => c.authorId !== AGENT_ID);
+        const lastClient = Math.max(0, ...buyer.map((c) => c.at));
+        const lastAgent = Math.max(0, ...live.filter((c) => c.authorId === AGENT_ID).map((c) => c.at));
+        return lastClient > lastAgent ? { ws: w, propertyId: h.propertyId, at: lastClient, text: buyer.at(-1)?.text ?? "" } : null;
       })
       .filter((x): x is NonNullable<typeof x> => x != null),
   );
+  const verifyCount = React.useMemo(
+    () => buildVerificationQueue(allProps, profiles.map((p) => ({ profileId: p.profileId, clientName: p.clientName, criteria: p.criteria })), verifications, { now }).length,
+    [allProps, profiles, verifications, now],
+  );
+  const confirmedMatches = opps.filter((o) => o.bucket === "confirmed").length;
+  const unreadUpdates = workspaces.reduce((n, w) => n + unreadCounts(w, AGENT_ID).total, 0);
 
   const stats = [
-    { label: "New since last visit", value: sinceVisit.length, href: "/hot-sheet" },
-    { label: "Opportunities", value: opps.length, href: "#radar" },
-    { label: "Open tours", value: tours.length, href: "/tours" },
-    { label: "Open tasks", value: tasks.length, href: "/tasks" },
-    { label: "Awaiting your reply", value: followUps.length, href: "/clients" },
+    { label: "Unreviewed listings", value: unreviewed.length, hint: sinceVisit.length ? `${sinceVisit.length} new since last visit` : null, href: "/hot-sheet" },
+    { label: "Confirmed client matches", value: confirmedMatches, hint: "From recent listing activity", href: "#radar" },
+    { label: "Needs verification", value: verifyCount, hint: "Facts to confirm for client matches", href: "/verify" },
   ];
+  const first = realtorProfile?.name?.trim().split(/\s+/)[0];
+  const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }).format(now));
+  const greeting = first ? `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${first}` : "Today";
+  const subtitle = unreadUpdates
+    ? `${unreadUpdates} unread update${unreadUpdates === 1 ? "" : "s"} from your clients`
+    : tours.some((t) => t.v2Status === "requested")
+      ? "A client is waiting on a tour confirmation"
+      : null;
 
   return (
     <div>
-      <Eyebrow>Agent workspace</Eyebrow>
-      <h1 className="font-display text-3xl font-semibold text-ink">Today</h1>
-      <p className="mt-1 text-sm text-ink-2">
-        {data?.demo ? <><Badge tone="caution">Demo activity — fictional</Badge>{" "}</> : null}
-        {data?.lastSuccessfulSyncAt ? `Listings as of ${fmt(data.lastSuccessfulSyncAt)} ET` : error ?? "Loading…"}
-      </p>
+      <PageHeader
+        title={greeting}
+        description={
+          <>
+            {subtitle ? <span className="block">{subtitle}</span> : null}
+            <span className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm">
+              {data?.demo ? <Badge tone="caution">Demo activity — fictional</Badge> : null}
+              <span className="text-muted">{data?.lastSuccessfulSyncAt ? `Listings as of ${fmt(data.lastSuccessfulSyncAt)} ET` : error ?? "Loading listing activity…"}</span>
+            </span>
+          </>
+        }
+      />
 
-      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="rounded-lg border border-line bg-surface px-4 py-3 hover:border-forest">
-            <p className="font-display text-2xl font-semibold text-ink">{s.value}</p>
-            <p className="text-xs text-ink-2">{s.label}</p>
+          <Link key={s.label} href={s.href} className="group rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong/70">
+            <p className="tabular-nums text-[1.6rem] font-semibold leading-tight text-ink">{s.value}</p>
+            <p className="text-sm font-medium text-ink">{s.label}</p>
+            {s.hint ? <p className="text-xs text-muted">{s.hint}</p> : null}
           </Link>
         ))}
       </div>
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section id="radar" aria-labelledby="radar-h">
           <div className="flex items-center justify-between">
-            <h2 id="radar-h" className="flex items-center gap-2 font-display text-xl font-semibold text-ink"><Radar size={18} /> Opportunity Radar</h2>
+            <h2 id="radar-h" className="flex items-center gap-2 text-lg font-semibold text-ink"><Radar size={18} /> Opportunity Radar</h2>
             <button className="text-xs text-ink-2 hover:text-forest" onClick={() => setShowSnoozed((v) => !v)}>{showSnoozed ? "Hide snoozed" : "Show snoozed"}</button>
           </div>
           <p className="mt-1 text-xs text-muted">From observed listing activity in the last 7 days, checked against each client&apos;s must-haves.</p>
@@ -137,18 +167,18 @@ export function AgentDashboard() {
             )}
           </div>
 
-          <h2 className="mt-8 flex items-center gap-2 font-display text-xl font-semibold text-ink"><Bell size={18} /> Priority verification</h2>
+          <h2 className="mt-8 flex items-center gap-2 text-lg font-semibold text-ink"><Bell size={18} /> Priority verification</h2>
           <div className="mt-3"><VerificationQueue limit={4} compact /></div>
         </section>
 
         <aside className="space-y-6">
           <section aria-labelledby="fu-h">
-            <h2 id="fu-h" className="flex items-center gap-2 font-display text-lg font-semibold text-ink"><MessageCircle size={16} /> Awaiting your reply</h2>
+            <h2 id="fu-h" className="flex items-center gap-2 text-base font-semibold text-ink"><MessageCircle size={16} /> Awaiting your reply</h2>
             {followUps.length ? (
               <ul className="mt-2 space-y-2">
                 {followUps.map((f) => (
                   <li key={`${f.ws.id}-${f.propertyId}`}>
-                    <Link href={`/workspace/${f.ws.id}`} className="block rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-forest">
+                    <Link href={`/workspace/${f.ws.id}?home=${encodeURIComponent(f.propertyId)}`} className="block rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-line-strong/70">
                       <span className="font-medium text-ink">{f.ws.clientName}</span>
                       <span className="block truncate text-xs text-ink-2">“{f.text}”</span>
                     </Link>
@@ -158,21 +188,23 @@ export function AgentDashboard() {
             ) : <p className="mt-2 text-sm text-muted">No unanswered client messages.</p>}
           </section>
           <section aria-labelledby="tour-h">
-            <h2 id="tour-h" className="flex items-center gap-2 font-display text-lg font-semibold text-ink"><CalendarClock size={16} /> Tours</h2>
+            <h2 id="tour-h" className="flex items-center gap-2 text-base font-semibold text-ink"><CalendarClock size={16} /> Tours</h2>
             {tours.length ? (
               <ul className="mt-2 space-y-2">
                 {tours.slice(0, 6).map((t) => (
                   <li key={t.id} className="rounded-lg border border-line bg-surface px-3 py-2 text-sm">
                     <span className="font-medium text-ink">{t.client}</span>{" "}
-                    <Badge tone={t.status === "confirmed" ? "good" : "neutral"}>{TOUR_STATUS_LABEL[t.status]}</Badge>
-                    <span className="block text-xs text-ink-2">{t.proposedFor.replace("T", " ")} · {t.status === "proposed" ? "requested, not booked" : "confirmed by you"}</span>
+                    <Badge tone={t.v2Status === "scheduled" ? "confirmed" : "estimated"}>{TOUR_STATUS_V2_LABEL[t.v2Status!]}</Badge>
+                    <Link href={`/workspace/${t.wsId}?home=${encodeURIComponent(t.propertyId)}`} className="block text-xs text-ink-2 hover:text-action">
+                      {t.v2Status === "scheduled" && t.scheduledFor ? formatWhen(t.scheduledFor) : `Not booked yet${t.preferredTimes ? ` · prefers “${t.preferredTimes}”` : ""} — confirm a time`}
+                    </Link>
                   </li>
                 ))}
               </ul>
             ) : <p className="mt-2 text-sm text-muted">No open tours.</p>}
           </section>
           <section aria-labelledby="task-h">
-            <h2 id="task-h" className="flex items-center gap-2 font-display text-lg font-semibold text-ink"><ListTodo size={16} /> Tasks</h2>
+            <h2 id="task-h" className="flex items-center gap-2 text-base font-semibold text-ink"><ListTodo size={16} /> Tasks</h2>
             {tasks.length ? (
               <ul className="mt-2 space-y-1 text-sm">
                 {tasks.slice(0, 8).map((t) => (
