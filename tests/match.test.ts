@@ -49,11 +49,15 @@ describe("AT-4 facing OR + budget + beds + 48h window", () => {
     const r = evaluateMatch(c, evidence({ ...base, facing: ev("N", "confirmed", "agent") }), { now: NOW, listedAt: NOW - 72 * H });
     expect(r.bucket).toBe("fail");
   });
-  it("a conventional profile ignores all Vastu data", () => {
+  it("facing is an orientation requirement that still applies with Vastu off", () => {
+    // Owner brief (consolidated upgrade): building facing / entrance are direct
+    // architectural criteria, independent of the optional Vastu tools.
     const conv = { ...c, vastuEnabled: false };
     const r = evaluateMatch(conv, evidence({ ...base, facing: ev("W", "confirmed", "agent") }), { now: NOW, listedAt: NOW - H });
-    expect(r.bucket).toBe("confirmed");
-    expect(r.rules.some((x) => x.field === "facing")).toBe(false);
+    expect(r.bucket).toBe("fail");
+    expect(r.rules.find((x) => x.field === "facing")?.outcome).toBe("fail");
+    const ok = evaluateMatch(conv, evidence({ ...base, facing: ev("N", "confirmed", "agent") }), { now: NOW, listedAt: NOW - H });
+    expect(ok.bucket).toBe("confirmed");
   });
 });
 

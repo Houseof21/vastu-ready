@@ -31,7 +31,8 @@ import type { FieldKey } from "@/domain/evidence";
 type Mode = RuleMode | "none";
 
 const MODE_LABEL: Record<Mode, string> = { none: "No preference", required: "Required", preferred: "Preferred", avoid: "Avoid" };
-const GROUPS: FieldGroup[] = ["essentials", "layout", "features", "location", "affordability", "vastu"];
+// "vastu" has no fields of its own today (facing/entrance live under Orientation).
+const GROUPS: FieldGroup[] = ["essentials", "layout", "features", "location", "orientation", "affordability"];
 
 function ruleFor(c: SearchCriteria, f: FieldKey) {
   return c.rules.find((r) => r.field === f);

@@ -46,7 +46,7 @@ export type SearchCriteria = {
   activityWindowHours: number | null;
 };
 
-export type FieldGroup = "essentials" | "layout" | "features" | "location" | "affordability" | "vastu";
+export type FieldGroup = "essentials" | "layout" | "features" | "location" | "orientation" | "affordability" | "vastu";
 export type FieldKind = "number" | "enum" | "bool" | "text";
 
 export type FieldDef = {
@@ -124,12 +124,14 @@ export const FIELD_CATALOG: FieldDef[] = [
   {
     key: "facing",
     label: "Home facing",
-    group: "vastu",
+    // Orientation is an architectural criterion in its own right: it applies with or
+    // without the optional Vastu tools (the "vastu" group is for Vastu-only rules).
+    group: "orientation",
     kind: "enum",
     options: FACING_OPTIONS,
     help: "The direction the house faces. Road direction alone is not proof of facing.",
   },
-  { key: "entrance", label: "Main door direction", group: "vastu", kind: "enum", options: FACING_OPTIONS },
+  { key: "entrance", label: "Main door direction", group: "orientation", kind: "enum", options: FACING_OPTIONS },
 ];
 
 export const FIELD_BY_KEY = Object.fromEntries(FIELD_CATALOG.map((f) => [f.key, f])) as Record<FieldKey, FieldDef>;
@@ -140,6 +142,7 @@ export const GROUP_LABEL: Record<FieldGroup, string> = {
   features: "House & lot",
   location: "Location",
   affordability: "Affordability",
+  orientation: "Orientation",
   vastu: "Vastu (optional)",
 };
 

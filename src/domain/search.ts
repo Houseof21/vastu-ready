@@ -61,6 +61,11 @@ export type SavedSearch = {
   alertCategories?: { priceIntoBudget: boolean; backOnMarket: boolean };
   /** Who last edited the criteria (agent or buyer), for shared profiles. */
   updatedBy?: "agent" | "buyer" | null;
+  /**
+   * Which opportunity paths the buyer is open to (intake). These are NOT match
+   * statuses: confirmed/potential/fail stays a separate evidence classification.
+   */
+  paths?: import("./intake").OpportunityPaths;
   createdAt: number;
   updatedAt: number;
 };

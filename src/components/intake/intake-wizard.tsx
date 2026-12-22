@@ -5,48 +5,113 @@ import { useRouter } from "next/navigation";
 import { Card, CardBody } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
-import { emptyIntake, intakeToCriteria, TIMEFRAME_LABEL, type IntakeAnswers } from "@/domain/intake";
+import {
+  CONSTRUCTION_LABEL,
+  RENOVATION_SCOPE_LABEL,
+  emptyIntake,
+  emptyPaths,
+  intakeToCriteria,
+  TIMEFRAME_LABEL,
+  type Construction,
+  type IntakeAnswers,
+  type Need,
+  type OpportunityPaths,
+} from "@/domain/intake";
 import { emptySavedSearch } from "@/domain/search";
 import { newWorkspace } from "@/domain/workspace";
 import { CARDINALS, type Cardinal8 } from "@/domain/types";
 
 const CITIES = ["Raleigh", "Cary", "Apex", "Morrisville", "Durham", "Chapel Hill", "Holly Springs", "Wake Forest", "Fuquay-Varina", "Garner"];
-type Need = "required" | "preferred" | "no";
 const NEED_LABEL: Record<Need, string> = { required: "Must have", preferred: "Nice to have", no: "Doesn't matter" };
+const DRAFT_KEY = "vr-intake-draft";
 
 const nowMs = () => Date.now();
 type NeedKey = "primaryOnMain" | "guestOnMain" | "stepFree" | "office";
+
+const chip = (on: boolean) =>
+  `min-h-9 rounded-pill border px-3 py-1 text-sm ${on ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2 hover:bg-surface-2"}`;
 
 function NeedRow({ label, value, onChange }: { label: string; value: Need; onChange: (n: Need) => void }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
       <span className="text-sm text-ink">{label}</span>
-      <div role="radiogroup" aria-label={label} className="flex gap-1">
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
         {(["required", "preferred", "no"] as Need[]).map((n) => (
-          <button key={n} role="radio" aria-checked={value === n} onClick={() => onChange(n)} className={`rounded-pill border px-2.5 py-1 text-xs ${value === n ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2 hover:bg-surface-2"}`}>{NEED_LABEL[n]}</button>
+          <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)} className={chip(value === n)}>
+            {NEED_LABEL[n]}
+          </button>
         ))}
       </div>
     </div>
   );
 }
 
-const STEPS = ["Where & budget", "Layout", "Features", "Vastu (optional)", "Review"] as const;
+const STEPS = ["Where & budget", "Layout", "Features", "Orientation", "Kind of home", "Review"] as const;
+
+function loadDraft(): { a: IntakeAnswers; step: number } | null {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as { a?: Partial<IntakeAnswers>; step?: number };
+    if (!d.a) return null;
+    return { a: { ...emptyIntake(), ...d.a }, step: Math.min(Math.max(0, Number(d.step) || 0), STEPS.length - 1) };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Guided intake: short, property-needs-only questions → a plain-English recap the
- * buyer (or agent with the buyer) approves before any profile is created.
+ * buyer (or agent with the buyer) approves before any profile is created. Answers
+ * are kept as a draft in this browser so the interview can be resumed.
  */
 export function IntakeWizard() {
   const router = useRouter();
   const { role, workspaces, upsertWorkspace, upsertSavedSearch, realtorProfile } = useUserState();
   const [step, setStep] = React.useState(0);
   const [a, setA] = React.useState<IntakeAnswers>(emptyIntake);
+  const [resumed, setResumed] = React.useState(false);
   const [clientTarget, setClientTarget] = React.useState<string>("new");
   const [clientName, setClientName] = React.useState("");
   const { criteria, recap } = intakeToCriteria(a);
   const agent = role === "realtor";
   const set = <K extends keyof IntakeAnswers>(k: K, v: IntakeAnswers[K]) => setA((p) => ({ ...p, [k]: v }));
   const num = (v: string) => (v === "" ? null : Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+  const paths: OpportunityPaths = a.paths ?? emptyPaths();
+  const facing = a.facing ?? { values: [], need: "no" as Need };
+
+  // Resume a saved draft once, then keep the draft current. Saving waits until
+  // loading is done so an empty first render can't overwrite the stored draft.
+  const [ready, setReady] = React.useState(false);
+  React.useEffect(() => {
+    void (async () => {
+      await Promise.resolve();
+      const d = loadDraft();
+      if (d) {
+        setA(d.a);
+        setStep(d.step);
+        setResumed(true);
+      }
+      setReady(true);
+    })();
+  }, []);
+  React.useEffect(() => {
+    if (!ready) return;
+    try {
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify({ a, step }));
+    } catch {
+      // storage unavailable: the interview still works for this visit
+    }
+  }, [a, step, ready]);
+
+  function startOver() {
+    try {
+      window.localStorage.removeItem(DRAFT_KEY);
+    } catch {}
+    setA(emptyIntake());
+    setStep(0);
+    setResumed(false);
+  }
 
   function save() {
     const t = nowMs().toString(36);
@@ -62,22 +127,36 @@ export function IntakeWizard() {
       ...emptySavedSearch(`ss-intake-${t}`),
       name: agent ? `${clientTarget === "new" ? clientName.trim() || "New client" : workspaces.find((w) => w.id === clientTarget)?.clientName} — intake` : "My search",
       criteria,
+      paths,
       workspaceId: wsId,
       updatedBy: agent ? ("agent" as const) : ("buyer" as const),
       updatedAt: nowMs(),
     };
     upsertSavedSearch(s);
+    try {
+      window.localStorage.removeItem(DRAFT_KEY);
+    } catch {}
     router.push(`/searches/${s.id}`);
   }
 
   return (
     <div className="mx-auto max-w-2xl">
       <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">What does the right home look like?</h1>
-      <p className="mt-1 text-sm text-ink-2">A few questions about the home itself. Skip anything that doesn&apos;t matter — you can change it all later.</p>
+      <p className="mt-1 text-sm text-ink-2">
+        A few questions about the home itself, about 3 minutes. &ldquo;Doesn&apos;t matter&rdquo; is always a fine answer, and you can change everything later.
+      </p>
+      {resumed ? (
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-2" role="status">
+          Picked up where you left off.
+          <button type="button" className="font-medium text-action hover:underline" onClick={startOver}>Start over</button>
+        </p>
+      ) : null}
       <ol className="mt-5 flex flex-wrap gap-2 text-xs" aria-label="Steps">
         {STEPS.map((s, i) => (
           <li key={s}>
-            <button onClick={() => setStep(i)} aria-current={step === i ? "step" : undefined} className={`rounded-pill border px-2.5 py-1 ${step === i ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2"}`}>{i + 1}. {s}</button>
+            <button type="button" onClick={() => setStep(i)} aria-current={step === i ? "step" : undefined} className={`rounded-pill border px-2.5 py-1 ${step === i ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2"}`}>
+              {i + 1}. {s}
+            </button>
           </li>
         ))}
       </ol>
@@ -85,26 +164,46 @@ export function IntakeWizard() {
       <Card className="mt-4">
         <CardBody>
           {step === 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-5">
               <fieldset>
                 <legend className="text-sm font-medium text-ink">Where?</legend>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {CITIES.map((c) => {
                     const on = a.areas.includes(c);
-                    return <button key={c} aria-pressed={on} onClick={() => set("areas", on ? a.areas.filter((x) => x !== c) : [...a.areas, c])} className={`rounded-pill border px-2.5 py-1 text-xs ${on ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2 hover:bg-surface-2"}`}>{c}</button>;
+                    return (
+                      <button key={c} type="button" aria-pressed={on} onClick={() => set("areas", on ? a.areas.filter((x) => x !== c) : [...a.areas, c])} className={chip(on)}>
+                        {c}
+                      </button>
+                    );
                   })}
                 </div>
               </fieldset>
-              <div className="grid grid-cols-3 gap-3">
-                <label className="text-xs text-ink-2">Max price ($)<input inputMode="numeric" value={a.budgetMax ?? ""} onChange={(e) => set("budgetMax", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm" /></label>
-                <label className="text-xs text-ink-2">Bedrooms (min)<input inputMode="numeric" value={a.bedsMin ?? ""} onChange={(e) => set("bedsMin", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm" /></label>
-                <label className="text-xs text-ink-2">Bathrooms (min)<input inputMode="decimal" value={a.bathsMin ?? ""} onChange={(e) => set("bathsMin", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm" /></label>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <label className="text-xs text-ink-2">Min price ($)<input inputMode="numeric" value={a.budgetMin ?? ""} onChange={(e) => set("budgetMin", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
+                <label className="text-xs text-ink-2">Max price ($)<input inputMode="numeric" value={a.budgetMax ?? ""} onChange={(e) => set("budgetMax", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
+                <label className="text-xs text-ink-2">Bedrooms (min)<input inputMode="numeric" value={a.bedsMin ?? ""} onChange={(e) => set("bedsMin", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
+                <label className="text-xs text-ink-2">Bathrooms (min)<input inputMode="decimal" value={a.bathsMin ?? ""} onChange={(e) => set("bathsMin", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
               </div>
+              {a.budgetMin != null && a.budgetMax != null && a.budgetMin > a.budgetMax ? (
+                <p className="text-sm text-concern" role="alert">The minimum price is higher than the maximum.</p>
+              ) : null}
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">New construction or an existing home?</legend>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(Object.keys(CONSTRUCTION_LABEL) as Construction[]).map((k) => (
+                    <button key={k} type="button" aria-pressed={(a.construction ?? "either") === k} onClick={() => set("construction", k)} className={chip((a.construction ?? "either") === k)}>
+                      {CONSTRUCTION_LABEL[k]}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
               <fieldset>
                 <legend className="text-sm font-medium text-ink">When are you hoping to move?</legend>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {(Object.keys(TIMEFRAME_LABEL) as (keyof typeof TIMEFRAME_LABEL)[]).map((k) => (
-                    <button key={k} aria-pressed={a.timeframe === k} onClick={() => set("timeframe", k)} className={`rounded-pill border px-2.5 py-1 text-xs ${a.timeframe === k ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2 hover:bg-surface-2"}`}>{TIMEFRAME_LABEL[k]}</button>
+                    <button key={k} type="button" aria-pressed={a.timeframe === k} onClick={() => set("timeframe", k)} className={chip(a.timeframe === k)}>
+                      {TIMEFRAME_LABEL[k]}
+                    </button>
                   ))}
                 </div>
               </fieldset>
@@ -113,42 +212,116 @@ export function IntakeWizard() {
             <div className="divide-y divide-line-2">
               <NeedRow label="Primary bedroom on the main (entry) level" value={a.primaryOnMain} onChange={(n) => set("primaryOnMain" as NeedKey, n)} />
               <NeedRow label="A guest or second bedroom on the main level" value={a.guestOnMain} onChange={(n) => set("guestOnMain" as NeedKey, n)} />
+              {a.primaryOnMain !== "no" && a.guestOnMain !== "no" ? (
+                <p className="py-2 text-xs text-muted">That means at least 2 bedrooms on the main level: the primary plus one more.</p>
+              ) : null}
               <NeedRow label="Step-free way into the home" value={a.stepFree} onChange={(n) => set("stepFree" as NeedKey, n)} />
               <NeedRow label="Office or study on the main level" value={a.office} onChange={(n) => set("office" as NeedKey, n)} />
             </div>
           ) : step === 2 ? (
-            <div className="space-y-4">
-              <label className="text-xs text-ink-2">Garage spaces (min)<input inputMode="numeric" value={a.garageMin ?? ""} onChange={(e) => set("garageMin", num(e.target.value))} className="mt-1 block w-28 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm" /></label>
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="text-xs text-ink-2">Garage spaces (min)<input inputMode="numeric" value={a.garageMin ?? ""} onChange={(e) => set("garageMin", num(e.target.value))} className="mt-1 block w-28 rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
+                {a.garageMin ? (
+                  <div role="radiogroup" aria-label="How firm is the garage minimum" className="flex flex-wrap gap-1">
+                    {(["required", "preferred"] as Need[]).map((n) => (
+                      <button key={n} type="button" role="radio" aria-checked={(a.garageNeed ?? "required") === n} onClick={() => set("garageNeed", n)} className={chip((a.garageNeed ?? "required") === n)}>
+                        {NEED_LABEL[n]}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
               <fieldset>
                 <legend className="text-sm font-medium text-ink">Private pool</legend>
-                <div className="mt-2 flex gap-1.5">
-                  {(["want", "avoid", "either"] as const).map((p) => (
-                    <button key={p} aria-pressed={a.pool === p} onClick={() => set("pool", p)} className={`rounded-pill border px-2.5 py-1 text-xs ${a.pool === p ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2 hover:bg-surface-2"}`}>{p === "want" ? "Would like one" : p === "avoid" ? "Rather not" : "Either way"}</button>
+                <p className="text-xs text-muted">A community pool is a separate thing and isn&apos;t affected.</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(["want", "either", "avoid", "never"] as const).map((p) => (
+                    <button key={p} type="button" aria-pressed={a.pool === p} onClick={() => set("pool", p)} className={chip(a.pool === p)}>
+                      {p === "want" ? "Would like one" : p === "either" ? "Doesn't matter" : p === "avoid" ? "Rather not" : "Must not have"}
+                    </button>
                   ))}
                 </div>
               </fieldset>
             </div>
           ) : step === 3 ? (
-            <div className="space-y-3">
-              <label className="flex items-center gap-2 text-sm text-ink">
-                <input type="checkbox" checked={a.vastu.enabled} onChange={(e) => set("vastu", { ...a.vastu, enabled: e.target.checked })} />
-                Include Vastu preferences
-              </label>
-              <p className="text-xs text-muted">Optional. Traditional preferences, not scientific or financial guarantees.</p>
-              {a.vastu.enabled ? (
-                <>
-                  <p className="text-sm text-ink">Which directions should the home face?</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {CARDINALS.map((c: Cardinal8) => {
-                      const on = a.vastu.facings.includes(c);
-                      return <button key={c} aria-pressed={on} onClick={() => set("vastu", { ...a.vastu, facings: on ? a.vastu.facings.filter((x) => x !== c) : [...a.vastu.facings, c] })} className={`rounded-md border px-2.5 py-1 text-xs ${on ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2"}`}>{c}</button>;
-                    })}
+            <div className="space-y-5">
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">Which way should the home face?</legend>
+                <p className="text-xs text-muted">The direction the front of the house faces. Pick any that work, or leave it if it doesn&apos;t matter.</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {CARDINALS.map((c: Cardinal8) => {
+                    const on = facing.values.includes(c);
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => {
+                          const values = on ? facing.values.filter((x) => x !== c) : [...facing.values, c];
+                          set("facing", { values, need: values.length && facing.need === "no" ? "preferred" : values.length ? facing.need : "no" });
+                        }}
+                        className={chip(on)}
+                      >
+                        {c}
+                      </button>
+                    );
+                  })}
+                </div>
+                {facing.values.length ? (
+                  <div role="radiogroup" aria-label="How important is facing" className="mt-3 flex flex-wrap gap-1">
+                    {(["required", "preferred"] as Need[]).map((n) => (
+                      <button key={n} type="button" role="radio" aria-checked={facing.need === n} onClick={() => set("facing", { ...facing, need: n })} className={chip(facing.need === n)}>
+                        {NEED_LABEL[n]}
+                      </button>
+                    ))}
                   </div>
-                  <label className="flex items-center gap-2 text-sm text-ink-2">
-                    <input type="checkbox" checked={a.vastu.strict} onChange={(e) => set("vastu", { ...a.vastu, strict: e.target.checked })} />
-                    Facing is a must-have (otherwise a preference)
-                  </label>
-                </>
+                ) : null}
+                <p className="mt-2 text-xs text-muted">Homes where facing isn&apos;t confirmed yet are shown as &ldquo;needs checking&rdquo;, never as a confirmed match.</p>
+              </fieldset>
+              <div className="rounded-lg border border-line p-3">
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input type="checkbox" checked={a.vastu.enabled} onChange={(e) => set("vastu", { ...a.vastu, enabled: e.target.checked })} />
+                  Also show Vastu insights
+                </label>
+                <p className="mt-1 text-xs text-muted">Optional. A traditional architectural framework; not a scientific or financial guarantee. Turning it off doesn&apos;t change your facing choice above.</p>
+              </div>
+            </div>
+          ) : step === 4 ? (
+            <div className="space-y-5">
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">What kinds of homes are you open to?</legend>
+                <p className="text-xs text-muted">Pick any. This groups your results; it never relaxes a must-have.</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-3">
+                  {([
+                    ["ready", "Ready", "Already fits what you need today."],
+                    ["renovation", "Renovation Potential", "Good bones; you'd update or change some things."],
+                    ["custom", "Custom Build", "Lots and builder plans you'd configure."],
+                  ] as const).map(([k, title, body]) => {
+                    const on = paths[k];
+                    return (
+                      <button key={k} type="button" aria-pressed={on} onClick={() => set("paths", { ...paths, [k]: !on })} className={`rounded-lg border p-3 text-left ${on ? "border-forest bg-sage-soft" : "border-line hover:bg-surface-2"}`}>
+                        <span className="block text-sm font-semibold text-ink">{title}</span>
+                        <span className="block text-xs text-ink-2">{body}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              {paths.renovation ? (
+                <fieldset>
+                  <legend className="text-sm font-medium text-ink">The most work you&apos;d take on</legend>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {(Object.keys(RENOVATION_SCOPE_LABEL) as (keyof typeof RENOVATION_SCOPE_LABEL)[]).map((k) => (
+                      <button key={k} type="button" aria-pressed={paths.renovationScope === k} onClick={() => set("paths", { ...paths, renovationScope: k })} className={chip(paths.renovationScope === k)}>
+                        {RENOVATION_SCOPE_LABEL[k]}
+                      </button>
+                    ))}
+                    <button type="button" aria-pressed={paths.renovationScope === null} onClick={() => set("paths", { ...paths, renovationScope: null })} className={chip(paths.renovationScope === null)}>
+                      Not sure yet
+                    </button>
+                  </div>
+                </fieldset>
               ) : null}
             </div>
           ) : (
@@ -157,7 +330,7 @@ export function IntakeWizard() {
               {recap.length ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-2">{recap.map((r) => <li key={r}>{r}</li>)}</ul>
               ) : (
-                <p className="mt-2 text-sm text-muted">Nothing set yet — every home would match.</p>
+                <p className="mt-2 text-sm text-muted">Nothing set yet, so every home would match.</p>
               )}
               {agent ? (
                 <div className="mt-4">
@@ -170,7 +343,7 @@ export function IntakeWizard() {
                   {clientTarget === "new" ? <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client name" aria-label="Client name" className="ml-2 rounded-lg border border-line bg-surface px-2.5 py-1 text-sm" /> : null}
                 </div>
               ) : null}
-              <p className="mt-3 text-xs text-muted">Please confirm this is right — nothing is saved until you do.</p>
+              <p className="mt-3 text-xs text-muted">Please check this is right. Nothing is saved until you confirm.</p>
             </div>
           )}
         </CardBody>
@@ -180,7 +353,12 @@ export function IntakeWizard() {
         {step < STEPS.length - 1 ? (
           <Button onClick={() => setStep((s) => s + 1)}>Next</Button>
         ) : (
-          <Button onClick={save} disabled={agent && clientTarget === "new" && !clientName.trim()}>Looks right — save</Button>
+          <Button
+            onClick={save}
+            disabled={(agent && clientTarget === "new" && !clientName.trim()) || (a.budgetMin != null && a.budgetMax != null && a.budgetMin > a.budgetMax)}
+          >
+            Looks right, save
+          </Button>
         )}
       </div>
     </div>

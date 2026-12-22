@@ -8,8 +8,36 @@ import { CRITERIA_SCHEMA_VERSION, describeRule } from "./criteria";
  * answers into a draft profile plus a plain-English recap the buyer approves.
  */
 
+export type Need = "required" | "preferred" | "no";
+
+/** Ready / Renovation Potential / Custom Build: where a buyer is open to finding the home. */
+export type OpportunityPaths = {
+  ready: boolean;
+  renovation: boolean;
+  custom: boolean;
+  /** Largest renovation the buyer would take on; null = not sure / not asked. */
+  renovationScope: "cosmetic" | "kitchen_bath" | "layout" | "structural" | null;
+};
+
+export const RENOVATION_SCOPE_LABEL = {
+  cosmetic: "Cosmetic only (paint, flooring, fixtures)",
+  kitchen_bath: "Kitchen or bath remodel",
+  layout: "Moderate layout changes",
+  structural: "Structural changes or an addition",
+} as const;
+
+export type Construction = "either" | "new_preferred" | "new_only" | "resale_preferred" | "resale_only";
+export const CONSTRUCTION_LABEL: Record<Construction, string> = {
+  either: "Open to either",
+  new_preferred: "Prefer new construction",
+  new_only: "New construction only",
+  resale_preferred: "Prefer an existing home",
+  resale_only: "Existing homes only",
+};
+
 export type IntakeAnswers = {
   areas: string[];
+  budgetMin?: number | null;
   budgetMax: number | null;
   bedsMin: number | null;
   bathsMin: number | null;
@@ -19,9 +47,21 @@ export type IntakeAnswers = {
   stepFree: "required" | "preferred" | "no";
   office: "required" | "preferred" | "no";
   garageMin: number | null;
-  pool: "want" | "avoid" | "either";
+  /** How firm the garage minimum is (default: must have, as before). */
+  garageNeed?: Need;
+  /** want = nice to have · avoid = rather not (lowers fit) · never = must not have (excluded). */
+  pool: "want" | "avoid" | "never" | "either";
+  construction?: Construction;
+  /**
+   * Building facing as an architectural preference, asked whether or not Vastu is on.
+   * Empty = no preference.
+   */
+  facing?: { values: Cardinal8[]; need: Need };
   vastu: { enabled: boolean; facings: Cardinal8[]; strict: boolean };
+  paths?: OpportunityPaths;
 };
+
+export const emptyPaths = (): OpportunityPaths => ({ ready: true, renovation: false, custom: false, renovationScope: null });
 
 export const emptyIntake = (): IntakeAnswers => ({
   areas: [],
@@ -34,8 +74,13 @@ export const emptyIntake = (): IntakeAnswers => ({
   stepFree: "no",
   office: "no",
   garageMin: null,
+  garageNeed: "required",
   pool: "either",
+  construction: "either",
+  facing: { values: [], need: "no" },
+  budgetMin: null,
   vastu: { enabled: false, facings: [], strict: false },
+  paths: emptyPaths(),
 });
 
 export const TIMEFRAME_LABEL = { asap: "As soon as possible", "3_months": "Within 3 months", "6_months": "Within 6 months", browsing: "Just browsing" } as const;
@@ -45,7 +90,9 @@ export function intakeToCriteria(a: IntakeAnswers): { criteria: SearchCriteria; 
   const add = (r: Omit<CriterionRule, "id">) => rules.push({ ...r, id: `intake-${r.field}` } as CriterionRule);
   const areas = a.areas.map((x) => x.trim()).filter(Boolean).slice(0, 10);
   if (areas.length) add({ field: "city", mode: "required", test: { kind: "oneOf", values: areas } });
-  if (a.budgetMax && a.budgetMax > 0) add({ field: "price", mode: "required", test: { kind: "range", max: Math.round(a.budgetMax) } });
+  const lo = a.budgetMin && a.budgetMin > 0 ? Math.round(a.budgetMin) : null;
+  const hi = a.budgetMax && a.budgetMax > 0 ? Math.round(a.budgetMax) : null;
+  if (lo != null || hi != null) add({ field: "price", mode: "required", test: { kind: "range", ...(lo != null ? { min: lo } : {}), ...(hi != null ? { max: hi } : {}) } });
   if (a.bedsMin && a.bedsMin > 0) add({ field: "beds", mode: "required", test: { kind: "range", min: Math.round(a.bedsMin) } });
   if (a.bathsMin && a.bathsMin > 0) add({ field: "baths", mode: "required", test: { kind: "range", min: a.bathsMin } });
   if (a.primaryOnMain !== "no") add({ field: "primaryLevel", mode: a.primaryOnMain, test: { kind: "oneOf", values: ["main"] } });
@@ -56,14 +103,37 @@ export function intakeToCriteria(a: IntakeAnswers): { criteria: SearchCriteria; 
   }
   if (a.stepFree !== "no") add({ field: "stepFreeEntry", mode: a.stepFree, test: { kind: "bool" } });
   if (a.office !== "no") add({ field: "officeMain", mode: a.office, test: { kind: "bool" } });
-  if (a.garageMin && a.garageMin > 0) add({ field: "garageSpaces", mode: "required", test: { kind: "range", min: Math.round(a.garageMin) } });
+  if (a.garageMin && a.garageMin > 0 && a.garageNeed !== "no")
+    add({ field: "garageSpaces", mode: a.garageNeed === "preferred" ? "preferred" : "required", test: { kind: "range", min: Math.round(a.garageMin) } });
   if (a.pool === "want") add({ field: "privatePool", mode: "preferred", test: { kind: "bool" } });
-  if (a.pool === "avoid") add({ field: "privatePool", mode: "avoid", test: { kind: "bool" } });
-  if (a.vastu.enabled && a.vastu.facings.length)
-    add({ field: "facing", mode: a.vastu.strict ? "required" : "preferred", test: { kind: "oneOf", values: a.vastu.facings } });
+  if (a.pool === "avoid") add({ field: "privatePool", mode: "avoid", avoidHard: false, test: { kind: "bool" } });
+  if (a.pool === "never") add({ field: "privatePool", mode: "avoid", test: { kind: "bool" } });
+  switch (a.construction ?? "either") {
+    case "new_only": add({ field: "newConstruction", mode: "required", test: { kind: "bool" } }); break;
+    case "new_preferred": add({ field: "newConstruction", mode: "preferred", test: { kind: "bool" } }); break;
+    case "resale_only": add({ field: "newConstruction", mode: "avoid", test: { kind: "bool" } }); break;
+    case "resale_preferred": add({ field: "newConstruction", mode: "avoid", avoidHard: false, test: { kind: "bool" } }); break;
+    default: break;
+  }
+  // Facing: the orientation question (asked with or without Vastu) wins; the older
+  // Vastu-only facing answer is used when that's all there is.
+  const facing = a.facing && a.facing.values.length && a.facing.need !== "no"
+    ? { values: a.facing.values, mode: a.facing.need }
+    : a.vastu.enabled && a.vastu.facings.length
+      ? { values: a.vastu.facings, mode: a.vastu.strict ? ("required" as const) : ("preferred" as const) }
+      : null;
+  if (facing) add({ field: "facing", mode: facing.mode, test: { kind: "oneOf", values: facing.values } });
 
   const criteria: SearchCriteria = { schemaVersion: CRITERIA_SCHEMA_VERSION, vastuEnabled: a.vastu.enabled, rules, activityWindowHours: null };
-  const recap = rules.map((r) => `${r.mode === "required" ? "Must have" : r.mode === "avoid" ? "Avoid" : "Nice to have"} — ${describeRule(r).replace(/^(Prefer |No: |Rather not: )/, "")}`);
+  const lead = (r: CriterionRule) =>
+    r.mode === "required" ? "Must have" : r.mode === "avoid" ? (r.avoidHard === false ? "Rather not" : "Must not have") : "Nice to have";
+  const recap = rules.map((r) => `${lead(r)} — ${describeRule(r).replace(/^(Prefer |No: |Rather not: )/, "")}`);
+  const p = a.paths;
+  if (p) {
+    const open = [p.ready && "Ready to move in", p.renovation && "Renovation Potential", p.custom && "Custom Build"].filter(Boolean);
+    if (open.length) recap.push(`Open to — ${open.join(", ")} (how homes are grouped; never a substitute for a must-have)`);
+    if (p.renovation && p.renovationScope) recap.push(`Largest renovation — ${RENOVATION_SCOPE_LABEL[p.renovationScope]}`);
+  }
   if (a.timeframe) recap.push(`Timeline — ${TIMEFRAME_LABEL[a.timeframe]} (noted, not a filter)`);
   return { criteria, recap };
 }
