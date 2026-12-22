@@ -57,13 +57,12 @@ export function RoomZoneStudio({
 
   return (
     <div className="grid gap-5 lg:grid-cols-[auto_1fr]">
-      <div className="mx-auto">
+      <div className="min-w-0">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${BOX} ${BOX}`}
-          width={BOX}
-          height={BOX}
-          className="cursor-crosshair touch-none rounded-lg border border-line bg-surface-2"
+          aria-label="Floor plan: tap to place the selected room"
+          className="mx-auto block aspect-square w-full max-w-[30rem] cursor-crosshair touch-none rounded-lg border border-line bg-surface-2"
           onClick={place}
         >
           {imageUrl ? (
@@ -126,7 +125,7 @@ export function RoomZoneStudio({
         </div>
 
         <div className="rounded-lg border border-line bg-surface p-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Placed rooms &amp; zones</p>
+          <p className="text-sm font-semibold text-ink">Placed rooms &amp; zones</p>
           {rooms.length === 0 ? (
             <p className="mt-2 text-sm text-ink-2">None placed yet.</p>
           ) : (

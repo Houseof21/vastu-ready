@@ -51,7 +51,7 @@ export function OrientationSummary({ orientation: o }: { orientation: StoredOrie
 
       {o.activity.length > 0 ? (
         <div className="mt-3">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Activity</p>
+          <p className="text-sm font-semibold text-ink">Activity</p>
           <ul className="mt-1 space-y-0.5 text-xs text-ink-2">
             {o.activity.slice(-4).map((a, i) => (
               <li key={i}>
