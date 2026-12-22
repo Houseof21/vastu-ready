@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Container, Card, CardBody, Eyebrow } from "@/components/ui/primitives";
+import { Container, Card, CardBody } from "@/components/ui/primitives";
 import { useUserState } from "@/components/providers/user-state";
 
 export default function TasksPage() {
@@ -15,9 +15,8 @@ export default function TasksPage() {
   }
 
   return (
-    <Container className="py-8">
-      <Eyebrow>Realtor</Eyebrow>
-      <h1 className="font-display text-3xl font-semibold text-ink">Tasks</h1>
+    <Container className="py-6">
+      <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">Tasks</h1>
       <div className="mt-5 space-y-2">
         {rows.map((t) => (
           <Card key={t.id}>

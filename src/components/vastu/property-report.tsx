@@ -149,14 +149,14 @@ export function PropertyReport({
               <>
                 <Link
                   href={`/analyze/manual?id=${encodeURIComponent(p.id)}`}
-                  className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-2 hover:bg-surface-2"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-9"
                 >
                   <Pencil size={14} aria-hidden /> {p.source === "gis" ? "Add details & recalculate" : "Edit & recalculate"}
                 </Link>
                 <button
                   type="button"
                   onClick={onDelete}
-                  className="inline-flex items-center gap-1.5 rounded-pill border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-concern hover:bg-surface-2"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-fail hover:bg-surface-2 md:min-h-9"
                 >
                   <Trash2 size={14} aria-hidden /> Delete
                 </button>

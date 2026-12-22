@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Pipeline" };
 
 export default function PipelinePage() {
   return (
-    <Container className="py-8">
+    <Container className="py-6">
       <PipelineBoard />
     </Container>
   );

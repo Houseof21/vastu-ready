@@ -1,5 +1,7 @@
 "use client";
 
+import { ThemeToggle } from "@/components/shell/theme";
+
 import * as React from "react";
 import { Plus } from "lucide-react";
 import { Container, Card, CardBody, Eyebrow } from "@/components/ui/primitives";
@@ -33,31 +35,34 @@ export default function SettingsPage() {
   }
 
   return (
-    <Container className="py-8">
-      <h1 className="font-display text-3xl font-semibold text-ink">Settings</h1>
-      <p className="mt-1 text-ink-2">Your realtor profile and MLS data connections.</p>
+    <Container className="py-6">
+      <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">Settings</h1>
+      <p className="mt-1 text-ink-2">Role, appearance, plan, team and data connections.</p>
 
       {/* Demo role switch (no auth in the demo) */}
       <Card className="mt-5">
         <CardBody>
-          <Eyebrow>Mode</Eyebrow>
+          <h2 className="text-base font-semibold text-ink">Role</h2>
           <p className="mt-1 text-sm text-ink-2">
-            This demo has no sign-in, so you can switch roles to preview each experience. In production this
-            comes from your account.
+            Switch between the buyer and agent experience on this device.
           </p>
-          <div className="mt-3 flex gap-2">
+          <div role="radiogroup" aria-label="Role" className="mt-3 inline-flex rounded-sm border border-line bg-surface-2 p-0.5">
             {(["buyer", "realtor"] as const).map((r) => (
               <button
                 key={r}
+                type="button"
+                role="radio"
+                aria-checked={role === r}
                 onClick={() => setRole(r)}
-                className={`rounded-pill border px-3.5 py-1.5 text-sm font-medium capitalize ${
-                  role === r ? "border-forest bg-sage-soft text-forest" : "border-line bg-surface text-ink-2 hover:bg-surface-2"
-                }`}
+                className={`min-h-10 rounded-[6px] px-4 text-sm font-medium ${role === r ? "bg-surface text-ink shadow-xs" : "text-ink-2 hover:text-ink"}`}
               >
-                {r}
+                {r === "realtor" ? "Agent" : "Buyer"}
               </button>
             ))}
           </div>
+          <h2 className="mt-6 text-base font-semibold text-ink">Appearance</h2>
+          <p className="mt-1 text-sm text-ink-2">Light, dark, or follow your device.</p>
+          <div className="mt-3"><ThemeToggle /></div>
         </CardBody>
       </Card>
 

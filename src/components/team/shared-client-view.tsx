@@ -59,8 +59,7 @@ export function SharedClientView({ id }: { id: string }) {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <Eyebrow>{agent ? "Client · shared workspace" : "Your home search"}</Eyebrow>
-          <h1 className="font-display text-3xl font-semibold text-ink">{d.client.display_name}</h1>
+          <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">{d.client.display_name}</h1>
           <Link href={`/workspace/${id}`} className="mt-2 inline-flex min-h-11 items-center rounded-sm bg-action px-4 text-sm font-semibold text-on-action md:min-h-9">
             Open shared workspace ({d.homes.length} {d.homes.length === 1 ? "home" : "homes"})
           </Link>

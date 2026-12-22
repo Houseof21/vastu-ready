@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Client workspace", robots: { index: 
 export default async function SharedClientPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return (
-    <Container className="py-8">
+    <Container className="py-6">
       <SharedClientView id={id} />
     </Container>
   );

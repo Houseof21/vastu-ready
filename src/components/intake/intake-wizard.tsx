@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody, Eyebrow } from "@/components/ui/primitives";
+import { Card, CardBody } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
 import { emptyIntake, intakeToCriteria, TIMEFRAME_LABEL, type IntakeAnswers } from "@/domain/intake";
@@ -72,8 +72,7 @@ export function IntakeWizard() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <Eyebrow>{agent ? "Client intake" : "Get started"}</Eyebrow>
-      <h1 className="font-display text-3xl font-semibold text-ink">What does the right home look like?</h1>
+      <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">What does the right home look like?</h1>
       <p className="mt-1 text-sm text-ink-2">A few questions about the home itself. Skip anything that doesn&apos;t matter — you can change it all later.</p>
       <ol className="mt-5 flex flex-wrap gap-2 text-xs" aria-label="Steps">
         {STEPS.map((s, i) => (

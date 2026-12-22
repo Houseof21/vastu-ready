@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
+import { Card, CardBody, Badge } from "@/components/ui/primitives";
 import { useUserState } from "@/components/providers/user-state";
 import { useClientProfiles } from "@/lib/use-evidence";
 import { useNow } from "@/lib/use-matches";
@@ -41,8 +41,7 @@ export function NewConstruction() {
 
   return (
     <div>
-      <Eyebrow>Discover</Eyebrow>
-      <h1 className="font-display text-3xl font-semibold text-ink">New construction</h1>
+      <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">New construction</h1>
       <p className="mt-1 max-w-2xl text-ink-2">Available lots and floor plans that fit a search. A lot&apos;s street frontage isn&apos;t the house&apos;s facing — facing is only confirmed when the builder confirms the plan, lot and orientation.</p>
       {inv.demo ? <p className="mt-4 rounded-lg border border-line bg-gold-soft px-4 py-2 text-sm text-ink-2">Demo inventory — fictional builders and communities. No builder feed is connected.</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-2">

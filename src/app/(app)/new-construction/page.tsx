@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "New construction" };
 
 export default function NewConstructionPage() {
   return (
-    <Container className="py-8">
+    <Container className="py-6">
       <NewConstruction />
     </Container>
   );

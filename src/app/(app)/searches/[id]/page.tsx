@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowLeft, Pencil } from "lucide-react";
 import { useParams, useSearchParams, useRouter } from "next/navigation";
-import { Container, Eyebrow } from "@/components/ui/primitives";
+import { Container } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { SavedSearchForm } from "@/components/search/saved-search-form";
 import { MatchResults } from "@/components/search/match-results";
@@ -47,7 +47,6 @@ export default function SearchDetailPage() {
       <Container className="py-6">
         <Link href={`/searches/${s.id}`} className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-forest"><ArrowLeft size={15} /> Back to matches</Link>
         <div className="mt-4">
-          <Eyebrow>Edit search</Eyebrow>
           <h1 className="mb-5 mt-1 font-display text-2xl font-semibold text-ink">{s.name}</h1>
           <SavedSearchForm existing={s} onSaved={() => router.push(`/searches/${s.id}`)} />
         </div>

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
+import { Card, CardBody, Badge } from "@/components/ui/primitives";
 import { useUserState } from "@/components/providers/user-state";
 import { useNow } from "@/lib/use-matches";
 import { STAGES, STAGE_LABEL, clientSignals, crmOf, moveStage, pipelineCounts, type Stage } from "@/domain/crm";
@@ -21,8 +21,7 @@ export function PipelineBoard() {
 
   return (
     <div>
-      <Eyebrow>Agent workspace</Eyebrow>
-      <h1 className="font-display text-3xl font-semibold text-ink">Pipeline</h1>
+      <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">Pipeline</h1>
       <p className="mt-1 text-sm text-ink-2">Each client&apos;s stage changes only when you move it. Signals come from messages, tours, tasks and contact history.</p>
       {!workspaces.length ? (
         <Card className="mt-6"><CardBody className="text-sm text-ink-2">No clients yet. Add one from <Link href="/clients" className="text-forest hover:underline">Clients</Link> or run a <Link href="/intake" className="text-forest hover:underline">client intake</Link>.</CardBody></Card>

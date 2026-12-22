@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Container, Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
+import { Container, Card, CardBody, Badge } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { AnalyzeForm } from "@/components/vastu/analyze-form";
 
@@ -7,10 +7,9 @@ export const metadata: Metadata = { title: "Analyze a home" };
 
 export default function AnalyzePage() {
   return (
-    <Container className="py-8">
+    <Container className="py-6">
       <div className="mx-auto max-w-2xl">
-        <Eyebrow>Analyze a home</Eyebrow>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Analyze any home</h1>
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">Analyze any home</h1>
         <p className="mt-2 text-ink-2">
           Enter a home&apos;s details yourself for a full, trustworthy report — or paste a listing link to
           start.

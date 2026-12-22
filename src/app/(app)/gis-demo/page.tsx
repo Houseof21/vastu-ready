@@ -51,9 +51,8 @@ export default function GisDemoPage() {
   }
 
   return (
-    <Container className="py-8">
-      <Eyebrow>Proof of concept</Eyebrow>
-      <h1 className="mt-1 font-display text-3xl font-semibold text-ink">GIS orientation — Wake County</h1>
+    <Container className="py-6">
+      <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">GIS orientation — Wake County</h1>
       <p className="mt-2 max-w-2xl text-ink-2">
         Enter a Raleigh address. We pull the building footprint, parcel boundary, and street centerlines from
         county GIS, then compute the home&apos;s exterior orientation geometrically — no listing feed carries this.

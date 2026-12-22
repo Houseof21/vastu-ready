@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Get started" };
 
 export default function IntakePage() {
   return (
-    <Container className="py-8">
+    <Container className="py-6">
       <IntakeWizard />
     </Container>
   );

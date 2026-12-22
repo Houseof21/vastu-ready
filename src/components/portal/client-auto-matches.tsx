@@ -104,7 +104,7 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
                               // Explicit agent share of a suggested match (logged + deduplicated).
                               updateWorkspace(ws.id, (w) => addHome(normalizeWorkspace(w), AGENT_ID, { kind: "catalog", propertyId: property.id, note: "Matches the saved search" }, Date.now()).ws);
                             }}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-pill border border-line bg-surface px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-sage-soft"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-sm border border-line-strong bg-surface px-2.5 text-xs font-medium text-ink hover:bg-surface-2 md:min-h-9"
                           >
                             <Plus size={12} /> Share
                           </button>

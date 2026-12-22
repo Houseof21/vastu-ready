@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, MapPin, Loader2, AlertTriangle } from "lucide-react";
-import { Container, Card, CardBody, Eyebrow } from "@/components/ui/primitives";
+import { Container, Card, CardBody } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
 import type { GisOrientationResult } from "@/providers/gis/orientation-from-gis";
@@ -81,13 +81,12 @@ function AddressLookup() {
   }, [q, run]);
 
   return (
-    <Container className="py-8">
+    <Container className="py-6">
       <Link href="/analyze" className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-2 hover:text-forest">
         <ArrowLeft size={15} /> Analyze
       </Link>
       <div className="mx-auto mt-4 max-w-2xl">
-        <Eyebrow>Analyze by address</Eyebrow>
-        <h1 className="mt-2 font-display text-3xl font-semibold text-ink">Look up a home&apos;s orientation</h1>
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">Look up a home&apos;s orientation</h1>
         <p className="mt-2 text-ink-2">
           Enter any US address. In Wake County we pull the full parcel, footprint, and streets (facing, lot,
           road, open-space); elsewhere we derive the facing from the national building footprint alone (lower
