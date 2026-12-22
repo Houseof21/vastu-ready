@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Container } from "@/components/ui/primitives";
-import { DreamHomeSearch } from "@/components/search/dream-home-search";
+import { Discover } from "@/components/search/discover";
 
-export const metadata: Metadata = { title: "Dream Home Search" };
+export const metadata: Metadata = { title: "Discover homes" };
 
-export default function SearchPage() {
+export default function FeedPage() {
   return (
-    <Container className="py-8">
+    <div className="container-page py-6">
       <Suspense>
-        <DreamHomeSearch />
+        <Discover />
       </Suspense>
-    </Container>
+    </div>
   );
 }
