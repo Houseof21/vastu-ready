@@ -180,7 +180,14 @@ Not done / blocked:
 - [x] Transactions page (cross-client milestones; entered dates only) and Growth page (public page link + real lead rows; explains when accounts are off).
 - [x] Compare: aligned 2–4 columns, sticky labels, facts + requirements, unknowns explicit, highlighted differences; advisor scores collapsed.
 - [x] Older screens on the shared page header/controls; Settings has Role + Appearance.
-- [ ] Vastu Studio full-screen redesign and floor-plan overlay polish — still on the earlier UI.
+- [x] Orientation studio: responsive canvas, full-screen mode, main-door facing vs property facing vs door zone shown separately with evidence state.
+
+## Completion pass — 2026-12-21 (branch `feat/completion`)
+- [x] Builder partner portal `/builders`: plans / lots / lot×plan CSV import with row-level validation (facing only when builder confirms), templates, device + team storage (migration 0012, RLS tests); New construction uses it with source + staleness.
+- [x] Property potential checker on reports: evidence-based ideas (already has / idea / needs a professional / unknown), questions to ask, costs only from the user's own ranges.
+- [x] Embeddable widget `/embed/<slug>`: lead form + quick search (demo catalog, or live only with `EMBED_LIVE_LISTINGS=true` after licence check); framing limited to the agent's https allowlist (migration 0013); every other page now sends `frame-ancestors 'none'` + `X-Frame-Options: DENY`. Growth page shows snippet + allowlist editor.
+- [x] Realtime workspace activity via Supabase Realtime (migration 0014), RLS-filtered, polling fallback; UI says "live" only while subscribed.
+- [ ] Live verification of all of the above needs Supabase (migrations 0001–0014) — not yet run.
 - [ ] Push notifications — not configured, not claimed.
 - [ ] Final name/logo — owner decision; trademark/domain not cleared.
 
