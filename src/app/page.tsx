@@ -9,11 +9,15 @@ export const metadata: Metadata = {
   description: brand.oneLiner,
 };
 
+// Shown only when a real inbox is configured (the brand placeholder address doesn't receive mail).
+const CONTACT_EMAIL = process.env.NEXT_PUBLIC_FEEDBACK_EMAIL?.trim() || null;
+
 const NAV = [
   { href: "#product", label: "Product" },
   { href: "#agents", label: "For agents" },
   { href: "#buyers", label: "Buyers" },
   { href: "/pricing", label: "Pricing" },
+  { href: "/try", label: "Try as an agent" },
 ];
 
 const STEPS = [
@@ -134,14 +138,14 @@ export default function LandingPage() {
               Match homes to what you actually need, see which details are confirmed and which still need checking, and decide with your agent in one shared space.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/feed" className="inline-flex min-h-12 items-center rounded-sm bg-action px-6 text-[0.95rem] font-semibold text-on-action hover:bg-action-hover">
-                Start searching
+              <Link href="/try" className="inline-flex min-h-12 items-center rounded-sm bg-action px-6 text-[0.95rem] font-semibold text-on-action hover:bg-action-hover">
+                Try it as an agent
               </Link>
-              <Link href="#agents" className="inline-flex min-h-12 items-center rounded-sm border border-line-strong bg-surface px-6 text-[0.95rem] font-semibold text-ink hover:bg-surface-2">
-                For realtors
+              <Link href="/feed" className="inline-flex min-h-12 items-center rounded-sm border border-line-strong bg-surface px-6 text-[0.95rem] font-semibold text-ink hover:bg-surface-2">
+                Browse as a buyer
               </Link>
             </div>
-            <p className="mt-4 text-sm text-muted">Currently serving the {brand.market.split(",")[0]} area. The demo uses fictional homes.</p>
+            <p className="mt-4 text-sm text-muted">No sign-up to try. Currently serving the {brand.market.split(",")[0]} area; the demo uses fictional homes and clients.</p>
           </div>
           <ProductPreview />
         </section>
@@ -186,7 +190,10 @@ export default function LandingPage() {
                 <li className="flex gap-3"><Users size={20} aria-hidden className="mt-0.5 shrink-0 text-action" /> See which clients each new listing fits, and share it into their workspace.</li>
                 <li className="flex gap-3"><CalendarCheck2 size={20} aria-hidden className="mt-0.5 shrink-0 text-action" /> Tour requests and confirmed showings tracked separately, with history.</li>
               </ul>
-              <Link href="/pricing" className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline">See agent plans →</Link>
+              <div className="mt-6 flex flex-wrap gap-x-6">
+                <Link href="/try" className="inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline">Try the agent side, no sign-up →</Link>
+                <Link href="/pricing" className="inline-flex min-h-11 items-center text-sm font-semibold text-action hover:underline">See agent plans →</Link>
+              </div>
             </div>
           </div>
         </section>
@@ -230,7 +237,7 @@ export default function LandingPage() {
           <nav aria-label="Footer" className="flex flex-wrap gap-x-5 gap-y-2">
             <Link href="/pricing" className="hover:text-ink">Pricing</Link>
             <Link href="/sign-in" className="hover:text-ink">Sign in</Link>
-            <a href={`mailto:${brand.supportEmail}`} className="hover:text-ink">Contact</a>
+            {CONTACT_EMAIL ? <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a> : null}
           </nav>
           <p className="text-xs text-muted">© {new Date().getFullYear()} {brand.legalName}</p>
         </div>

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { TrialBar } from "@/components/trial/trial-bar";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronsLeft, ChevronsRight, LogIn, LogOut, MoreHorizontal, Search, UserRound } from "lucide-react";
 import { brand } from "@/config/brand";
@@ -426,6 +427,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <Sidebar groups={groups} home={home} collapsed={collapsed} onToggle={toggle} unread={unread} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar onSearch={() => setCmd(true)} unread={unread} home={home} />
+        <TrialBar />
         <main id="main" className="min-w-0 flex-1">
           {children}
         </main>

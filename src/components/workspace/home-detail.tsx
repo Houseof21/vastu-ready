@@ -25,7 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState, Initials, MatchSummary, relativeTime } from "@/components/ui/status";
 import { RatingInput, RatingReadout } from "./rating-stars";
 import { formatWhen, homeFacts, homeTitle } from "./home-card";
-import { formatUsd } from "@/lib/format";
+import { formatPreferredTimes, formatUsd } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 function useAction() {
@@ -375,7 +375,7 @@ export function HomeDetail({
               <span className="ml-2 text-ink-2">
                 {tour.v2Status === "scheduled" && tour.scheduledFor
                   ? formatWhen(tour.scheduledFor)
-                  : `by ${participant(ws, tour.requestedById ?? "")?.name ?? "someone"}${tour.preferredTimes ? ` · prefers “${tour.preferredTimes}”` : ""} · not booked yet`}
+                  : `by ${participant(ws, tour.requestedById ?? "")?.name ?? "someone"}${tour.preferredTimes ? ` · prefers “${formatPreferredTimes(tour.preferredTimes)}”` : ""} · not booked yet`}
               </span>
             </p>
             {agent && tour.v2Status !== "scheduled" ? (

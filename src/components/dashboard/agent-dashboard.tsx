@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPreferredTimes } from "@/lib/format";
 import * as React from "react";
 import Link from "next/link";
 import { Radar, Bell, CalendarClock, ListTodo, MessageCircle, BellOff, X } from "lucide-react";
@@ -16,6 +17,7 @@ import { useAllProperties } from "@/lib/use-scored";
 import { AGENT_ID, TOUR_STATUS_V2_LABEL, normalizeWorkspace, openTour, unreadCounts } from "@/domain/shared-workspace";
 import { formatWhen } from "@/components/workspace/home-card";
 import { PageHeader } from "@/components/ui/status";
+import { TrialGuide } from "@/components/trial/trial-guide";
 
 const fmt = (ms: number) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(ms);
 
@@ -114,6 +116,8 @@ export function AgentDashboard() {
         }
       />
 
+      <TrialGuide />
+
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {stats.map((s) => (
           <Link key={s.label} href={s.href} className="group rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong">
@@ -196,7 +200,7 @@ export function AgentDashboard() {
                     <span className="font-medium text-ink">{t.client}</span>{" "}
                     <Badge tone={t.v2Status === "scheduled" ? "confirmed" : "estimated"}>{TOUR_STATUS_V2_LABEL[t.v2Status!]}</Badge>
                     <Link href={`/workspace/${t.wsId}?home=${encodeURIComponent(t.propertyId)}`} className="block text-xs text-ink-2 hover:text-action">
-                      {t.v2Status === "scheduled" && t.scheduledFor ? formatWhen(t.scheduledFor) : `Not booked yet${t.preferredTimes ? ` · prefers “${t.preferredTimes}”` : ""} — confirm a time`}
+                      {t.v2Status === "scheduled" && t.scheduledFor ? formatWhen(t.scheduledFor) : `Not booked yet${t.preferredTimes ? ` · prefers “${formatPreferredTimes(t.preferredTimes)}”` : ""} — confirm a time`}
                     </Link>
                   </li>
                 ))}

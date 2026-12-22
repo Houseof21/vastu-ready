@@ -32,3 +32,14 @@ export function formatDriveTime(minutes: number | null | undefined): string {
   if (minutes == null) return "—";
   return `${Math.round(minutes)} min`;
 }
+
+/**
+ * A buyer's preferred tour time is free text, but older tour requests stored a
+ * datetime-local value ("2026-12-24T10:00"). Show those as a readable date.
+ */
+export function formatPreferredTimes(text: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(text.trim())) return text;
+  const d = new Date(text.trim());
+  if (Number.isNaN(d.getTime())) return text;
+  return d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
