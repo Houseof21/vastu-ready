@@ -92,9 +92,9 @@ export function HomeListItem({
         h.archivedAt && "opacity-70",
       )}
     >
-      <div className="relative h-[84px] w-[112px] shrink-0 overflow-hidden rounded-sm bg-surface-2 sm:h-[96px] sm:w-[128px]">
+      <div className="relative h-[72px] w-[88px] shrink-0 overflow-hidden rounded-sm bg-surface-2 sm:h-[96px] sm:w-[128px]">
         {property ? (
-          <PropertyImage imageKey={property.id} url={property.heroImage} alt="" rounded="rounded-sm" />
+          <PropertyImage imageKey={property.heroImage || property.id} url={/^https?:\/\//.test(property.heroImage) ? property.heroImage : undefined} alt="" rounded="rounded-sm" />
         ) : (
           <div className="grid h-full place-items-center px-2 text-center text-[0.7rem] text-muted">
             <span>
@@ -110,9 +110,9 @@ export function HomeListItem({
         ) : null}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-2">
           <p className="tabular-nums text-[1.02rem] font-semibold text-ink">{price != null ? formatUsd(price) : "Price not provided"}</p>
-          {myDecision ? <span className="shrink-0 text-xs font-medium text-ink-2">You: {DECISION_LABEL[myDecision]}</span> : null}
+          {myDecision ? <span className="text-xs font-medium text-ink-2">You: {DECISION_LABEL[myDecision]}</span> : null}
         </div>
         <p className="truncate text-sm font-medium text-ink">{t.line1}</p>
         <p className="truncate text-xs text-ink-2">
@@ -129,7 +129,7 @@ export function HomeListItem({
         </div>
         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
           {buyers.map((p) => (
-            <RatingReadout key={p.id} name={p.id === me ? "You" : p.name.split(" ")[0]} value={h.ratings?.[p.id]} />
+            <RatingReadout key={p.id} name={p.id === me ? "You" : p.role === "agent" ? "Agent" : p.name.split(" ")[0]} value={h.ratings?.[p.id]} />
           ))}
         </div>
         <p className="mt-1 truncate text-xs text-muted">

@@ -73,7 +73,7 @@ export function WorkspaceScreen({ id, embedded = false }: { id: string; embedded
         inviteHref={agentView && handle.backend.mode === "live" ? `/team/clients/${id}#invite` : undefined}
       />
       {isDemo ? (
-        <div className="mt-8 grid gap-5 xl:grid-cols-2">
+        <div className="mt-8 grid gap-5 xl:grid-cols-2 [&>*]:min-w-0">
           {agentView ? <ClientAutoMatches workspaceId={id} actor="realtor" /> : null}
           <WorkspaceExtras workspaceId={id} actor={agentView ? "realtor" : "client"} />
         </div>

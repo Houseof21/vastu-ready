@@ -240,7 +240,7 @@ export function HomeDetail({
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="aspect-[16/10] max-h-64 w-full bg-surface-2">
           {property ? (
-            <PropertyImage imageKey={property.id} url={property.heroImage} alt={`Illustration for ${t.line1}`} rounded="rounded-none" />
+            <PropertyImage imageKey={property.heroImage || property.id} url={/^https?:\/\//.test(property.heroImage) ? property.heroImage : undefined} alt={`Illustration for ${t.line1}`} rounded="rounded-none" />
           ) : (
             <div className="grid h-full place-items-center text-sm text-muted">No photo — added by address</div>
           )}

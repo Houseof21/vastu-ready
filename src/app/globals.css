@@ -181,6 +181,11 @@
 }
 
 @layer utilities {
+  /* Horizontal scrollers become the containing block for visually-hidden (absolute)
+     labels inside them, so those labels can't widen the page on small screens. */
+  .overflow-x-auto {
+    position: relative;
+  }
   .font-display {
     font-family: var(--font-display);
     letter-spacing: -0.02em;

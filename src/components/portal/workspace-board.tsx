@@ -35,7 +35,7 @@ export function WorkspaceExtras({ workspaceId, actor }: { workspaceId: string; a
   const update = (mut: (w: Workspace) => Workspace) => updateWorkspace(ws.id, mut);
 
   return (
-    <section aria-label="Client details" className="rounded-lg border border-line bg-surface p-4 md:p-5">
+    <section aria-label="Client details" className="min-w-0 rounded-lg border border-line bg-surface p-4 md:p-5">
       {!isClient ? <FeedbackSuggestions ws={ws} /> : null}
       <div role="tablist" aria-label="Client details" className="flex flex-wrap gap-1 border-b border-line-2 pb-2">
         {visible.map((t) => (
