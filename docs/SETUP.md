@@ -10,8 +10,11 @@ shows what's on (booleans only, never values). All variables go in
    and the service-role key.
 2. Vercel env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
    `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL=https://vastu-ready.vercel.app`.
-3. Supabase → SQL editor: run `supabase/migrations/0001…0006` in order (0005 = Hot Sheet
-   listing activity, 0006 = facing estimates; both service-role only).
+3. Supabase → SQL editor: run `supabase/migrations/0001…0010` in order (0005 = Hot Sheet
+   listing activity, 0006 = facing estimates, both service-role only; 0007–0009 = teams,
+   clients, collaboration; 0010 = shared home-shopping workspace: ratings, decisions,
+   threads, tour audit, activity events, per-user read state). All are tested against
+   PGlite with `npm run test:db` but have not yet been run on a real Supabase project.
 4. Supabase → Authentication → URL Configuration: Site URL = the app URL; add
    `https://vastu-ready.vercel.app/auth/callback` to Redirect URLs.
 5. Redeploy, sign up, confirm the email, and check Settings → Integrations.

@@ -156,6 +156,31 @@ search what-if; 0 console errors (fixed a pre-existing $1.20M/$1.2M hydration mi
 | Guided client intake (deterministic, property-needs only, recap + approval) | ✅ | `/intake`; optional LLM path ⏳ (no key needed) |
 | Verification shared across agents (data-rights permitting) | ⏳ | per-user today |
 
+## Brand & UI design system — status 2026-12-21 (branch `feat/design-system`)
+
+Spec: `Vastu_Ready_Brand_and_UI_Design_Prompt.md`. Details in `docs/DESIGN_SYSTEM.md`.
+
+Implemented (demo mode, browser-tested):
+- [x] Semantic colour tokens (light + dark), legacy names aliased; persisted theme toggle with no-flash script; Inter (app) + Manrope (headings/wordmark), self-hosted.
+- [x] Typed brand config (name stays "Vastu Ready"; identity marked provisional); provisional monogram + wordmark slot.
+- [x] App shell: role-specific sidebar (232px) → rail (68px) → phone top bar + bottom nav (4 + More); collapsible, persisted; Ctrl/⌘K search over pages, clients and homes; inbox bell; agent client-context selector.
+- [x] Shared Home-Shopping Workspace (§5A): per-person 1–5 ratings (never averaged), Interested / Shortlist / Pass with reasons + undo, household disagreement flag, tabs (All / Need feedback / Shortlist / Tour requested / Scheduled / Passed-Archived) with real counts, added-by filters, activity vs shared vs listing-date sort, per-home threads with replies, edit/delete own, tour requested ≠ scheduled (agent confirms a real time; cancel/reschedule audited), agent-only private assessment, add by listing or by address (+ reference link, no scraping), duplicate add opens the existing home, Add-to-workspace from Discover and reports.
+- [x] In-app inbox/activity with per-person unread, deep links to the exact home, mute per home, email off by default; rating/decision edits don't spam.
+- [x] Buyer default landing `/home`; `/workspace`, `/tours` no longer plan-gated (invited buyers are free; RLS guards data).
+- [x] Migration 0010 + 50 new RLS/trigger tests (106 DB tests total); live Supabase adapter + action backend for the same UI.
+- [x] Dashboard to spec (3 drill-in metrics, 2:1, Opportunity Radar, tours/follow-ups/tasks rail); Discover (quick filters, all-filters drawer, chips, grid/list, evidence buckets, near misses, compare tray); Hot Sheet dense table with day groups; property report sticky nav + requirements table; homepage per §6; Clients table; Tours/Showings grouped by status.
+- [x] Shared status primitives (MatchStatus/Summary, EvidenceIndicator, EmptyState, ErrorState, Skeleton, PageHeader, Dialog/Sheet/Drawer with focus trap).
+- [x] QA: 11 routes × 320/375/768/1024/1280/1440 × light/dark — 0 horizontal overflow, 0 console errors; contrast computed for every token pair (text ≥4.5:1, control borders ≥3:1).
+
+Not done / blocked:
+- [ ] Live two-account test of the workspace against a real Supabase (needs keys + migrations 0001–0010).
+- [ ] Map view in Discover — no authorized map provider; toggle intentionally absent.
+- [ ] Realtime updates — polling on focus + every 60s only; no realtime claimed.
+- [ ] Email/push "new activity" notices for the workspace (preference stored; sending not wired).
+- [ ] Vastu Studio full-screen redesign, floor-plan overlay polish, Growth page, Transactions page — still on the earlier UI.
+- [ ] Older screens (Analyze, Preferences, Settings, Verify, Pipeline, Compare) use the new tokens but not yet re-laid-out.
+- [ ] Final name/logo — owner decision; trademark/domain not cleared.
+
 ## Owner actions outstanding
 
 - Merge decision for `feat/billing-mls-alerts` and this branch (no production deploy

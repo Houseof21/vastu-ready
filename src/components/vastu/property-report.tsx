@@ -222,7 +222,7 @@ export function PropertyReport({
       </div>
 
       {/* Main grid */}
-      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <div className="space-y-6">
           <Card>
             <CardBody>
