@@ -281,8 +281,7 @@ export function HotSheetV2() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <Eyebrow>Agent workspace</Eyebrow>
-          <h1 className="font-display text-3xl font-semibold text-ink">Hot Sheet</h1>
+          <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">Hot Sheet</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-2">
             {data?.demo ? <Badge tone="caution">Demo — fictional listings</Badge> : data?.connected ? <Badge tone="good">Live MLS</Badge> : <Badge tone="neutral">Not connected</Badge>}
             <span>
@@ -292,9 +291,9 @@ export function HotSheetV2() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-pill border border-line p-0.5" role="radiogroup" aria-label="Data source">
+          <div className="flex rounded-sm border border-line bg-surface-2 p-0.5" role="radiogroup" aria-label="Data source">
             {(["demo", "live"] as const).map((m) => (
-              <button key={m} role="radio" aria-checked={mode === m} onClick={() => { setMode(m); setPages(1); }} className={`rounded-pill px-3 py-1 text-xs font-medium ${mode === m ? "bg-forest text-on-action" : "text-ink-2"}`}>
+              <button key={m} role="radio" aria-checked={mode === m} onClick={() => { setMode(m); setPages(1); }} className={`min-h-9 rounded-[6px] px-3 text-xs font-medium ${mode === m ? "bg-surface text-ink shadow-xs" : "text-ink-2"}`}>
                 {m === "demo" ? "Demo" : "Live feed"}
               </button>
             ))}
@@ -368,12 +367,19 @@ export function HotSheetV2() {
       </div>
 
       {/* Rows */}
-      <div className="mt-4 space-y-3">
+      <div className="mt-4">
         {!data ? (
           <p className="text-sm text-muted">Loading activity…</p>
         ) : listingMode ? (
           <>
-            {pagedListings.items.map((r) => (
+            <div className="overflow-clip rounded-lg border border-line bg-surface">
+            <TableHead />
+            {pagedListings.items.map((r, i, arr) => (
+              <React.Fragment key={r.key}>
+              {r.listedAt.value != null && (i === 0 || arr[i - 1].listedAt.value == null || dayGroup(arr[i - 1].listedAt.value!, now) !== dayGroup(r.listedAt.value, now)) ? (
+                <h3 className="border-y border-line-2 bg-surface-2 px-4 py-1.5 text-xs font-semibold text-ink-2 first:border-t-0">{dayGroup(r.listedAt.value, now)}</h3>
+              ) : null}
+              <div className="border-b border-line-2 last:border-b-0">
               <ListingRow
                 key={r.key}
                 r={r}
@@ -389,11 +395,16 @@ export function HotSheetV2() {
                 saved={r.propertyId ? isSaved(r.propertyId) : false}
                 onSave={() => r.propertyId && toggleSaved(r.propertyId)}
               />
+              </div>
+              </React.Fragment>
             ))}
+            </div>
             {tab === "new" && listingRows.undated.length ? (
-              <div className="pt-2">
-                <Eyebrow>Recently discovered · listing date not provided</Eyebrow>
-                <p className="mb-2 text-xs text-muted">The feed didn&apos;t include an on-market date, so these aren&apos;t ranked as new listings.</p>
+              <div className="mt-6 overflow-clip rounded-lg border border-line bg-surface">
+                <div className="border-b border-line-2 bg-surface-2 px-4 py-2">
+                  <p className="text-xs font-semibold text-ink-2">Listing date unknown</p>
+                  <p className="text-xs text-muted">The feed didn&apos;t include an on-market date, so these aren&apos;t ranked as new listings.</p>
+                </div>
                 {listingRows.undated.map((r) => (
                   <ListingRow key={r.key} r={r} p={r.propertyId ? props.get(r.propertyId) ?? null : null} evs={eventsByListing.get(r.key) ?? []} reviewed={review.reviewedEvents} matches={matchesByListing.get(r.key) ?? null} expanded={expanded === r.key} onExpand={() => setExpanded((x) => (x === r.key ? null : r.key))} onSeen={() => updateReview((s) => markSeen(s, r.key, Date.now()))} onReview={() => updateReview((s) => markReviewed(s, (eventsByListing.get(r.key) ?? []).map((e) => e.id), Date.now()))} onDismiss={() => updateReview((s) => dismiss(s, r.key, Date.now()))} saved={r.propertyId ? isSaved(r.propertyId) : false} onSave={() => r.propertyId && toggleSaved(r.propertyId)} />
                 ))}
@@ -406,6 +417,7 @@ export function HotSheetV2() {
           </>
         ) : (
           <>
+            <div className="divide-y divide-line-2 overflow-clip rounded-lg border border-line bg-surface">
             {pagedEvents.items.map((e) => {
               const r = records.get(e.listingKey);
               if (!r) return null;
@@ -413,6 +425,7 @@ export function HotSheetV2() {
                 <EventRow key={e.id} e={e} r={r} reviewed={!!review.reviewedEvents[e.id]} onReview={() => updateReview((s) => markReviewed(s, [e.id], Date.now()))} />
               );
             })}
+            </div>
             {!pagedEvents.items.length ? <EmptyState tab={tab} hasProfiles={profiles.length > 0} /> : null}
             {pagedEvents.more ? <Button variant="secondary" onClick={() => setPages((p) => p + 1)}>Load more</Button> : null}
           </>
@@ -424,7 +437,7 @@ export function HotSheetV2() {
 
 function EmptyState({ tab, hasProfiles }: { tab: Tab; hasProfiles: boolean }) {
   return (
-    <Card>
+    <Card className="mt-3">
       <CardBody className="text-sm text-ink-2">
         {tab === "matches" && !hasProfiles
           ? "No client profiles yet. Link a saved search to a client workspace to see which listings fit which clients."
@@ -447,6 +460,29 @@ function ChangeBadge({ e }: { e: ActivityEvent }) {
   return <Badge tone={e.type === "back_on_market" ? "info" : e.type === "new_listing" ? "forest" : "neutral"}>{ACTIVITY_LABEL[e.type]}</Badge>;
 }
 
+const etDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Today / Yesterday / weekday-date group label (ET) for an on-market time. */
+export function dayGroup(ms: number, now: number): string {
+  const d = etDay.format(ms);
+  if (d === etDay.format(now)) return "Today";
+  if (d === etDay.format(now - 86_400_000)) return "Yesterday";
+  return new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", weekday: "short", month: "short", day: "numeric" }).format(ms);
+}
+
+function TableHead() {
+  return (
+    <div className="sticky top-16 z-10 hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-3 border-b border-line bg-surface-2 px-4 py-2 text-xs font-medium text-ink-2 lg:grid">
+      <span>Listing</span>
+      <span>Listed / change</span>
+      <span className="text-right">Price</span>
+      <span>Facing</span>
+      <span>Client fit</span>
+      <span className="w-[8.5rem] text-right">Actions</span>
+    </div>
+  );
+}
+
 function ListingRow({
   r, p, evs, reviewed, matches, expanded, onExpand, onSeen, onReview, onDismiss, saved, onSave,
 }: {
@@ -466,78 +502,90 @@ function ListingRow({
   const unrev = evs.filter((e) => !reviewed[e.id]);
   const facing = p ? facingText(propertyEvidence(p).facing as Evidence<string>) : null;
   const mc = matches ? matches.confirmed.length + matches.potential.length : 0;
+  const iconBtn = "grid h-11 w-11 place-items-center rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink lg:h-9 lg:w-9";
   return (
-    <Card className={unrev.length ? "border-l-4 border-l-forest" : undefined}>
-      <CardBody>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <div className={unrev.length ? "bg-selected/25" : undefined}>
+      <div className="grid gap-x-3 gap-y-1.5 px-4 py-3 lg:min-h-[64px] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-center">
+        <div className="flex min-w-0 items-start gap-2.5">
+          <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-pill ${unrev.length ? "bg-action" : "bg-transparent"}`} aria-hidden />
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {unrev.length ? <Badge tone="forest">Unreviewed</Badge> : <Badge tone="neutral">Reviewed</Badge>}
-              {evs.slice(0, 3).map((e) => <ChangeBadge key={e.id} e={e} />)}
-              {r.status && r.status.toLowerCase() !== "active" ? <Badge tone="neutral">{r.status}</Badge> : null}
-              {r.demo ? <Badge tone="caution">Fictional</Badge> : null}
-            </div>
             {p ? (
-              <Link href={`/property/${encodeURIComponent(p.id)}`} onClick={onSeen} className="mt-1.5 block font-display text-lg font-semibold text-ink hover:text-forest">{r.address}</Link>
+              <Link href={`/property/${encodeURIComponent(p.id)}`} onClick={onSeen} className="block truncate font-semibold text-ink hover:text-action">{r.address}</Link>
             ) : (
-              <p className="mt-1.5 font-display text-lg font-semibold text-ink">{r.address}</p>
+              <p className="truncate font-semibold text-ink">{r.address}</p>
             )}
-            <p className="text-sm text-ink-2">
-              {r.city} · {r.price != null ? formatUsd(r.price) : "Price n/a"} · {r.beds ?? "?"} bd · {r.baths ?? "?"} ba{r.sqft ? ` · ${r.sqft.toLocaleString()} sq ft` : ""}
+            <p className="truncate text-xs text-ink-2">
+              {r.city} · {r.beds ?? "?"} bd · {r.baths ?? "?"} ba{r.sqft ? ` · ${r.sqft.toLocaleString()} sqft` : ""}
+              {r.demo ? " · fictional" : ""}
             </p>
-            <p className="mt-0.5 text-xs text-muted">{listedLabel(r)}</p>
-            {facing ? <p className="mt-1 text-xs"><Badge tone={facing.tone}>{facing.text}</Badge></p> : null}
-          </div>
-          <div className="flex flex-wrap items-center gap-1.5">
-            {mc ? (
-              <button onClick={onExpand} aria-expanded={expanded} className="inline-flex items-center gap-1 rounded-pill border border-forest bg-sage-soft px-2.5 py-1 text-xs font-medium text-forest">
-                <Users size={12} /> {matches!.confirmed.length} confirmed · {matches!.potential.length} to verify <ChevronDown size={12} className={expanded ? "rotate-180" : ""} />
-              </button>
-            ) : null}
-            <button onClick={onSave} aria-pressed={saved} aria-label={saved ? "Unsave" : "Save"} className="rounded-pill border border-line p-1.5 text-ink-2 hover:bg-surface-2">
-              {saved ? <BookmarkCheck size={14} className="text-forest" /> : <Bookmark size={14} />}
-            </button>
-            {unrev.length ? <Button size="sm" variant="secondary" onClick={onReview}><CheckCheck size={13} /> Reviewed</Button> : null}
-            <button onClick={onDismiss} aria-label="Dismiss" className="rounded-pill border border-line p-1.5 text-ink-2 hover:bg-surface-2"><EyeOff size={14} /></button>
+            <span className="sr-only">{unrev.length ? "Unreviewed" : "Reviewed"}</span>
           </div>
         </div>
-        {expanded && matches ? (
-          <ul className="mt-3 space-y-1 border-t border-line-2 pt-3 text-sm">
-            {[...matches.confirmed, ...matches.potential].map((h) => (
-              <li key={h.profileId} className="flex flex-wrap items-center gap-2">
-                <Badge tone={h.match.bucket === "confirmed" ? "good" : "caution"}>{h.match.bucket === "confirmed" ? "Confirmed" : "Verify"}</Badge>
-                <span className="font-medium text-ink">{h.clientName}</span>
-                {h.match.bucket === "potential" ? (
-                  <span className="text-xs text-ink-2">Missing: {h.match.unresolved.map((u) => u.label.split(":")[0]).join(", ")}</span>
-                ) : null}
-                {h.alreadyShared ? <span className="text-xs text-forest">Already shared</span> : h.clientId ? <Link href={`/workspace/${h.clientId}`} className="text-xs text-forest hover:underline">Open client workspace</Link> : null}
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </CardBody>
-    </Card>
+        <div className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-ink-2">
+          <span className="w-full truncate">{listedLabel(r)}</span>
+          {evs.slice(0, 2).map((e) => <ChangeBadge key={e.id} e={e} />)}
+          {r.status && r.status.toLowerCase() !== "active" ? <Badge tone="neutral">{r.status}</Badge> : null}
+        </div>
+        <p className="tabular-nums font-semibold text-ink lg:text-right">{r.price != null ? formatUsd(r.price) : "Price n/a"}</p>
+        <div className="min-w-0">{facing ? <Badge tone={facing.tone}>{facing.text}</Badge> : <span className="text-xs text-muted">—</span>}</div>
+        <div className="min-w-0">
+          {mc ? (
+            <button onClick={onExpand} aria-expanded={expanded} className="inline-flex min-h-9 items-center gap-1 rounded-pill border border-line-strong/50 px-2.5 text-xs font-medium text-ink hover:bg-surface-2">
+              <Users size={13} aria-hidden /> {matches!.confirmed.length} confirmed · {matches!.potential.length} to verify <ChevronDown size={13} aria-hidden className={expanded ? "rotate-180" : ""} />
+            </button>
+          ) : (
+            <span className="text-xs text-muted">No client fits</span>
+          )}
+        </div>
+        <div className="flex items-center gap-0.5 lg:w-[8.5rem] lg:justify-end">
+          <button onClick={onSave} aria-pressed={saved} aria-label={saved ? "Unsave" : "Save"} title={saved ? "Saved" : "Save"} className={iconBtn}>
+            {saved ? <BookmarkCheck size={17} className="text-action" /> : <Bookmark size={17} />}
+          </button>
+          {unrev.length ? (
+            <button onClick={onReview} aria-label="Mark reviewed" title="Mark reviewed" className={iconBtn}>
+              <CheckCheck size={17} />
+            </button>
+          ) : null}
+          <button onClick={onDismiss} aria-label="Dismiss" title="Dismiss" className={iconBtn}><EyeOff size={17} /></button>
+        </div>
+      </div>
+      {expanded && matches ? (
+        <ul className="space-y-1 border-t border-line-2 bg-surface-2/50 px-4 py-2.5 text-sm lg:pl-9">
+          {[...matches.confirmed, ...matches.potential].map((h) => (
+            <li key={h.profileId} className="flex flex-wrap items-center gap-2">
+              <Badge tone={h.match.bucket === "confirmed" ? "confirmed" : "review"}>{h.match.bucket === "confirmed" ? "Confirmed match" : "Needs verification"}</Badge>
+              <span className="font-medium text-ink">{h.clientName}</span>
+              {h.match.bucket === "potential" ? (
+                <span className="text-xs text-ink-2">Unknown: {h.match.unresolved.map((u) => u.label.split(":")[0]).join(", ")}</span>
+              ) : null}
+              {h.alreadyShared ? <span className="text-xs text-ink-2">Already shared</span> : h.clientId ? <Link href={`/workspace/${h.clientId}`} className="text-xs font-medium text-action hover:underline">Open workspace</Link> : null}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }
 
 function EventRow({ e, r, reviewed, onReview }: { e: ActivityEvent; r: ListingRecord; reviewed: boolean; onReview: () => void }) {
   return (
-    <Card className={!reviewed ? "border-l-4 border-l-forest" : undefined}>
-      <CardBody className="flex flex-wrap items-center justify-between gap-3">
+    <div className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${!reviewed ? "bg-selected/25" : ""}`}>
+      <div className="flex min-w-0 items-start gap-2.5">
+        <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-pill ${!reviewed ? "bg-action" : "bg-transparent"}`} aria-hidden />
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <ChangeBadge e={e} />
             {e.type === "status_change" || e.type === "back_on_market" ? <span className="text-xs text-ink-2">{String(e.from)} → {String(e.to)}</span> : null}
-            {e.type === "price_change" ? <span className="text-xs text-ink-2">{formatUsd(Number(e.from))} → {formatUsd(Number(e.to))}</span> : null}
-            {r.demo ? <Badge tone="caution">Fictional</Badge> : null}
+            {e.type === "price_change" ? <span className="tabular-nums text-xs text-ink-2">{formatUsd(Number(e.from))} → {formatUsd(Number(e.to))}</span> : null}
+            {r.demo ? <span className="text-xs text-muted">fictional</span> : null}
           </div>
-          <p className="mt-1 font-medium text-ink">{r.address} <span className="font-normal text-ink-2">· {r.city}</span></p>
+          <p className="mt-0.5 truncate font-medium text-ink">{r.address} <span className="font-normal text-ink-2">· {r.city}</span></p>
           <p className="text-xs text-muted">
             {e.atSource === "source" ? fmtDateTime(e.at) : `Observed ${fmtDateTime(e.at)}`} ET · {listedLabel(r)}
           </p>
         </div>
-        {reviewed ? <Badge tone="neutral">Reviewed</Badge> : <Button size="sm" variant="secondary" onClick={onReview}><CheckCheck size={13} /> Reviewed</Button>}
-      </CardBody>
-    </Card>
+      </div>
+      {reviewed ? <span className="text-xs text-muted">Reviewed</span> : <Button size="sm" variant="secondary" onClick={onReview}><CheckCheck size={15} aria-hidden /> Reviewed</Button>}
+    </div>
   );
 }
