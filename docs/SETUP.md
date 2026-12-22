@@ -10,10 +10,10 @@ shows what's on (booleans only, never values). All variables go in
    and the service-role key.
 2. Vercel env: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
    `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_APP_URL=https://vastu-ready.vercel.app`.
-3. Supabase → SQL editor: run `supabase/migrations/0001…0016` in order (0015 arrives with the app branch; 0016 runs fine before or after it) (0005 = Hot Sheet
+3. Supabase → SQL editor: run `supabase/migrations/0001…0016` in order (0005 = Hot Sheet
    listing activity, 0006 = facing estimates, both service-role only; 0007–0009 = teams,
    clients, collaboration; 0010 = shared home-shopping workspace: ratings, decisions,
-   threads, tour audit, activity events, per-user read state; 0011 = opt-in activity email log; 0012 = builder inventory; 0013 = embed domains; 0014 = Realtime for workspace activity; 0016 = Starter/Pro/Team/Brokerage plans, paid team seats, Starter's 15-active-client cap). All are tested against
+   threads, tour audit, activity events, per-user read state; 0011 = opt-in activity email log; 0012 = builder inventory; 0013 = embed domains; 0014 = Realtime for workspace activity; 0015 = push notification devices; 0016 = Starter/Pro/Team/Brokerage plans, paid team seats, Starter's 15-active-client cap). All are tested against
    PGlite with `npm run test:db` but have not yet been run on a real Supabase project.
 4. Supabase → Authentication → URL Configuration: Site URL = the app URL; add
    `https://vastu-ready.vercel.app/auth/callback` to Redirect URLs.

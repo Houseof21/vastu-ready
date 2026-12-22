@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/manrope";
 import { brand } from "@/config/brand";
+import { ServiceWorkerRegister } from "@/components/shell/sw-register";
+import { NativeBridge } from "@/components/shell/native-bridge";
 import { THEME_SCRIPT } from "@/components/shell/theme-script";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { UserStateProvider } from "@/components/providers/user-state";
@@ -25,6 +27,12 @@ export const metadata: Metadata = {
     type: "website",
   },
   robots: { index: true, follow: true },
+  icons: {
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }],
+  },
+  appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "default" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -34,6 +42,7 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -48,6 +57,8 @@ export default function RootLayout({
       <body className="min-h-dvh antialiased">
         <AuthProvider>
           <UserStateProvider>{children}</UserStateProvider>
+          <ServiceWorkerRegister />
+          <NativeBridge />
         </AuthProvider>
       </body>
     </html>

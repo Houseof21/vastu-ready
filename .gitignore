@@ -43,3 +43,14 @@ next-env.d.ts
 
 # zip archives
 *.zip
+
+# Capacitor native build output (sources are committed; build dirs are not)
+android/app/build/
+android/build/
+android/.gradle/
+ios/App/build/
+ios/App/Pods/
+android/app/src/main/assets/public/
+ios/App/App/public/
+android/app/google-services.json
+ios/App/App/GoogleService-Info.plist

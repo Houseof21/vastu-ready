@@ -1,6 +1,7 @@
 "use client";
 
 import { ThemeToggle } from "@/components/shell/theme";
+import { AppSettings } from "@/components/shell/app-settings";
 
 import * as React from "react";
 import { Plus } from "lucide-react";
@@ -67,6 +68,7 @@ export default function SettingsPage() {
       </Card>
 
       <div className="mt-6 space-y-6">
+        <AppSettings />
         <BillingCard />
         <TeamSettings />
         <RealtorProfileForm />
