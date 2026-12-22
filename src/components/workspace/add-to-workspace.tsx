@@ -26,7 +26,7 @@ export function AddToWorkspaceButton({ propertyId, className, compact = false }:
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong/50 bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-9", className)}
+        className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-9", className)}
       >
         <Share2 size={15} aria-hidden />
         {compact ? <span className="sr-only">Add to workspace</span> : role === "realtor" ? "Share with client" : "Add to workspace"}
@@ -125,7 +125,7 @@ function AddToWorkspaceDialog({ propertyId, onClose }: { propertyId: string; onC
             {targets.length > 1 || role === "realtor" ? (
               <label className="block text-sm">
                 <span className="font-medium text-ink">{role === "realtor" ? "Client" : "Workspace"}</span>
-                <select value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-2 text-sm">
+                <select value={target} onChange={(e) => setTarget(e.target.value)} className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-sm">
                   {targets.map((t) => (
                     <option key={t.id} value={t.id}>
                       {t.label}
@@ -136,7 +136,7 @@ function AddToWorkspaceDialog({ propertyId, onClose }: { propertyId: string; onC
             ) : null}
             <label className="block text-sm">
               <span className="font-medium text-ink">Note (optional)</span>
-              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Why it's worth a look" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-3 text-sm" />
+              <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="Why it's worth a look" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm" />
             </label>
             {error ? (
               <p role="alert" className="text-sm text-fail">

@@ -63,7 +63,7 @@ export default function BuyerHome() {
                   Open sample workspace
                 </Button>
               ) : null}
-              <Link href="/feed" className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong/50 px-4 text-sm font-medium text-ink hover:bg-surface-2">
+              <Link href="/feed" className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong px-4 text-sm font-medium text-ink hover:bg-surface-2">
                 <Compass size={16} aria-hidden /> Discover homes
               </Link>
             </div>
@@ -83,7 +83,7 @@ export default function BuyerHome() {
           {options.length > 1 ? (
             <label className="flex items-center gap-2">
               <span className="text-ink-2">Workspace</span>
-              <select value={current} onChange={(e) => setActiveWorkspace(e.target.value)} className="h-10 rounded-sm border border-line-strong/50 bg-surface px-2 text-ink">
+              <select value={current} onChange={(e) => setActiveWorkspace(e.target.value)} className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-ink">
                 {options.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
@@ -95,7 +95,7 @@ export default function BuyerHome() {
           {buyers.length > 1 ? (
             <label className="flex items-center gap-2">
               <span className="text-ink-2">Demo: acting as</span>
-              <select value={actingAs} onChange={(e) => setActingAs(e.target.value)} className="h-10 rounded-sm border border-line-strong/50 bg-surface px-2 text-ink">
+              <select value={actingAs} onChange={(e) => setActingAs(e.target.value)} className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-ink">
                 {buyers.map((b) => (
                   <option key={b.id} value={b.id}>
                     {b.name}

@@ -88,7 +88,7 @@ export function HomeListItem({
       aria-current={selected ? "true" : undefined}
       className={cn(
         "group flex w-full gap-3 rounded-lg border p-3 text-left transition-colors",
-        selected ? "border-action bg-selected/50" : "border-line bg-surface hover:border-line-strong/60",
+        selected ? "border-action bg-selected/50" : "border-line bg-surface hover:border-line-strong",
         h.archivedAt && "opacity-70",
       )}
     >

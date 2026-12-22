@@ -64,7 +64,7 @@ function QuickSelect({ label, value, onChange, options }: { label: string; value
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           "h-11 appearance-none rounded-pill border pl-3.5 pr-8 text-sm font-medium md:h-10",
-          active ? "border-action bg-selected text-selected-text" : "border-line-strong/50 bg-surface text-ink",
+          active ? "border-action bg-selected text-selected-text" : "border-line-strong bg-surface text-ink",
         )}
       >
         <option value="">{label}</option>
@@ -267,7 +267,7 @@ export function Discover() {
         <button
           type="button"
           onClick={() => setDrawer(true)}
-          className="inline-flex h-11 items-center gap-1.5 rounded-pill border border-line-strong/50 bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-2 md:h-10"
+          className="inline-flex h-11 items-center gap-1.5 rounded-pill border border-line-strong bg-surface px-3.5 text-sm font-medium text-ink hover:bg-surface-2 md:h-10"
         >
           <SlidersHorizontal size={16} aria-hidden /> All filters
           {rules.length ? <span className="rounded-pill bg-action px-1.5 text-xs font-semibold text-on-action">{rules.length}</span> : null}
@@ -282,7 +282,7 @@ export function Discover() {
               <button
                 type="button"
                 onClick={() => setCriteria((c) => ({ ...c, rules: c.rules.filter((x) => x.id !== r.id) }))}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-line bg-surface-2 px-3 text-xs text-ink hover:border-line-strong/60"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-line bg-surface-2 px-3 text-xs text-ink hover:border-line-strong"
                 aria-label={`Remove: ${describeRule(r)}`}
               >
                 {describeRule(r)} <X size={13} aria-hidden />
@@ -312,7 +312,7 @@ export function Discover() {
         <div className="flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-ink-2">
             Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-10 rounded-sm border border-line-strong/50 bg-surface px-2 text-sm text-ink">
+            <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-sm text-ink">
               <option value="fit">Best fit</option>
               <option value="price_low">Price: low to high</option>
               <option value="price_high">Price: high to low</option>

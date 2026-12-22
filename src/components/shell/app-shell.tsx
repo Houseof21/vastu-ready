@@ -234,7 +234,7 @@ function PaletteBody({ onClose, groups }: { onClose: () => void; groups: NavGrou
           aria-controls="cmd-results"
           aria-activedescendant={results[sel] ? `cmd-${results[sel].id}` : undefined}
           placeholder="Search pages, clients, addresses…"
-          className="h-11 w-full rounded-sm border border-line-strong/60 bg-surface pl-10 pr-3 text-[0.95rem] text-ink placeholder:text-muted"
+          className="h-11 w-full rounded-sm border border-line-strong bg-surface pl-10 pr-3 text-[0.95rem] text-ink placeholder:text-muted"
         />
       </label>
       <ul id="cmd-results" role="listbox" aria-label="Results" className="mt-3 space-y-0.5">
@@ -266,7 +266,7 @@ function ClientContext() {
       <select
         value={activeWorkspaceId ?? ""}
         onChange={(e) => setActiveWorkspace(e.target.value || null)}
-        className="h-9 max-w-[14rem] rounded-sm border border-line-strong/60 bg-surface px-2 text-sm text-ink"
+        className="h-9 max-w-[14rem] rounded-sm border border-line-strong bg-surface px-2 text-sm text-ink"
       >
         <option value="">None selected</option>
         {workspaces.map((w) => (
@@ -288,7 +288,7 @@ function TopBar({ onSearch, unread, home }: { onSearch: () => void; unread: numb
       <button
         type="button"
         onClick={onSearch}
-        className="ml-auto flex h-11 items-center gap-2 rounded-sm border border-line bg-surface px-3 text-sm text-muted hover:border-line-strong/60 md:ml-0 md:h-10 md:w-[min(28rem,40vw)]"
+        className="ml-auto flex h-11 items-center gap-2 rounded-sm border border-line bg-surface px-3 text-sm text-muted hover:border-line-strong md:ml-0 md:h-10 md:w-[min(28rem,40vw)]"
         aria-label="Search pages, clients and homes"
       >
         <Search size={17} aria-hidden />

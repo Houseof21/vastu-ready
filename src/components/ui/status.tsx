@@ -120,7 +120,7 @@ export function ErrorState({ title = "Something went wrong", body, onRetry }: { 
       </p>
       {body ? <p className="mt-1 text-ink-2">{body}</p> : null}
       {onRetry ? (
-        <button type="button" onClick={onRetry} className="mt-2 min-h-9 rounded-sm border border-line-strong/60 bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2">
+        <button type="button" onClick={onRetry} className="mt-2 min-h-9 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2">
           Try again
         </button>
       ) : null}

@@ -88,7 +88,7 @@ function AddHomeInner({
 
       <label className="mb-3 block text-sm">
         <span className="font-medium text-ink">Why this one? (optional)</span>
-        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. Big yard, close to school" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-3 text-sm" />
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. Big yard, close to school" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm" />
       </label>
 
       {tab === "search" ? (
@@ -96,7 +96,7 @@ function AddHomeInner({
           <label className="relative block">
             <span className="sr-only">Search listings</span>
             <Search size={17} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input data-autofocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street, city, neighborhood or ZIP" className="h-11 w-full rounded-sm border border-line-strong/60 bg-surface pl-10 pr-3 text-sm" />
+            <input data-autofocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street, city, neighborhood or ZIP" className="h-11 w-full rounded-sm border border-line-strong bg-surface pl-10 pr-3 text-sm" />
           </label>
           <ul className="mt-3 space-y-1.5" aria-live="polite">
             {results.length === 0 ? <li className="py-4 text-center text-sm text-ink-2">No listings match. Try “By address” for a home found elsewhere.</li> : null}
@@ -133,7 +133,7 @@ function AddHomeInner({
         >
           <label className="block text-sm">
             <span className="font-medium text-ink">Street address</span>
-            <input required minLength={5} value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="123 Main St, Cary, NC" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-3 text-sm" />
+            <input required minLength={5} value={addr} onChange={(e) => setAddr(e.target.value)} placeholder="123 Main St, Cary, NC" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm" />
           </label>
           {typedMatch && !inWs.has(typedMatch.id) ? (
             <p className="rounded-sm bg-estimated-soft px-3 py-2 text-sm text-estimated">
@@ -145,21 +145,21 @@ function AddHomeInner({
           ) : null}
           <label className="block text-sm">
             <span className="font-medium text-ink">Link where you saw it (optional)</span>
-            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-3 text-sm" />
+            <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm" />
             <span className="mt-1 block text-xs text-muted">Saved as a reference only. We don&apos;t copy photos or details from other sites.</span>
           </label>
           <div className="grid grid-cols-3 gap-2">
             <label className="text-sm">
               <span className="font-medium text-ink">Price</span>
-              <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Optional" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-2 text-sm" />
+              <input inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Optional" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-sm" />
             </label>
             <label className="text-sm">
               <span className="font-medium text-ink">Beds</span>
-              <input inputMode="numeric" value={beds} onChange={(e) => setBeds(e.target.value)} placeholder="Optional" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-2 text-sm" />
+              <input inputMode="numeric" value={beds} onChange={(e) => setBeds(e.target.value)} placeholder="Optional" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-sm" />
             </label>
             <label className="text-sm">
               <span className="font-medium text-ink">Baths</span>
-              <input inputMode="decimal" value={baths} onChange={(e) => setBaths(e.target.value)} placeholder="Optional" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-2 text-sm" />
+              <input inputMode="decimal" value={baths} onChange={(e) => setBaths(e.target.value)} placeholder="Optional" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-sm" />
             </label>
           </div>
           <div className="flex justify-end">

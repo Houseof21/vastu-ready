@@ -137,7 +137,7 @@ export default function LandingPage() {
               <Link href="/feed" className="inline-flex min-h-12 items-center rounded-sm bg-action px-6 text-[0.95rem] font-semibold text-on-action hover:bg-action-hover">
                 Start searching
               </Link>
-              <Link href="#agents" className="inline-flex min-h-12 items-center rounded-sm border border-line-strong/60 bg-surface px-6 text-[0.95rem] font-semibold text-ink hover:bg-surface-2">
+              <Link href="#agents" className="inline-flex min-h-12 items-center rounded-sm border border-line-strong bg-surface px-6 text-[0.95rem] font-semibold text-ink hover:bg-surface-2">
                 For realtors
               </Link>
             </div>

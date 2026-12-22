@@ -142,7 +142,7 @@ export function SharedWorkspace({
             </div>
             {unread.total ? <span className="rounded-pill bg-selected px-2.5 py-1 text-xs font-semibold text-selected-text">{unread.total} unread</span> : null}
             {inviteHref ? (
-              <Link href={inviteHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong/50 bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-10">
+              <Link href={inviteHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-10">
                 <UserPlus size={16} aria-hidden /> Invite
               </Link>
             ) : null}
@@ -150,7 +150,7 @@ export function SharedWorkspace({
               <Link
                 href="/compare"
                 onClick={() => setCompareList(homes.filter((h) => byId.has(h.propertyId)).map((h) => h.propertyId))}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong/50 bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-10"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-10"
               >
                 <GitCompare size={16} aria-hidden /> Compare
               </Link>
@@ -192,7 +192,7 @@ export function SharedWorkspace({
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <label className="text-xs text-ink-2">
               <span className="sr-only">Who added</span>
-              <select value={addedBy} onChange={(e) => setAddedBy(e.target.value as AddedByFilter)} className="h-10 rounded-sm border border-line-strong/50 bg-surface px-2 text-sm text-ink">
+              <select value={addedBy} onChange={(e) => setAddedBy(e.target.value as AddedByFilter)} className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-sm text-ink">
                 {ADDED_BY.map((o) => (
                   <option key={o.key} value={o.key}>
                     {o.label}
@@ -202,7 +202,7 @@ export function SharedWorkspace({
             </label>
             <label className="ml-auto flex items-center gap-1.5 text-xs text-ink-2">
               Sort
-              <select value={sort} onChange={(e) => setSort(e.target.value as WorkspaceSort)} className="h-10 rounded-sm border border-line-strong/50 bg-surface px-2 text-sm text-ink">
+              <select value={sort} onChange={(e) => setSort(e.target.value as WorkspaceSort)} className="h-10 rounded-sm border border-line-strong bg-surface px-2 text-sm text-ink">
                 {SORTS.map((o) => (
                   <option key={o.key} value={o.key}>
                     {o.label}
@@ -229,7 +229,7 @@ export function SharedWorkspace({
                     <Button size="sm" onClick={() => setAdding(true)}>
                       <Plus size={16} aria-hidden /> Add a home
                     </Button>
-                    <Link href="/feed" className="inline-flex min-h-11 items-center rounded-sm border border-line-strong/50 px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-9">
+                    <Link href="/feed" className="inline-flex min-h-11 items-center rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-9">
                       Go to Discover
                     </Link>
                   </div>

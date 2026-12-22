@@ -530,7 +530,7 @@ function ListingRow({
         <div className="min-w-0">{facing ? <Badge tone={facing.tone}>{facing.text}</Badge> : <span className="text-xs text-muted">—</span>}</div>
         <div className="min-w-0">
           {mc ? (
-            <button onClick={onExpand} aria-expanded={expanded} className="inline-flex min-h-9 items-center gap-1 rounded-pill border border-line-strong/50 px-2.5 text-xs font-medium text-ink hover:bg-surface-2">
+            <button onClick={onExpand} aria-expanded={expanded} className="inline-flex min-h-9 items-center gap-1 rounded-pill border border-line-strong px-2.5 text-xs font-medium text-ink hover:bg-surface-2">
               <Users size={13} aria-hidden /> {matches!.confirmed.length} confirmed · {matches!.potential.length} to verify <ChevronDown size={13} aria-hidden className={expanded ? "rotate-180" : ""} />
             </button>
           ) : (

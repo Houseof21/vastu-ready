@@ -51,7 +51,7 @@ function DecisionButton({ active, onClick, icon, children, disabled }: { active:
       onClick={onClick}
       className={cn(
         "inline-flex min-h-11 items-center gap-1.5 rounded-sm border px-3 text-sm font-medium transition-colors disabled:opacity-50 md:min-h-10",
-        active ? "border-action bg-selected text-selected-text" : "border-line-strong/50 bg-surface text-ink hover:bg-surface-2",
+        active ? "border-action bg-selected text-selected-text" : "border-line-strong bg-surface text-ink hover:bg-surface-2",
       )}
     >
       {icon}
@@ -140,7 +140,7 @@ function Message({
               <label className="sr-only" htmlFor={`edit-${c.id}`}>
                 Edit message
               </label>
-              <textarea id={`edit-${c.id}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={2} className="w-full rounded-sm border border-line-strong/60 bg-surface p-2 text-sm" />
+              <textarea id={`edit-${c.id}`} value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={2} className="w-full rounded-sm border border-line-strong bg-surface p-2 text-sm" />
               <div className="mt-1 flex gap-2">
                 <Button size="sm" type="submit">
                   Save
@@ -360,7 +360,7 @@ export function HomeDetail({
           >
             <label className="min-w-[12rem] flex-1 text-xs text-ink-2">
               {agent ? "Suggested times (optional)" : "When works for you? (optional)"}
-              <input value={pref} onChange={(e) => setPref(e.target.value)} maxLength={200} placeholder="e.g. Saturday morning" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-3 text-sm text-ink md:h-10" />
+              <input value={pref} onChange={(e) => setPref(e.target.value)} maxLength={200} placeholder="e.g. Saturday morning" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink md:h-10" />
             </label>
             <Button type="submit" size="sm" variant={agent ? "secondary" : "primary"} disabled={act.busy}>
               <CalendarCheck2 size={16} aria-hidden /> {agent ? "Suggest a tour" : "Want to see it"}
@@ -391,11 +391,11 @@ export function HomeDetail({
               >
                 <label className="text-xs text-ink-2">
                   Confirmed date &amp; time
-                  <input type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} className="mt-1 block h-11 rounded-sm border border-line-strong/60 bg-surface px-2 text-sm text-ink md:h-10" />
+                  <input type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} className="mt-1 block h-11 rounded-sm border border-line-strong bg-surface px-2 text-sm text-ink md:h-10" />
                 </label>
                 <label className="text-xs text-ink-2">
                   Note (optional)
-                  <input value={confirmNote} onChange={(e) => setConfirmNote(e.target.value)} maxLength={200} placeholder="Confirmed with listing agent" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-2 text-sm text-ink md:h-10" />
+                  <input value={confirmNote} onChange={(e) => setConfirmNote(e.target.value)} maxLength={200} placeholder="Confirmed with listing agent" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-2 text-sm text-ink md:h-10" />
                 </label>
                 <Button type="submit" size="sm" disabled={act.busy || !when}>
                   Mark as scheduled
@@ -504,7 +504,7 @@ export function HomeDetail({
             rows={2}
             maxLength={2000}
             placeholder={agent ? "e.g. Primary on main is confirmed; waiting on the guest bedroom location" : "Ask a question or share your thoughts"}
-            className="w-full rounded-sm border border-line-strong/60 bg-surface p-3 text-sm text-ink placeholder:text-muted"
+            className="w-full rounded-sm border border-line-strong bg-surface p-3 text-sm text-ink placeholder:text-muted"
           />
           <div className="mt-2 flex items-center justify-between gap-2">
             <span className="text-xs text-muted">{draft.length}/2000</span>
@@ -517,7 +517,7 @@ export function HomeDetail({
 
       {/* Agent-only */}
       {agent ? (
-        <section aria-label="Private to you" className="mt-4 rounded-lg border border-dashed border-line-strong/50 bg-surface-2 p-4 md:p-5">
+        <section aria-label="Private to you" className="mt-4 rounded-lg border border-dashed border-line-strong bg-surface-2 p-4 md:p-5">
           <h3 className="flex items-center gap-1.5 text-sm font-semibold text-ink">
             <Lock size={15} aria-hidden /> Private assessment
           </h3>

@@ -14,7 +14,7 @@ const button = cva(
     variants: {
       variant: {
         primary: "bg-action text-on-action hover:bg-action-hover",
-        secondary: "border border-line-strong/60 bg-surface text-ink hover:bg-surface-2",
+        secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-2",
         ghost: "text-action hover:bg-selected",
         gold: "bg-gold text-on-action hover:opacity-90",
         destructive: "bg-concern text-on-action hover:opacity-90",

@@ -116,7 +116,7 @@ export function AgentDashboard() {
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="group rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong/70">
+          <Link key={s.label} href={s.href} className="group rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong">
             <p className="tabular-nums text-[1.6rem] font-semibold leading-tight text-ink">{s.value}</p>
             <p className="text-sm font-medium text-ink">{s.label}</p>
             {s.hint ? <p className="text-xs text-muted">{s.hint}</p> : null}
@@ -178,7 +178,7 @@ export function AgentDashboard() {
               <ul className="mt-2 space-y-2">
                 {followUps.map((f) => (
                   <li key={`${f.ws.id}-${f.propertyId}`}>
-                    <Link href={`/workspace/${f.ws.id}?home=${encodeURIComponent(f.propertyId)}`} className="block rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-line-strong/70">
+                    <Link href={`/workspace/${f.ws.id}?home=${encodeURIComponent(f.propertyId)}`} className="block rounded-lg border border-line bg-surface px-3 py-2 text-sm hover:border-line-strong">
                       <span className="font-medium text-ink">{f.ws.clientName}</span>
                       <span className="block truncate text-xs text-ink-2">“{f.text}”</span>
                     </Link>

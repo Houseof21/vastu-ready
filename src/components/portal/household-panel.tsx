@@ -78,7 +78,7 @@ export function HouseholdPanel({ ws, actor, update }: { ws: Workspace; actor: Wo
           </ul>
           {actor === "client" || hh.members.length === 0 ? (
             <div className="mt-3 flex gap-2">
-              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name (e.g. Priya)" aria-label="New member name" className="h-11 min-w-0 flex-1 rounded-sm border border-line-strong/60 bg-surface px-3 text-sm md:h-9" />
+              <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="Name (e.g. Priya)" aria-label="New member name" className="h-11 min-w-0 flex-1 rounded-sm border border-line-strong bg-surface px-3 text-sm md:h-9" />
               <Button
                 size="sm"
                 variant="secondary"

@@ -57,7 +57,7 @@ export default function ClientsPage() {
       >
         <label className="min-w-[14rem] flex-1 text-sm">
           <span className="font-medium text-ink">New client (saved in this browser)</span>
-          <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client name" className="mt-1 h-11 w-full rounded-sm border border-line-strong/60 bg-surface px-3 text-sm md:h-10" />
+          <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Client name" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm md:h-10" />
         </label>
         <Button type="submit" size="sm" disabled={!clientName.trim()}>
           <Plus size={16} aria-hidden /> Create workspace
