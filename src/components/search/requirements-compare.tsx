@@ -41,7 +41,7 @@ function show(e: Evidence<unknown>, field?: FieldKey): string {
         ? formatUsd(e.value)
         : typeof e.value === "number" && field === "sqft"
           ? e.value.toLocaleString("en-US")
-          : String(e.value);
+          : (field && FIELD_BY_KEY[field]?.options?.find((o) => o.value === String(e.value))?.label) ?? String(e.value);
   return `${v}${e.state === "reported" || e.state === "confirmed" ? "" : ` (${STATE[e.state]})`}`;
 }
 
@@ -117,7 +117,7 @@ export function RequirementsCompare() {
               const cells = rows.map(({ m }) => m!.rules.find((x) => x.ruleId === r.ruleId)!);
               const differs = new Set(cells.map((c) => c.outcome)).size > 1;
               return (
-                <tr key={r.ruleId} className={differs ? "bg-review-soft/40" : ""}>
+                <tr key={r.ruleId} className={differs ? "bg-review-soft [&>th]:bg-review-soft" : ""}>
                   <th scope="row" className={`${label} text-ink`}>{r.label}<span className="block text-xs text-muted">Required</span></th>
                   {cells.map((c, i) => (
                     <td key={i} className="px-3 py-2.5">
@@ -134,7 +134,7 @@ export function RequirementsCompare() {
               const vals = rows.map(({ ev }) => show(ev[f] as Evidence<unknown>, f));
               const differs = new Set(vals).size > 1;
               return (
-                <tr key={f} className={differs ? "bg-review-soft/40" : ""}>
+                <tr key={f} className={differs ? "bg-review-soft [&>th]:bg-review-soft" : ""}>
                   <th scope="row" className={`${label} text-ink-2`}>{FIELD_BY_KEY[f].label}</th>
                   {vals.map((v, i) => <td key={i} className={`px-3 py-2.5 ${v === "Unknown" ? "text-muted" : "text-ink"}`}>{v}</td>)}
                 </tr>
@@ -149,7 +149,7 @@ export function RequirementsCompare() {
           </tbody>
         </table>
       </div>
-      <p className="border-t border-line-2 px-4 py-2 text-xs text-muted">Shaded rows differ between homes. Unknown and estimated details never count as meeting a requirement.</p>
+      <p className="border-t border-line-2 px-4 py-2 text-xs text-muted">Highlighted rows differ between homes. Unknown and estimated details never count as meeting a requirement.</p>
     </section>
   );
 }
