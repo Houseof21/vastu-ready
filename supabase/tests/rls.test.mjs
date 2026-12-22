@@ -206,4 +206,8 @@ export async function sharedWorkspaceTests(db, ok, U, as, tryAs) {
   ok((await as(U.agent, "select * from notification_reads")).rows.length === 0, "read state is private per user");
   await as(U.buyer, "insert into notification_prefs(user_id,client_id) values ($1,$2)", [U.buyer, cid]);
   ok((await as(U.buyer, "select email from notification_prefs")).rows[0]?.email === false, "email notifications off by default");
+  // 0011: digest log is service-role only.
+  await db.query("insert into workspace_digest_log(user_id,client_id,last_event_at) values ($1,$2,now())", [U.buyer, cid]);
+  ok((await as(U.buyer, "select * from workspace_digest_log")).rows.length === 0, "digest log hidden from users");
+  ok(!!(await tryAs(U.buyer, "insert into workspace_digest_log(user_id,client_id,last_event_at) values ($1,$2,now())", [U.agent, cid])), "users can't write the digest log");
 }

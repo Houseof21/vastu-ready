@@ -141,6 +141,17 @@ export function SharedWorkspace({
               ))}
             </div>
             {unread.total ? <span className="rounded-pill bg-selected px-2.5 py-1 text-xs font-semibold text-selected-text">{unread.total} unread</span> : null}
+            {mode === "live" ? (
+              <label className="inline-flex min-h-11 items-center gap-2 rounded-sm px-2 text-xs text-ink-2 md:min-h-10" title="Sends a short “new activity” email with a link — never listing details. Only if email is set up for this app.">
+                <input
+                  type="checkbox"
+                  checked={!!ws.notifyPrefs?.[me]?.email}
+                  onChange={(e) => void backend.setPrefs({ email: e.target.checked })}
+                  className="h-4 w-4 accent-[var(--vr-action)]"
+                />
+                Email me about new activity
+              </label>
+            ) : null}
             {inviteHref ? (
               <Link href={inviteHref} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-surface px-3 text-sm font-medium text-ink hover:bg-surface-2 md:min-h-10">
                 <UserPlus size={16} aria-hidden /> Invite
