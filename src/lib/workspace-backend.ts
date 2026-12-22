@@ -34,6 +34,7 @@ import {
   type Rating,
 } from "@/domain/shared-workspace";
 import { liveToWorkspace, type LiveRows } from "@/domain/live-workspace";
+import { nudgeWorkspace } from "@/lib/push-client";
 
 export type ActionResult = Promise<string | null>;
 
@@ -164,7 +165,10 @@ export function liveBackend(clientId: string, isAgentSide: boolean, reload: () =
     const { client, me } = await sb();
     if (!client || !me) return "Sign in again to continue.";
     const { error } = await fn(client, me);
-    if (!error) reload();
+    if (!error) {
+      reload();
+      nudgeWorkspace(clientId);
+    }
     return msg(error);
   };
   const now = () => new Date().toISOString();
@@ -192,6 +196,7 @@ export function liveBackend(clientId: string, isAgentSide: boolean, reload: () =
       if (error?.code === "23505") return { propertyId, status: "existing" };
       if (error) return { error: msg(error) ?? "Couldn't add that home" };
       reload();
+      nudgeWorkspace(clientId);
       return { propertyId, status: "added" };
     },
     rate: (p, v) =>

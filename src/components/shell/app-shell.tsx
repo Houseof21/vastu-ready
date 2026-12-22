@@ -281,7 +281,7 @@ function ClientContext() {
 
 function TopBar({ onSearch, unread, home }: { onSearch: () => void; unread: number; home: string }) {
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b border-line bg-canvas/90 px-4 backdrop-blur supports-[backdrop-filter]:bg-canvas/80 md:px-6 xl:px-8 print:hidden">
+    <header className="sticky top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-line bg-canvas/90 pt-[env(safe-area-inset-top)] px-4 backdrop-blur supports-[backdrop-filter]:bg-canvas/80 md:px-6 xl:px-8 print:hidden">
       <Link href={home} className="md:hidden" aria-label={`${brand.name} home`}>
         <Wordmark />
       </Link>

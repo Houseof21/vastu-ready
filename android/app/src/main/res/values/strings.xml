@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Vastu Ready</string>
+    <string name="title_activity_main">Vastu Ready</string>
+    <string name="package_name">com.vastuready.app</string>
+    <string name="custom_url_scheme">com.vastuready.app</string>
+</resources>

@@ -70,6 +70,7 @@ export default async function rlsTests(db) {
   await collabTests(db, ok, U, as, tryAs);
   await sharedWorkspaceTests(db, ok, U, as, tryAs);
   await builderTests(db, ok, U, as, tryAs);
+  await pushTests(db, ok, U, as, tryAs);
   console.log(`RLS tests: ${pass} passed, ${fail} failed`);
   if (fail) process.exitCode = 1;
 }
@@ -231,4 +232,16 @@ export async function builderTests(db, ok, U, as, tryAs) {
   ok((await db.query("select embed_domains from agent_pages where slug='jane-agent'")).rows[0].embed_domains.length === 0, "only the page owner sets embed domains");
   ok(!(await tryAs(U.agent, "update agent_pages set embed_domains='{janerealty.com}' where slug='jane-agent'")), "owner sets embed domains");
   ok((await as(null, "select embed_domains from agent_pages where slug='jane-agent'")).rows[0]?.embed_domains[0] === "janerealty.com", "embed domains readable for enabled pages (needed to set frame headers)");
+}
+
+// ---- 0015 push subscriptions ---------------------------------------------------------
+export async function pushTests(db, ok, U, as, tryAs) {
+  ok(!(await tryAs(U.buyer, "insert into push_subscriptions(user_id,kind,endpoint,p256dh,auth,platform) values ($1,'web','https://push.example/abc','k','a','web')", [U.buyer])), "user registers a browser for push");
+  ok(!!(await tryAs(U.buyer, "insert into push_subscriptions(user_id,kind,token,platform) values ($1,'fcm','tok','ios')", [U.agent])), "can't register a device for someone else");
+  ok(!!(await tryAs(U.buyer, "insert into push_subscriptions(user_id,kind,endpoint,p256dh,auth) values ($1,'web','http://insecure','k','a')", [U.buyer])), "push endpoints must be https");
+  ok(!!(await tryAs(U.buyer, "insert into push_subscriptions(user_id,kind) values ($1,'fcm')", [U.buyer])), "app devices need a token");
+  ok((await as(U.agent, "select * from push_subscriptions")).rows.length === 0, "devices are private to their owner");
+  ok((await as(U.buyer, "select * from push_log")).rows.length === 0 && !!(await tryAs(U.buyer, "insert into push_log(client_id,event_id) select id,'x' from clients limit 1")), "push log is server-only");
+  await as(U.buyer, "delete from push_subscriptions where user_id=$1", [U.buyer]);
+  ok((await db.query("select count(*)::int n from push_subscriptions")).rows[0].n === 0, "user removes their device");
 }
