@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/brand/brand-mark";
 import Link from "next/link";
 import { Container } from "@/components/ui/primitives";
 import { brand } from "@/config/brand";
@@ -8,7 +9,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <header className="border-b border-line">
         <Container className="flex h-16 items-center">
           <Link href="/" className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-forest text-sm font-bold text-on-action">V</span>
+            <BrandMark />
             <span className="font-display text-lg font-semibold text-ink">{brand.name}</span>
           </Link>
         </Container>
