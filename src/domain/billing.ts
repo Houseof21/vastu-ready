@@ -75,6 +75,8 @@ export const GATED_ROUTES: { prefix: string; feature: Feature }[] = [
   { prefix: "/dashboard", feature: "client_portal" },
   { prefix: "/verify", feature: "client_portal" },
   { prefix: "/pipeline", feature: "client_portal" },
+  { prefix: "/transactions", feature: "client_portal" },
+  { prefix: "/growth", feature: "client_portal" },
   { prefix: "/hot-sheet", feature: "hot_sheet" },
   { prefix: "/api/mls/hot-sheet", feature: "hot_sheet" },
   { prefix: "/api/hot-sheet", feature: "hot_sheet" },

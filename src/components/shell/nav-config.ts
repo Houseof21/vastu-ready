@@ -3,6 +3,8 @@ import {
   Building2,
   CalendarClock,
   ClipboardCheck,
+  FileCheck2,
+  Megaphone,
   Compass,
   FileSearch,
   Flame,
@@ -46,12 +48,14 @@ export const AGENT_NAV: NavGroup[] = [
       { href: "/verify", label: "Verify", icon: ClipboardCheck },
       { href: "/tours", label: "Showings", icon: CalendarClock },
       { href: "/new-construction", label: "New construction", icon: Building2 },
+      { href: "/transactions", label: "Transactions", icon: FileCheck2 },
     ],
   },
   {
     label: "Business",
     items: [
       { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
+      { href: "/growth", label: "Growth", icon: Megaphone },
       { href: "/tasks", label: "Tasks", icon: ListChecks },
       { href: "/settings", label: "Team & settings", icon: Settings, match: ["/pricing"] },
     ],
