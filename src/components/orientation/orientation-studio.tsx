@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Compass, Check, RotateCw, Info } from "lucide-react";
+import { Compass, Check, RotateCw, Info, Maximize2, Minimize2 } from "lucide-react";
 import type { Cardinal8, Zone } from "@/domain/types";
 import { CARDINALS } from "@/domain/types";
 import { zoneLabel, DIRECTION_LABEL } from "@/domain/directions";
@@ -18,7 +18,7 @@ import {
   type NeedsConfirmationReason,
 } from "@/domain/orientation";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/primitives";
+import { EvidenceIndicator } from "@/components/ui/status";
 
 const BOX = 320;
 const ZONES: (Zone)[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW", "CENTER"];
@@ -82,6 +82,18 @@ export function OrientationStudio({
   const [zone, setZone] = React.useState<Zone | null>(seed?.zone ?? null);
   const [frontage, setFrontage] = React.useState<Cardinal8 | null>(seed?.frontage ?? null);
   const [confirmed, setConfirmed] = React.useState(false);
+  const [full, setFull] = React.useState(false);
+  React.useEffect(() => {
+    if (!full) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setFull(false);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [full]);
 
   const svgRef = React.useRef<SVGSVGElement>(null);
   const dragging = React.useRef<"door" | "tip" | null>(null);
@@ -139,16 +151,16 @@ export function OrientationStudio({
   const d = px(door);
   const t = px(tip);
 
-  return (
-    <div className="grid gap-5 lg:grid-cols-[auto_1fr]">
+  const studio = (
+    <div className={full ? "grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_22rem]" : "grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]"}>
       {/* Canvas */}
-      <div className="mx-auto">
+      <div className="min-w-0">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${BOX} ${BOX}`}
-          width={BOX}
-          height={BOX}
-          className="touch-none rounded-lg border border-line bg-surface-2"
+          role="application"
+          aria-label="Orientation canvas: drag the door and outside handles; rotate north with the slider"
+          className={`mx-auto block aspect-square w-full touch-none rounded-lg border border-line bg-surface-2 ${full ? "max-w-[min(78dvh,100%)]" : "max-w-[30rem]"}`}
           onPointerMove={onMove}
           onPointerUp={() => (dragging.current = null)}
           onPointerLeave={() => (dragging.current = null)}
@@ -224,8 +236,8 @@ export function OrientationStudio({
           </text>
         </svg>
 
-        <div className="mt-3 flex items-start gap-2 rounded-md border border-[color:var(--color-info-soft)] bg-info-soft/50 p-2.5 text-xs text-ink-2">
-          <Info size={14} className="mt-0.5 shrink-0 text-info" aria-hidden />
+        <div className="mx-auto mt-3 flex max-w-[30rem] items-start gap-2 rounded-sm bg-estimated-soft p-2.5 text-xs text-estimated">
+          <Info size={14} className="mt-0.5 shrink-0" aria-hidden />
           <span>
             Stand inside at your main entrance and look outside. Confirm that this arrow points in the
             direction you are looking.
@@ -237,13 +249,27 @@ export function OrientationStudio({
       <div className="space-y-4">
         {/* Readout */}
         <div className="rounded-lg border border-line bg-surface p-4">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted">Entrance-facing (outward)</p>
-          <div className="mt-1 flex items-baseline gap-3">
+          <dl className="grid grid-cols-3 gap-2 border-b border-line-2 pb-3 text-xs">
+            <div>
+              <dt className="text-ink-2">Main-door facing</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-ink">{cardinal ?? "—"}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-2">Property facing</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-ink">{frontage ?? "Unknown"}</dd>
+            </div>
+            <div>
+              <dt className="text-ink-2">Door zone</dt>
+              <dd className="mt-0.5 text-sm font-semibold text-ink">{zone ? zoneLabel(zone) : "Unknown"}</dd>
+            </div>
+          </dl>
+          <p className="mt-3 text-sm font-medium text-ink-2">Main-door facing (looking out)</p>
+          <div className="mt-1 flex flex-wrap items-baseline gap-3">
             <span className="font-display text-3xl font-semibold text-ink">
               {cardinal ? DIRECTION_LABEL[cardinal] : "—"}
             </span>
             <span className="text-sm text-muted">{bearing == null ? "" : `${Math.round(bearing)}°`}</span>
-            {confirmed ? <Badge tone="strong">Confirmed</Badge> : <Badge tone="caution">Estimate</Badge>}
+            <EvidenceIndicator state={confirmed ? "confirmed" : bearing == null ? "unknown" : "estimated"} subject="Facing" />
           </div>
           {bearing != null ? (
             <p className="mt-1 text-xs text-muted">
@@ -254,11 +280,11 @@ export function OrientationStudio({
           {needs.length > 0 ? (
             <ul className="mt-2 space-y-0.5">
               {needs.map((n) => (
-                <li key={n} className="text-xs text-caution">• {NEEDS_CONFIRMATION_LABEL[n]}</li>
+                <li key={n} className="text-xs text-review">• {NEEDS_CONFIRMATION_LABEL[n]}</li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-xs text-strong">Ready to confirm.</p>
+            <p className="mt-2 text-xs text-confirmed">Ready to confirm.</p>
           )}
         </div>
 
@@ -271,7 +297,7 @@ export function OrientationStudio({
             <button
               type="button"
               onClick={() => setNorthScreenAngle(0)}
-              className="inline-flex items-center gap-1 text-xs text-forest hover:underline"
+              className="inline-flex min-h-9 items-center gap-1 text-xs font-medium text-action hover:underline"
             >
               <RotateCw size={12} /> North is up
             </button>
@@ -285,7 +311,8 @@ export function OrientationStudio({
               setNorthScreenAngle(Number(e.target.value));
               setConfirmed(false);
             }}
-            className="mt-2 w-full accent-[color:var(--color-concern)]"
+            aria-label="North direction on the plan, degrees"
+            className="mt-2 h-8 w-full accent-[color:var(--color-concern)]"
           />
           <div className="mt-1 flex items-center justify-between">
             <span className="text-xs text-muted">Rotate the red needle to match the plan&apos;s north arrow ({northScreenAngle}°)</span>
@@ -297,7 +324,8 @@ export function OrientationStudio({
           <select
             value={northType}
             onChange={(e) => setNorthType(e.target.value as NorthType)}
-            className="mt-2 w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink"
+            aria-label="How north was determined"
+            className="mt-2 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink md:h-10"
           >
             {(Object.keys(NORTH_TYPE_LABEL) as NorthType[]).map((k) => (
               <option key={k} value={k}>{NORTH_TYPE_LABEL[k]}</option>
@@ -310,7 +338,7 @@ export function OrientationStudio({
           <label className="block">
             <span className="text-sm font-medium text-ink">Entrance location (zone)</span>
             <span className="mt-0.5 block text-xs text-muted">Where the door sits — not the same as facing.</span>
-            <select value={zone ?? ""} onChange={(e) => setZone((e.target.value || null) as Zone | null)} className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink">
+            <select value={zone ?? ""} onChange={(e) => setZone((e.target.value || null) as Zone | null)} className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink md:h-10">
               <option value="">Unknown</option>
               {ZONES.map((z) => <option key={z} value={z}>{zoneLabel(z)}</option>)}
             </select>
@@ -318,7 +346,7 @@ export function OrientationStudio({
           <label className="block">
             <span className="text-sm font-medium text-ink">Building frontage</span>
             <span className="mt-0.5 block text-xs text-muted">The way the front elevation faces.</span>
-            <select value={frontage ?? ""} onChange={(e) => setFrontage((e.target.value || null) as Cardinal8 | null)} className="mt-1 w-full rounded-md border border-line bg-surface px-3 py-1.5 text-sm text-ink">
+            <select value={frontage ?? ""} onChange={(e) => setFrontage((e.target.value || null) as Cardinal8 | null)} className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink md:h-10">
               <option value="">Unknown</option>
               {CARDINALS.map((c) => <option key={c} value={c}>{DIRECTION_LABEL[c]}</option>)}
             </select>
@@ -330,12 +358,35 @@ export function OrientationStudio({
             <Check size={15} /> Confirm orientation
           </Button>
           {confirmed ? (
-            <span className="text-xs text-strong">Saved as {party}-confirmed.</span>
+            <span className="text-xs text-confirmed">Saved as {party}-confirmed.</span>
           ) : (
-            <span className="text-xs text-muted">Machine estimate until you confirm.</span>
+            <span className="text-xs text-muted">Estimate until you confirm.</span>
           )}
         </div>
       </div>
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="mb-3 flex justify-end">
+        <button type="button" onClick={() => setFull(true)} className="inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:bg-surface-2">
+          <Maximize2 size={15} aria-hidden /> Full screen
+        </button>
+      </div>
+      {full ? (
+        <div role="dialog" aria-modal="true" aria-label="Orientation studio" className="fixed inset-0 z-[60] flex flex-col bg-canvas">
+          <div className="flex items-center justify-between border-b border-line px-4 py-3">
+            <h2 className="text-base font-semibold text-ink">Orientation studio</h2>
+            <button type="button" autoFocus onClick={() => setFull(false)} className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:bg-surface-2">
+              <Minimize2 size={15} aria-hidden /> Exit full screen
+            </button>
+          </div>
+          {studio}
+        </div>
+      ) : (
+        studio
+      )}
     </div>
   );
 }
