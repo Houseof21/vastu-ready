@@ -50,7 +50,11 @@ type State = {
   activeWorkspaceId: string | null;
   /** Demo only: which buyer-side participant this browser acts as ("buyer" or "hh:<id>"). */
   actingAs: string;
+  /** Builder CSVs imported on this device (re-validated on every read). */
+  builderCsv: BuilderCsv | null;
 };
+
+export type BuilderCsv = { plans: string; lots: string; compat: string; source: string; importedAt: number };
 
 export type RadarState = {
   dismissed: Record<string, number>;
@@ -94,6 +98,7 @@ const EMPTY: State = {
   radar: EMPTY_RADAR,
   activeWorkspaceId: null,
   actingAs: "buyer",
+  builderCsv: null,
 };
 /** Floor-plan data URLs above this size aren't persisted (localStorage quota). */
 const MAX_PERSIST_FLOORPLAN = 1_200_000;
@@ -143,6 +148,10 @@ function hydrateOnce() {
         verifications: sanitizeVerifications(parsed.verifications),
         radar: sanitizeRadar(parsed.radar),
         activeWorkspaceId: typeof parsed.activeWorkspaceId === "string" ? parsed.activeWorkspaceId : null,
+        builderCsv:
+          parsed.builderCsv && typeof parsed.builderCsv.plans === "string" && typeof parsed.builderCsv.lots === "string"
+            ? { plans: parsed.builderCsv.plans, lots: parsed.builderCsv.lots, compat: String(parsed.builderCsv.compat ?? ""), source: String(parsed.builderCsv.source ?? "Builder CSV").slice(0, 200), importedAt: Number(parsed.builderCsv.importedAt) || 0 }
+            : null,
         actingAs: typeof parsed.actingAs === "string" && /^(buyer|hh:[\w-]{1,80})$/.test(parsed.actingAs) ? parsed.actingAs : "buyer",
       };
     }
@@ -260,6 +269,7 @@ const actions = {
   },
   setActiveWorkspace: (activeWorkspaceId: string | null) => setState({ ...state, activeWorkspaceId }),
   setActingAs: (actingAs: string) => setState({ ...state, actingAs }),
+  setBuilderCsv: (builderCsv: BuilderCsv | null) => setState({ ...state, builderCsv }),
   // --- Hot Sheet review state (functional update keeps concurrent edits safe) ---
   updateReview: (fn: (r: ReviewState) => ReviewState) => setState({ ...state, hotSheetReview: fn(state.hotSheetReview) }),
   // --- Verification (append-only) ---

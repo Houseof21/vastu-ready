@@ -7,7 +7,8 @@ import { useClientProfiles } from "@/lib/use-evidence";
 import { useNow } from "@/lib/use-matches";
 import { criteriaOf, describeCriteria, emptyCriteria, sanitizeCriteria } from "@/domain/criteria";
 import { matchBuilds } from "@/domain/builder";
-import { demoInventory } from "@/data/demo-builders";
+import { useBuilderInventory } from "@/lib/builder-inventory";
+import Link from "next/link";
 import { formatUsd } from "@/lib/format";
 
 /**
@@ -36,14 +37,23 @@ export function NewConstruction() {
   ];
   const [sel, setSel] = React.useState("draft");
   const chosen = options.find((o) => o.id === sel) ?? options[0];
-  const inv = React.useMemo(() => demoInventory(now), [now]);
+  const { inventory: inv, kind } = useBuilderInventory(now);
   const results = matchBuilds(chosen.criteria, inv, now).filter((r) => r.match.bucket !== "fail");
 
   return (
     <div>
       <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">New construction</h1>
       <p className="mt-1 max-w-2xl text-ink-2">Available lots and floor plans that fit a search. A lot&apos;s street frontage isn&apos;t the house&apos;s facing — facing is only confirmed when the builder confirms the plan, lot and orientation.</p>
-      {inv.demo ? <p className="mt-4 rounded-lg border border-line bg-gold-soft px-4 py-2 text-sm text-ink-2">Demo inventory — fictional builders and communities. No builder feed is connected.</p> : null}
+      {inv.demo ? (
+        <p className="mt-4 rounded-lg border border-line bg-gold-soft px-4 py-2 text-sm text-ink-2">
+          Demo inventory — fictional builders and communities. <Link href="/builders" className="font-medium text-action underline">Import a builder&apos;s CSV</Link> to use real inventory.
+        </p>
+      ) : (
+        <p className="mt-4 text-sm text-ink-2">
+          Inventory: {inv.source} ({kind === "team" ? "shared with your team" : "imported on this device"}) · <Link href="/builders" className="font-medium text-action hover:underline">Manage</Link>
+          {now - inv.asOf > 30 * 86_400_000 ? <span className="ml-2 rounded-pill bg-review-soft px-2 py-0.5 text-xs font-semibold text-review">Over 30 days old — ask the builder for a refresh</span> : null}
+        </p>
+      )}
       <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-ink-2">
         <label>Match against{" "}
           <select value={chosen.id} onChange={(e) => setSel(e.target.value)} className="rounded border border-line bg-surface px-2 py-1 text-sm">

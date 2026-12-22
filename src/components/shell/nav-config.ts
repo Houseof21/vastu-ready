@@ -47,7 +47,7 @@ export const AGENT_NAV: NavGroup[] = [
       { href: "/analyze", label: "Intelligence", icon: FileSearch, match: ["/property", "/report"] },
       { href: "/verify", label: "Verify", icon: ClipboardCheck },
       { href: "/tours", label: "Showings", icon: CalendarClock },
-      { href: "/new-construction", label: "New construction", icon: Building2 },
+      { href: "/new-construction", label: "New construction", icon: Building2, match: ["/builders"] },
       { href: "/transactions", label: "Transactions", icon: FileCheck2 },
     ],
   },

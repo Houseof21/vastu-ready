@@ -69,6 +69,7 @@ export default async function rlsTests(db) {
   await rpcTests(db, ok, U, as, tryAs);
   await collabTests(db, ok, U, as, tryAs);
   await sharedWorkspaceTests(db, ok, U, as, tryAs);
+  await builderTests(db, ok, U, as, tryAs);
   console.log(`RLS tests: ${pass} passed, ${fail} failed`);
   if (fail) process.exitCode = 1;
 }
@@ -210,4 +211,19 @@ export async function sharedWorkspaceTests(db, ok, U, as, tryAs) {
   await db.query("insert into workspace_digest_log(user_id,client_id,last_event_at) values ($1,$2,now())", [U.buyer, cid]);
   ok((await as(U.buyer, "select * from workspace_digest_log")).rows.length === 0, "digest log hidden from users");
   ok(!!(await tryAs(U.buyer, "insert into workspace_digest_log(user_id,client_id,last_event_at) values ($1,$2,now())", [U.agent, cid])), "users can't write the digest log");
+}
+
+// ---- 0012 builder inventory ---------------------------------------------------------
+export async function builderTests(db, ok, U, as, tryAs) {
+  const { rows: [c] } = await db.query("select org_id from clients where display_name='Rivera'");
+  const org = c.org_id;
+  ok(!(await tryAs(U.agent, "insert into builder_inventories(org_id,source_label,plans_csv,lots_csv,imported_by) values ($1,'Builder CSV','a','b',$2)", [org, U.agent])), "team member imports builder inventory");
+  ok(!!(await tryAs(U.agent, "insert into builder_inventories(org_id,source_label,plans_csv,lots_csv,imported_by) values ($1,'x','a','b',$2)", [org, U.owner])), "can't import as someone else");
+  ok(!!(await tryAs(U.other, "insert into builder_inventories(org_id,source_label,plans_csv,lots_csv,imported_by) values ($1,'x','a','b',$2)", [org, U.other])), "outsider can't import into a team");
+  ok((await as(U.other, "select * from builder_inventories")).rows.length === 0, "outsider can't read team inventory");
+  ok((await as(U.buyer, "select * from builder_inventories")).rows.length === 0, "client members can't read builder inventory");
+  await as(U.agent, "delete from builder_inventories where org_id=$1", [org]);
+  ok((await db.query("select count(*)::int n from builder_inventories")).rows[0].n === 1, "agents can't delete inventory");
+  await as(U.owner, "delete from builder_inventories where org_id=$1", [org]);
+  ok((await db.query("select count(*)::int n from builder_inventories")).rows[0].n === 0, "owner removes inventory");
 }
