@@ -8,10 +8,15 @@ export type BillingStatus = {
   enforced: boolean;
   signedIn: boolean;
   plan: PlanId;
+  viaTeam: boolean;
   status: string | null;
+  seats: number;
+  paysForTeam: boolean;
+  activeClientLimit: number | null;
   currentPeriodEnd: number | null;
   cancelAtPeriodEnd: boolean;
   hasBillingAccount: boolean;
+  trialDays: number;
   features: Feature[];
 };
 
@@ -47,4 +52,15 @@ export async function goToStripe(path: "/api/billing/checkout" | "/api/billing/p
     return null;
   }
   return j.error ?? "Something went wrong.";
+}
+
+/** Change the paying owner's Team/Brokerage seat count. Returns an error message or null. */
+export async function changeSeats(seats: number): Promise<string | null> {
+  const r = await fetch("/api/billing/seats", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ seats }),
+  });
+  const j = (await r.json().catch(() => ({}))) as { error?: string };
+  return r.ok ? null : (j.error ?? "Something went wrong.");
 }

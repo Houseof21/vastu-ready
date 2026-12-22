@@ -41,6 +41,10 @@ export async function POST(req: NextRequest) {
     if (!userId) return; // can't attribute — ignore rather than guess
     const { error } = await admin!.from("subscriptions").upsert({ user_id: userId, ...row }, { onConflict: "user_id" });
     if (error) throw new Error(error.message);
+    // Team/Brokerage: point the subscription at the team the payer owns and set its
+    // seat limit to the paid seat count (or release it when the plan lapses or changes).
+    const { error: seatErr } = await admin!.rpc("apply_subscription_seats", { p_user: userId });
+    if (seatErr) throw new Error(seatErr.message);
   }
 
   try {

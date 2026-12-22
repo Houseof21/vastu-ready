@@ -60,7 +60,7 @@ export function TeamSettings() {
           ) : (
             <>
               <p className="mt-1 text-sm text-ink">{info.org.name} <Badge tone="neutral">{info.role}</Badge></p>
-              <p className="text-xs text-ink-2">Seats: {active} of {info.org.seat_limit} in use. Additional seats are billed through your plan (requires approved Team pricing).</p>
+              <p className="text-xs text-ink-2">Seats: {active} of {info.org.seat_limit} in use. Seats come from the Team or Brokerage plan of whoever pays for the team; change them under Plan &amp; billing.</p>
               <ul className="mt-2 text-xs text-ink-2">{info.members.map((m) => <li key={m.user_id}>{m.user_id === info.userId ? "You" : m.user_id.slice(0, 8)} · {m.role} · {m.status}</li>)}</ul>
               {isAdmin ? (
                 <div className="mt-3 flex flex-wrap items-center gap-2">

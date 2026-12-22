@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { isSupabaseConfigured } from "@/lib/env";
-import { billingEnforced, featureForPath, gateRedirect, hasFeature, type PlanId } from "@/domain/billing";
+import { bestPlan, billingEnforced, featureForPath, gateRedirect, planFeatures, type PlanId } from "@/domain/billing";
 import { embedSlug, frameAncestors } from "@/domain/embed";
 
 /** Clickjacking protection: nothing is frameable except /embed/<slug> on allow-listed sites. */
@@ -42,28 +42,28 @@ async function gate(request: NextRequest): Promise<{ response: NextResponse; sup
 
   let allowed = false;
   if (session.userId) {
+    // RLS returns the user's own row plus their teams' rows (Team/Brokerage cover members).
     const { data } = await session.supabase
       .from("subscriptions")
-      .select("plan,status,current_period_end,cancel_at_period_end")
-      .eq("user_id", session.userId)
-      .maybeSingle();
-    const row = data as {
+      .select("user_id,org_id,plan,status,current_period_end,cancel_at_period_end")
+      .limit(50);
+    const rows = (data ?? []) as {
+      user_id: string;
+      org_id: string | null;
       plan: PlanId;
       status: string;
       current_period_end: string | null;
       cancel_at_period_end: boolean;
-    } | null;
-    allowed = hasFeature(
-      row
-        ? {
-            plan: row.plan,
-            status: row.status,
-            currentPeriodEnd: row.current_period_end ? Date.parse(row.current_period_end) : null,
-            cancelAtPeriodEnd: row.cancel_at_period_end,
-          }
-        : null,
-      feature,
-    );
+    }[];
+    const rec = (r: (typeof rows)[number]) => ({
+      plan: r.plan,
+      status: r.status,
+      currentPeriodEnd: r.current_period_end ? Date.parse(r.current_period_end) : null,
+      cancelAtPeriodEnd: r.cancel_at_period_end,
+    });
+    const mine = rows.find((r) => r.user_id === session.userId);
+    const plan = bestPlan(mine ? rec(mine) : null, rows.filter((r) => r.user_id !== session.userId && r.org_id).map(rec));
+    allowed = planFeatures(plan).includes(feature);
   }
   if (allowed) return { response: session.response, supabase: session.supabase };
 

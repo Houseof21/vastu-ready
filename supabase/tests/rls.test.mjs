@@ -70,6 +70,7 @@ export default async function rlsTests(db) {
   await collabTests(db, ok, U, as, tryAs);
   await sharedWorkspaceTests(db, ok, U, as, tryAs);
   await builderTests(db, ok, U, as, tryAs);
+  await planTests(db, ok, U, as, tryAs);
   console.log(`RLS tests: ${pass} passed, ${fail} failed`);
   if (fail) process.exitCode = 1;
 }
@@ -80,6 +81,8 @@ export async function rpcTests(db, ok, U, as, tryAs) {
   const joiner = "00000000-0000-0000-0000-0000000000e2";
   for (const id of [fresh, joiner]) await db.query("insert into auth.users(id,email) values ($1,$2)", [id, `${id.slice(-2)}@x.test`]);
   const org = (await as(fresh, "select public.create_organization('Fresh Team', 2) as id")).rows[0].id;
+  // Seats come from billing (0016): grant a second seat server-side, as the webhook would.
+  await db.query("update organizations set seat_limit = 2 where id=$1", [org]);
   ok((await as(fresh, "select role from memberships where org_id=$1", [org])).rows[0]?.role === "owner", "create_organization makes caller owner");
   ok(!!(await tryAs(null, "select public.create_organization('Anon')")), "anon can't create an organization");
   ok(!!(await tryAs(joiner, "select public.create_invite($1, null, 'agent')", [org])), "non-member can't create org invite");
@@ -231,4 +234,57 @@ export async function builderTests(db, ok, U, as, tryAs) {
   ok((await db.query("select embed_domains from agent_pages where slug='jane-agent'")).rows[0].embed_domains.length === 0, "only the page owner sets embed domains");
   ok(!(await tryAs(U.agent, "update agent_pages set embed_domains='{janerealty.com}' where slug='jane-agent'")), "owner sets embed domains");
   ok((await as(null, "select embed_domains from agent_pages where slug='jane-agent'")).rows[0]?.embed_domains[0] === "janerealty.com", "embed domains readable for enabled pages (needed to set frame headers)");
+}
+
+// ---- 0016 plans, seats and the Starter cap ------------------------------------------
+export async function planTests(db, ok, U, as, tryAs) {
+  const payer = "00000000-0000-0000-0000-0000000000f1";
+  const mate = "00000000-0000-0000-0000-0000000000f2";
+  const solo = "00000000-0000-0000-0000-0000000000f3";
+  for (const [id, e] of [[payer, "payer"], [mate, "mate"], [solo, "solo"]]) await db.query("insert into auth.users(id,email) values ($1,$2)", [id, `${e}@x.test`]);
+
+  // New teams start at one seat whatever the caller asks for.
+  const { rows: [{ create_organization: org }] } = await as(payer, "select create_organization('Payer Team', 400)");
+  ok((await db.query("select seat_limit from organizations where id=$1", [org])).rows[0].seat_limit === 1, "new team starts with 1 seat (can't self-grant 400)");
+  // Owners can rename but can't raise seats themselves.
+  ok(!(await tryAs(payer, "update organizations set name='Renamed' where id=$1", [org])), "owner can rename team");
+  const raise = await tryAs(payer, "update organizations set seat_limit=50 where id=$1", [org]);
+  ok(raise && /billing/.test(raise), "owner can't raise seat limit directly");
+
+  // Stripe webhook (service role) writes a 7-seat Team subscription, then applies seats.
+  await db.query("insert into subscriptions(user_id,plan,status,seats) values ($1,'team','active',7)", [payer]);
+  await db.query("select apply_subscription_seats($1)", [payer]);
+  ok((await db.query("select seat_limit from organizations where id=$1", [org])).rows[0].seat_limit === 7, "paid Team seats become the team's seat limit");
+  ok((await db.query("select org_id from subscriptions where user_id=$1", [payer])).rows[0].org_id === org, "Team subscription linked to the payer's team");
+  ok(!!(await tryAs(solo, "select apply_subscription_seats($1)", [payer])), "users can't run the seat sync for someone else");
+  ok(!(await tryAs(payer, "select claim_team_seats()")), "owner can re-apply own seats");
+
+  // A teammate can read the team's subscription (to inherit access) but nobody else can.
+  await db.query("insert into memberships(org_id,user_id,role) values ($1,$2,'agent')", [org, mate]);
+  ok((await as(mate, "select plan from subscriptions")).rows.map((r) => r.plan).join() === "team", "teammate reads team subscription");
+  ok((await as(solo, "select plan from subscriptions")).rows.length === 0, "outsider can't read team subscription");
+  ok(!!(await tryAs(mate, "update subscriptions set seats=500 where user_id=$1", [payer])) || (await db.query("select seats from subscriptions where user_id=$1", [payer])).rows[0].seats === 7, "teammate can't change seats");
+
+  // Downgrade to Pro releases the link and the extra seats; existing members stay.
+  await db.query("update subscriptions set plan='pro', seats=1 where user_id=$1", [payer]);
+  await db.query("select apply_subscription_seats($1)", [payer]);
+  ok((await db.query("select seat_limit from organizations where id=$1", [org])).rows[0].seat_limit === 1, "downgrade returns team to 1 seat");
+  ok((await as(mate, "select plan from subscriptions")).rows.length === 0, "teammate no longer sees (or inherits) a Pro plan");
+  ok((await db.query("select count(*)::int n from memberships where org_id=$1 and status='active'", [org])).rows[0].n === 2, "existing members kept after downgrade");
+
+  // Starter: 15 active clients per agent; closed/archived don't count.
+  const { rows: [{ create_organization: sorg }] } = await as(solo, "select create_organization('Solo', 1)");
+  await db.query("insert into subscriptions(user_id,plan,status) values ($1,'starter','active')", [solo]);
+  for (let i = 0; i < 15; i++) await as(solo, "insert into clients(org_id,assigned_agent_id,display_name,stage) values ($1,$2,$3,'active')", [sorg, solo, `C${i}`]);
+  const capped = await tryAs(solo, "insert into clients(org_id,assigned_agent_id,display_name,stage) values ($1,$2,'C16','active')", [sorg, solo]);
+  ok(capped && /Starter includes up to 15/.test(capped), "Starter blocks the 16th active client");
+  ok(!(await tryAs(solo, "insert into clients(org_id,assigned_agent_id,display_name,stage) values ($1,$2,'Old','closed')", [sorg, solo])), "closed clients don't count toward the cap");
+  const reopen = await tryAs(solo, "update clients set stage='active' where display_name='Old' and org_id=$1", [sorg]);
+  ok(reopen && /Starter/.test(reopen), "reopening a closed client over the cap is blocked");
+  await as(solo, "update clients set stage='archived' where display_name='C0' and org_id=$1", [sorg]);
+  ok(!(await tryAs(solo, "insert into clients(org_id,assigned_agent_id,display_name,stage) values ($1,$2,'C16','active')", [sorg, solo])), "archiving frees a slot");
+  ok(!(await tryAs(solo, "update clients set stage='touring' where display_name='C1' and org_id=$1", [sorg])), "moving an active client between stages isn't blocked");
+  await db.query("update subscriptions set plan='pro' where user_id=$1", [solo]);
+  ok(!(await tryAs(solo, "insert into clients(org_id,assigned_agent_id,display_name,stage) values ($1,$2,'C17','active')", [sorg, solo])), "Pro has no client cap");
+  ok(!!(await tryAs(solo, "update subscriptions set plan='brokerage' where user_id=$1", [solo])) || (await db.query("select plan from subscriptions where user_id=$1", [solo])).rows[0].plan === "pro", "user can't self-grant a plan");
 }

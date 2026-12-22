@@ -8,8 +8,9 @@
  * an open demo, exactly as before — nothing pretends to charge.
  */
 
-export type PlanId = "free" | "pro" | "team";
-export type Feature = "auto_match" | "client_portal" | "hot_sheet" | "alerts";
+export type PlanId = "free" | "starter" | "pro" | "team" | "brokerage";
+export type PaidPlanId = Exclude<PlanId, "free">;
+export type Feature = "auto_match" | "client_portal" | "hot_sheet" | "alerts" | "growth";
 
 /** Stripe subscription statuses (subset we act on; unknown strings are inactive). */
 export type SubscriptionStatus =
@@ -30,17 +31,74 @@ export type SubscriptionRecord = {
   cancelAtPeriodEnd: boolean;
 };
 
+const CORE: Feature[] = ["auto_match", "client_portal", "hot_sheet", "alerts"];
 const PLAN_FEATURES: Record<PlanId, Feature[]> = {
   free: [],
-  pro: ["auto_match", "client_portal", "hot_sheet", "alerts"],
-  team: ["auto_match", "client_portal", "hot_sheet", "alerts"],
+  starter: CORE,
+  pro: [...CORE, "growth"],
+  team: [...CORE, "growth"],
+  brokerage: [...CORE, "growth"],
 };
+
+export const ALL_FEATURES: Feature[] = [...CORE, "growth"];
+
+/** Starter's cap on active (not closed/archived) clients per agent. Mirrored in migration 0016. */
+export const STARTER_ACTIVE_CLIENT_LIMIT = 15;
+
+/** Seat rules. Team and Brokerage are billed per seat with a minimum; the others are one seat. */
+export const SEAT_RULES: Record<PaidPlanId, { perSeat: boolean; minSeats: number; maxSeats: number }> = {
+  starter: { perSeat: false, minSeats: 1, maxSeats: 1 },
+  pro: { perSeat: false, minSeats: 1, maxSeats: 1 },
+  team: { perSeat: true, minSeats: 5, maxSeats: 500 },
+  brokerage: { perSeat: true, minSeats: 25, maxSeats: 500 },
+};
+
+export const isPaidPlan = (p: string): p is PaidPlanId => p === "starter" || p === "pro" || p === "team" || p === "brokerage";
+export const isSeatPlan = (p: PlanId): boolean => isPaidPlan(p) && SEAT_RULES[p].perSeat;
+
+/** Clamp a requested seat count to what the plan allows (NaN → the minimum). */
+export function normalizeSeats(plan: PaidPlanId, requested: number | null | undefined): number {
+  const r = SEAT_RULES[plan];
+  const n = Number.isFinite(requested) ? Math.floor(requested as number) : r.minSeats;
+  return Math.min(r.maxSeats, Math.max(r.minSeats, n));
+}
+
+/** Why a seat change can't happen, or null when it can. */
+export function seatChangeError(plan: PlanId, seats: number, activeMembers: number): string | null {
+  if (!isPaidPlan(plan) || !SEAT_RULES[plan].perSeat) return "Seats can only be changed on Team or Brokerage plans.";
+  const r = SEAT_RULES[plan];
+  if (!Number.isInteger(seats) || seats < r.minSeats) return `This plan needs at least ${r.minSeats} seats.`;
+  if (seats > r.maxSeats) return `Contact us for more than ${r.maxSeats} seats.`;
+  if (seats < activeMembers) return `You have ${activeMembers} active members. Remove some before going below ${activeMembers} seats.`;
+  return null;
+}
+
+export function activeClientLimit(plan: PlanId): number | null {
+  return plan === "starter" ? STARTER_ACTIVE_CLIENT_LIMIT : null;
+}
+
+const RANK: Record<PlanId, number> = { free: 0, starter: 1, pro: 2, team: 3, brokerage: 4 };
+
+/**
+ * The plan a person actually has: their own subscription, or a Team/Brokerage
+ * subscription of a team they belong to (seat plans cover every active member).
+ * Org rows that aren't seat plans never grant access to other members.
+ */
+export function bestPlan(own: SubscriptionRecord | null, orgSubs: SubscriptionRecord[] = [], now = Date.now()): PlanId {
+  let best = effectivePlan(own, now);
+  for (const s of orgSubs) {
+    const p = effectivePlan(s, now);
+    if (isSeatPlan(p) && RANK[p] > RANK[best]) best = p;
+  }
+  return best;
+}
 
 export const FEATURE_LABEL: Record<Feature, string> = {
   auto_match: "Auto-match shortlists",
   client_portal: "Client portal",
   hot_sheet: "MLS hot sheet",
   alerts: "Saved-search alerts",
+  growth: "Growth tools (website widget, leads dashboard, builder inventory)",
 };
 
 /** Active, trialing, and past_due (Stripe retry grace) keep access. */
@@ -53,11 +111,15 @@ export function effectivePlan(sub: SubscriptionRecord | null, now = Date.now()):
   if (!sub || !isActiveStatus(sub.status)) return "free";
   // A canceled-at-period-end sub keeps access until the period actually ends.
   if (sub.currentPeriodEnd != null && sub.currentPeriodEnd < now && sub.status !== "past_due") return "free";
-  return sub.plan;
+  return sub.plan in RANK ? sub.plan : "free";
 }
 
 export function entitlements(sub: SubscriptionRecord | null, now = Date.now()): Feature[] {
-  return PLAN_FEATURES[effectivePlan(sub, now)];
+  return PLAN_FEATURES[effectivePlan(sub, now)] ?? [];
+}
+
+export function planFeatures(plan: PlanId): Feature[] {
+  return PLAN_FEATURES[plan] ?? [];
 }
 
 export function hasFeature(sub: SubscriptionRecord | null, feature: Feature, now = Date.now()): boolean {
@@ -76,7 +138,8 @@ export const GATED_ROUTES: { prefix: string; feature: Feature }[] = [
   { prefix: "/verify", feature: "client_portal" },
   { prefix: "/pipeline", feature: "client_portal" },
   { prefix: "/transactions", feature: "client_portal" },
-  { prefix: "/growth", feature: "client_portal" },
+  { prefix: "/growth", feature: "growth" },
+  { prefix: "/builders", feature: "growth" },
   { prefix: "/hot-sheet", feature: "hot_sheet" },
   { prefix: "/api/mls/hot-sheet", feature: "hot_sheet" },
   { prefix: "/api/hot-sheet", feature: "hot_sheet" },
@@ -106,10 +169,13 @@ export function billingEnforced(e: BillingEnv): boolean {
 }
 
 /** Map a Stripe Price id back to our plan (env-configured ids). */
-export function planForPrice(priceId: string | null | undefined, prices: { pro?: string; team?: string }): PlanId | null {
+export type PriceIds = Partial<Record<PaidPlanId, string>>;
+
+export function planForPrice(priceId: string | null | undefined, prices: PriceIds): PaidPlanId | null {
   if (!priceId) return null;
-  if (prices.pro && priceId === prices.pro) return "pro";
-  if (prices.team && priceId === prices.team) return "team";
+  for (const plan of ["starter", "pro", "team", "brokerage"] as const) {
+    if (prices[plan] && priceId === prices[plan]) return plan;
+  }
   return null;
 }
 
