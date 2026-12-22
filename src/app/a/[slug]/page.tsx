@@ -1,27 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getAdminSupabase } from "@/lib/supabase/admin";
+import { loadAgentPage } from "@/lib/agent-page-server";
 import { LeadForm } from "@/components/agent-page/lead-form";
 
 export const dynamic = "force-dynamic";
 
-type Page = { slug: string; display_name: string; brokerage: string | null; bio: string | null; show_vastu: boolean; enabled: boolean };
-
-async function loadPage(slug: string): Promise<{ page: Page; demo: boolean } | null> {
-  const admin = getAdminSupabase();
-  if (admin) {
-    const { data } = await admin.from("agent_pages").select("slug,display_name,brokerage,bio,show_vastu,enabled").eq("slug", slug).maybeSingle();
-    const p = data as Page | null;
-    return p?.enabled ? { page: p, demo: false } : null;
-  }
-  // No backend configured: only the clearly fictional demo page exists.
-  if (slug === "demo")
-    return {
-      demo: true,
-      page: { slug: "demo", display_name: "Jordan Example (fictional agent)", brokerage: "Example Realty — demo", bio: "This is a sample agent page. Nothing submitted here is sent anywhere.", show_vastu: true, enabled: true },
-    };
-  return null;
-}
+const loadPage = loadAgentPage;
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;

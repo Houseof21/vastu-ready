@@ -226,4 +226,9 @@ export async function builderTests(db, ok, U, as, tryAs) {
   ok((await db.query("select count(*)::int n from builder_inventories")).rows[0].n === 1, "agents can't delete inventory");
   await as(U.owner, "delete from builder_inventories where org_id=$1", [org]);
   ok((await db.query("select count(*)::int n from builder_inventories")).rows[0].n === 0, "owner removes inventory");
+  // 0013 embed domains
+  await as(U.other, "update agent_pages set embed_domains='{evil.com}' where slug='jane-agent'");
+  ok((await db.query("select embed_domains from agent_pages where slug='jane-agent'")).rows[0].embed_domains.length === 0, "only the page owner sets embed domains");
+  ok(!(await tryAs(U.agent, "update agent_pages set embed_domains='{janerealty.com}' where slug='jane-agent'")), "owner sets embed domains");
+  ok((await as(null, "select embed_domains from agent_pages where slug='jane-agent'")).rows[0]?.embed_domains[0] === "janerealty.com", "embed domains readable for enabled pages (needed to set frame headers)");
 }

@@ -8,6 +8,86 @@ import { getBrowserSupabase } from "@/lib/supabase/client";
 import { loadTeam, type TeamInfo } from "@/lib/team-repo";
 import { EmptyState, ErrorState, PageHeader, Skeleton, relativeTime } from "@/components/ui/status";
 import { useNow } from "@/lib/use-matches";
+import { embedSnippet, normalizeEmbedDomain, sanitizeEmbedDomains } from "@/domain/embed";
+
+/** Embeddable widget: snippet + the sites allowed to show it (others are blocked from framing it). */
+function EmbedSection({ slug }: { slug: string }) {
+  const [domains, setDomains] = React.useState<string[] | null>(null);
+  const [draft, setDraft] = React.useState("");
+  const [msg, setMsg] = React.useState<string | null>(null);
+  const [copied, setCopied] = React.useState(false);
+  React.useEffect(() => {
+    const sb = getBrowserSupabase();
+    sb?.from("agent_pages").select("embed_domains").eq("slug", slug).maybeSingle().then(({ data, error }) => {
+      setDomains(error ? [] : sanitizeEmbedDomains((data as { embed_domains?: unknown } | null)?.embed_domains));
+      if (error) setMsg("Embed settings need database migration 0013.");
+    });
+  }, [slug]);
+  async function save(next: string[]) {
+    const sb = getBrowserSupabase();
+    if (!sb) return;
+    const { error } = await sb.from("agent_pages").update({ embed_domains: next }).eq("slug", slug);
+    if (error) setMsg(error.message);
+    else {
+      setDomains(next);
+      setMsg("Saved.");
+    }
+  }
+  const snippet = embedSnippet(window.location.origin, slug);
+  return (
+    <section aria-labelledby="embed-h" className="mt-6 rounded-lg border border-line bg-surface p-4 md:p-5">
+      <h2 id="embed-h" className="text-base font-semibold text-ink">Search widget for your website</h2>
+      <p className="mt-1 text-sm text-ink-2">Paste this on your site. It only loads on the websites you list below; everywhere else it&apos;s blocked.</p>
+      <pre className="mt-3 overflow-x-auto rounded-sm bg-surface-2 p-3 text-xs text-ink"><code>{snippet}</code></pre>
+      <button
+        type="button"
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(snippet);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          } catch {
+            /* clipboard blocked */
+          }
+        }}
+        className="mt-2 inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-sm font-medium text-ink hover:bg-surface-2"
+      >
+        {copied ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />} {copied ? "Copied" : "Copy snippet"}
+      </button>
+      <h3 className="mt-5 text-sm font-semibold text-ink">Allowed websites (https only)</h3>
+      {domains === null ? (
+        <Skeleton className="mt-2 h-10" />
+      ) : (
+        <>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
+            {domains.length ? domains.map((d) => (
+              <li key={d}>
+                <button type="button" onClick={() => save(domains.filter((x) => x !== d))} className="inline-flex min-h-9 items-center gap-1 rounded-pill border border-line px-3 text-xs text-ink hover:border-line-strong" aria-label={`Remove ${d}`}>
+                  {d} ×
+                </button>
+              </li>
+            )) : <li className="text-sm text-muted">None yet — the widget won&apos;t load on any outside site.</li>}
+          </ul>
+          <form
+            className="mt-3 flex flex-wrap gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const n = normalizeEmbedDomain(draft);
+              if (!n) return setMsg("Enter a domain like www.yoursite.com (https sites only, no paths).");
+              setDraft("");
+              void save(sanitizeEmbedDomains([...domains, n]));
+            }}
+          >
+            <label className="sr-only" htmlFor="embed-domain">Website domain</label>
+            <input id="embed-domain" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="www.yoursite.com" className="h-10 min-w-0 flex-1 rounded-sm border border-line-strong bg-surface px-3 text-sm" />
+            <button type="submit" className="h-10 rounded-sm bg-action px-4 text-sm font-semibold text-on-action">Add</button>
+          </form>
+        </>
+      )}
+      {msg ? <p role="status" className="mt-2 text-sm text-ink-2">{msg}</p> : null}
+    </section>
+  );
+}
 
 type Lead = { id: string; name: string; email: string; phone: string | null; message: string | null; created_at: string; source: string };
 
@@ -100,6 +180,8 @@ export default function GrowthPage() {
           </p>
         )}
       </section>
+
+      {team?.page ? <EmbedSection slug={team.page.slug} /> : null}
 
       <section aria-labelledby="leads-h" className="mt-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

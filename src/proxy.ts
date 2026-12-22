@@ -2,6 +2,20 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 import { isSupabaseConfigured } from "@/lib/env";
 import { billingEnforced, featureForPath, gateRedirect, hasFeature, type PlanId } from "@/domain/billing";
+import { embedSlug, frameAncestors } from "@/domain/embed";
+
+/** Clickjacking protection: nothing is frameable except /embed/<slug> on allow-listed sites. */
+async function withFrameHeaders(res: NextResponse, path: string, supabase: Awaited<ReturnType<typeof updateSession>>["supabase"]): Promise<NextResponse> {
+  let allowed: string[] = [];
+  const slug = embedSlug(path);
+  if (slug && supabase) {
+    const { data } = await supabase.from("agent_pages").select("embed_domains").eq("slug", slug).eq("enabled", true).maybeSingle();
+    allowed = ((data as { embed_domains?: string[] } | null)?.embed_domains ?? []) as string[];
+  }
+  res.headers.set("Content-Security-Policy", `frame-ancestors ${frameAncestors(path, allowed)}`);
+  if (!slug) res.headers.set("X-Frame-Options", "DENY");
+  return res;
+}
 
 /**
  * Next 16 proxy (formerly "middleware"):
@@ -11,6 +25,11 @@ import { billingEnforced, featureForPath, gateRedirect, hasFeature, type PlanId 
  * In the credential-free demo nothing is gated.
  */
 export async function proxy(request: NextRequest) {
+  const res = await gate(request);
+  return withFrameHeaders(res.response, request.nextUrl.pathname, res.supabase);
+}
+
+async function gate(request: NextRequest): Promise<{ response: NextResponse; supabase: Awaited<ReturnType<typeof updateSession>>["supabase"] }> {
   const session = await updateSession(request);
   const path = request.nextUrl.pathname;
   const feature = featureForPath(path);
@@ -19,7 +38,7 @@ export async function proxy(request: NextRequest) {
     supabaseConfigured: isSupabaseConfigured(),
     enforcedFlag: process.env.BILLING_ENFORCED,
   });
-  if (!feature || !enforced || !session.supabase) return session.response;
+  if (!feature || !enforced || !session.supabase) return { response: session.response, supabase: session.supabase };
 
   let allowed = false;
   if (session.userId) {
@@ -46,18 +65,21 @@ export async function proxy(request: NextRequest) {
       feature,
     );
   }
-  if (allowed) return session.response;
+  if (allowed) return { response: session.response, supabase: session.supabase };
 
   if (path.startsWith("/api/")) {
-    return NextResponse.json(
-      { error: session.userId ? "This feature needs an active plan." : "Sign in first.", feature },
-      { status: session.userId ? 402 : 401 },
-    );
+    return {
+      response: NextResponse.json(
+        { error: session.userId ? "This feature needs an active plan." : "Sign in first.", feature },
+        { status: session.userId ? 402 : 401 },
+      ),
+      supabase: session.supabase,
+    };
   }
   const redirect = NextResponse.redirect(new URL(gateRedirect(path, feature, !!session.userId), request.url));
   // Carry refreshed auth cookies onto the redirect.
   session.response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
-  return redirect;
+  return { response: redirect, supabase: session.supabase };
 }
 
 export const config = {
