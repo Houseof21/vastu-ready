@@ -10,12 +10,14 @@ import { OwnershipCostPanel } from "@/components/property/ownership-cost-panel";
 import { useScoredProperty, usePreferences } from "@/lib/use-scored";
 import { useHydrated } from "@/components/providers/user-state";
 import { RequirementsTable } from "@/components/property/requirements-table";
+import { PotentialPanel } from "@/components/property/potential-panel";
 
 const SECTIONS = [
   { id: "overview", label: "Overview" },
   { id: "match", label: "Match" },
   { id: "pre-tour", label: "Floor plan & tour" },
   { id: "costs", label: "Costs" },
+  { id: "potential", label: "Potential" },
 ];
 
 /**
@@ -57,6 +59,7 @@ export function PropertyReportView({ id }: { id: string }) {
             </section>
             <div id="pre-tour" className="scroll-mt-32"><PreTourPanel property={scored.property} /></div>
             <div id="costs" className="scroll-mt-32"><OwnershipCostPanel property={scored.property} /></div>
+            <PotentialPanel property={scored.property} />
           </>
         ) : !hydrated ? (
           <div className="py-24 text-center text-muted">Loading report…</div>
