@@ -26,6 +26,39 @@ import { DEALBREAKER_LABEL } from "@/domain/profile";
 import { HOME_TYPE_LABEL } from "@/domain/labels";
 import { dataCoverage } from "@/domain/coverage";
 import { DIRECTION_LABEL } from "@/domain/directions";
+import { useHasCustomPreferences } from "@/lib/use-scored";
+
+/**
+ * Which profile the scores use. Without saved preferences, scores come from the
+ * built-in sample buyer profile; say so rather than presenting them as the visitor's fit.
+ */
+function ProfileSource() {
+  const custom = useHasCustomPreferences();
+  const { role } = useUserState();
+  if (custom) {
+    return (
+      <p className="mb-3 text-sm text-ink-2">
+        Scored against <span className="font-medium text-ink">your saved preferences</span>.{" "}
+        <Link href="/preferences" className="font-medium text-action hover:underline">Edit</Link>
+      </p>
+    );
+  }
+  return (
+    <div className="mb-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm text-ink-2">
+      <p>
+        <span className="font-semibold text-ink">Scored against a sample buyer profile (fictional),</span> not yours.
+        {role === "realtor"
+          ? " A client's own requirements are checked in the requirements section below."
+          : " Set your preferences to see your real fit."}
+      </p>
+      {role === "realtor" ? null : (
+        <Link href="/preferences" className="mt-1 inline-flex min-h-10 items-center font-medium text-action hover:underline">
+          Set my preferences →
+        </Link>
+      )}
+    </div>
+  );
+}
 
 export function PropertyReport({
   property: p,
@@ -186,6 +219,7 @@ export function PropertyReport({
 
       {/* Scores */}
       <div>
+        <ProfileSource />
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             { label: "Overall match", v: a.scores.overall },

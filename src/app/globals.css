@@ -12,32 +12,35 @@
 
 :root {
   color-scheme: light;
-  --vr-canvas: #f7f8f5;
+  --vr-canvas: #faf8f3; /* warm ivory */
   --vr-surface: #ffffff;
-  --vr-surface-2: #f1f4f0;
+  --vr-surface-2: #f3f0e8;
   --vr-elevated: #ffffff;
-  --vr-ink: #182824;
-  --vr-ink-2: #5c6b65;
-  --vr-muted: #5c6b65;
-  --vr-line: #dde3df;
-  --vr-line-2: #e9edea;
-  --vr-line-strong: #7f8f88; /* interactive outlines: >= 3:1 on surface */
-  --vr-brand: #123d34;
-  --vr-action: #087f5b;
-  --vr-action-hover: #066a4c;
+  --vr-ink: #222b28; /* charcoal: 13.7:1 on ivory */
+  --vr-ink-2: #5a6661; /* 5.6:1 on ivory */
+  --vr-muted: #5a6661;
+  --vr-line: #e3dfd6;
+  --vr-line-2: #ece8e0;
+  --vr-line-strong: #857f73; /* interactive outlines: 3.75:1 on ivory, 3.98:1 on white */
+  --vr-brand: #123c32; /* forest */
+  --vr-action: #176c54; /* white text 6.35:1 */
+  --vr-action-hover: #125a46;
   --vr-on-action: #ffffff;
-  --vr-selected: #e4efe8;
-  --vr-selected-strong: #cbe0d3;
-  --vr-selected-text: #123d34;
-  --vr-confirmed-surface: #e4efe8;
-  --vr-confirmed-text: #123d34;
+  --vr-selected: #dce8df; /* soft sage */
+  --vr-selected-strong: #c6d9cb;
+  --vr-selected-text: #123c32;
+  /* Champagne is decorative only (2.7:1 on white); text uses accent-text (6.1:1). */
+  --vr-accent: #b89a65;
+  --vr-accent-text: #7a5e2e;
+  --vr-confirmed-surface: #dce8df;
+  --vr-confirmed-text: #123c32;
   --vr-estimated-surface: #e8f1fb;
   --vr-estimated-text: #1d5d95;
   --vr-review-surface: #fff4de;
   --vr-review-text: #8b5411;
   --vr-fail-surface: #fdedee;
   --vr-fail-text: #a82f35;
-  --vr-unknown-surface: #e9edea;
+  --vr-unknown-surface: #ece8e0;
   --vr-unknown-text: #52615a;
   --vr-overlay: rgb(16 25 22 / 0.42);
   --vr-shadow: 24 40 36;
@@ -62,6 +65,8 @@
   --vr-selected: #244a39;
   --vr-selected-strong: #2e5a46;
   --vr-selected-text: #c5f2dc;
+  --vr-accent: #d6bc8a;
+  --vr-accent-text: #e4cfa6;
   --vr-confirmed-surface: #244a39;
   --vr-confirmed-text: #c5f2dc;
   --vr-estimated-surface: #253c53;
@@ -94,6 +99,8 @@
   --color-on-action: var(--vr-on-action);
   --color-selected: var(--vr-selected);
   --color-selected-text: var(--vr-selected-text);
+  --color-accent: var(--vr-accent);
+  --color-accent-text: var(--vr-accent-text);
   --color-confirmed: var(--vr-confirmed-text);
   --color-confirmed-soft: var(--vr-confirmed-surface);
   --color-estimated: var(--vr-estimated-text);

@@ -101,3 +101,35 @@ export function isActive(pathname: string, item: NavItem): boolean {
 }
 
 export const allItems = (groups: NavGroup[]) => groups.flatMap((g) => g.items);
+
+/**
+ * Agent-only areas: buyers get a short notice there instead of agent metrics.
+ * This is about showing the right experience, not access control (data access is
+ * enforced by RLS and the paid-route gate).
+ */
+export const AGENT_ONLY_PREFIXES = [
+  "/dashboard",
+  "/hot-sheet",
+  "/clients",
+  "/verify",
+  "/pipeline",
+  "/growth",
+  "/tasks",
+  "/transactions",
+  "/builders",
+] as const;
+
+export function isAgentOnlyPath(pathname: string): boolean {
+  return AGENT_ONLY_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
+}
+
+/** The one nav item for this path (most specific match wins), so two items never highlight at once. */
+export function activeHref(pathname: string, items: NavItem[]): string | null {
+  let best: { href: string; len: number } | null = null;
+  for (const it of items) {
+    for (const p of [it.href, ...(it.match ?? [])]) {
+      if ((pathname === p || pathname.startsWith(p + "/")) && (!best || p.length > best.len)) best = { href: it.href, len: p.length };
+    }
+  }
+  return best?.href ?? null;
+}

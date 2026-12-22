@@ -8,6 +8,9 @@ import { seedDemoClients } from "@/lib/demo-clients";
 import { emptyRealtorProfile } from "@/domain/realtor";
 import { setTrial } from "@/lib/trial";
 
+/** The first trial release stored "You" as the agent name when none was given; treat it as no name. */
+const LEGACY_PLACEHOLDER = "You";
+
 /** Sets this browser up as an agent with two fictional clients, then opens the dashboard. */
 export function StartTrial() {
   const router = useRouter();
@@ -21,7 +24,7 @@ export function StartTrial() {
     if (!hydrated || !realtorProfile) return;
     void (async () => {
       await Promise.resolve();
-      setName((n) => n || realtorProfile.name);
+      setName((n) => n || (realtorProfile.name === LEGACY_PLACEHOLDER ? "" : realtorProfile.name));
       setBrokerage((b) => b || realtorProfile.brokerage);
     })();
   }, [hydrated, realtorProfile]);
@@ -30,7 +33,8 @@ export function StartTrial() {
     e.preventDefault();
     setBusy(true);
     // No name given → no name (the dashboard says "Today" instead of greeting "You").
-    const agentName = name.trim() || realtorProfile?.name || "";
+    const stored = realtorProfile?.name === LEGACY_PLACEHOLDER ? "" : realtorProfile?.name;
+    const agentName = name.trim() || stored || "";
     setRealtorProfile({ ...(realtorProfile ?? emptyRealtorProfile()), name: agentName, brokerage: brokerage.trim() || realtorProfile?.brokerage || "" });
     setRole("realtor");
     // Seed the two trial clients once (identified by their saved searches); a returning visitor keeps their own.

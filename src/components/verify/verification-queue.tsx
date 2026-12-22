@@ -106,7 +106,7 @@ export function VerificationQueue({ limit, compact = false }: { limit?: number; 
                     </>
                   ) : null}
                 </div>
-                <div className="flex gap-1.5">
+                <div className="flex flex-wrap gap-1.5">
                   {!compact ? (
                     <Button size="sm" variant="ghost" onClick={() => copyQuestions(t)}>
                       <Copy size={13} /> {copied === t.propertyId ? "Copied" : "Copy questions"}

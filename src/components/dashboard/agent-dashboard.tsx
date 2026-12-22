@@ -18,6 +18,8 @@ import { AGENT_ID, TOUR_STATUS_V2_LABEL, normalizeWorkspace, openTour, unreadCou
 import { formatWhen } from "@/components/workspace/home-card";
 import { PageHeader } from "@/components/ui/status";
 import { TrialGuide } from "@/components/trial/trial-guide";
+import { nextActions } from "@/domain/next-actions";
+import { ArrowRight } from "lucide-react";
 
 const fmt = (ms: number) => new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(ms);
 
@@ -87,6 +89,18 @@ export function AgentDashboard() {
   const confirmedMatches = opps.filter((o) => o.bucket === "confirmed").length;
   const unreadUpdates = workspaces.reduce((n, w) => n + unreadCounts(w, AGENT_ID).total, 0);
 
+  const next = nextActions({
+    replies: followUps.map((f) => ({ wsId: f.ws.id, client: f.ws.clientName, propertyId: f.propertyId, at: f.at, text: f.text })),
+    tourRequests: tours
+      .filter((t) => t.v2Status === "requested")
+      .map((t) => ({ wsId: t.wsId, client: t.client, propertyId: t.propertyId, at: t.at, preferred: t.preferredTimes ? formatPreferredTimes(t.preferredTimes) : null })),
+    confirmedMatches: opps
+      .filter((o) => o.bucket === "confirmed")
+      .map((o) => ({ propertyId: o.propertyId, client: o.clientName, address: props.get(o.propertyId)?.address.line1 ?? "a new listing", at: o.at })),
+    tasks: tasks.map((t) => ({ id: t.id, wsId: t.wsId, client: t.client, title: t.title, at: t.at })),
+    verifyCount,
+  });
+
   const stats = [
     { label: "Unreviewed listings", value: unreviewed.length, hint: sinceVisit.length ? `${sinceVisit.length} new since last visit` : null, href: "/hot-sheet" },
     { label: "Confirmed client matches", value: confirmedMatches, hint: "From recent listing activity", href: "#radar" },
@@ -117,6 +131,28 @@ export function AgentDashboard() {
       />
 
       <TrialGuide />
+
+      <section className="mt-5" aria-labelledby="next-h">
+        <h2 id="next-h" className="text-lg font-semibold text-ink">Next up</h2>
+        {next.length ? (
+          <ol className="mt-2 divide-y divide-line-2 overflow-hidden rounded-lg border border-line bg-surface">
+            {next.map((a) => (
+              <li key={a.id}>
+                <Link href={a.href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-semibold text-ink">{a.title}</span>
+                    <span className="block truncate text-sm text-ink-2">{a.reason}</span>
+                  </span>
+                  {a.at ? <span className="hidden shrink-0 text-xs text-muted sm:inline">{new Date(a.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</span> : null}
+                  <ArrowRight size={16} className="shrink-0 text-ink-2" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="mt-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink-2">All caught up. No replies, tour requests or tasks waiting.</p>
+        )}
+      </section>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
         {stats.map((s) => (

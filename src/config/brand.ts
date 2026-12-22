@@ -24,7 +24,7 @@ export const brand = {
   frameworks: ["vastu"] as const,
   legalName: "Vastu Ready, Inc. (working name)",
   /** Browser UI colour (matches --vr-brand / dark canvas). */
-  themeColor: { light: "#123d34", dark: "#101916" },
+  themeColor: { light: "#123c32", dark: "#101916" },
 } as const;
 
 export type Brand = typeof brand;

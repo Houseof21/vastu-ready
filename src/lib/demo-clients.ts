@@ -19,7 +19,7 @@ export function seedDemoClients(realtorName: string): { workspaces: Workspace[];
   const b = newWorkspace(`ws-demoB-${t}`, "Demo client · Chen household (fictional)", realtorName);
   const now = Date.now();
   a.tasks = [{ id: "ka", title: "Send pre-approval letter", done: false, by: "realtor", at: now - 3_600_000 }];
-  b.tours = [{ id: "tb", propertyId: "p-birchwood", by: "client", proposedFor: new Date(now + 2 * 86_400_000).toISOString().slice(0, 16), status: "proposed", note: "Saturday?", at: now - 1_800_000 }];
+  b.tours = [{ id: "tb", propertyId: "p-birchwood", by: "client", proposedFor: nextSaturdayAt10(), status: "proposed", note: "Saturday?", at: now - 1_800_000 }];
   b.sharedHomes = [{ propertyId: "p-birchwood", addedBy: "client", at: now - 7_200_000, comments: [{ id: "cb", by: "client", authorName: "Chen household", text: "Is there really no step at the front door?", at: now - 600_000 }], reactions: { client: "love" } }];
 
   const sa: SavedSearch = {
@@ -53,4 +53,12 @@ export function seedDemoClients(realtorName: string): { workspaces: Workspace[];
     ),
   };
   return { workspaces: [a, b], searches: [sa, sb] };
+}
+
+/** "Saturday 10:00" in the visitor's local time, as a datetime-local string. */
+function nextSaturdayAt10(from = new Date()): string {
+  const d = new Date(from);
+  d.setDate(d.getDate() + (((6 - d.getDay() + 7) % 7) || 7));
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T10:00`;
 }

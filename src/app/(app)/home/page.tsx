@@ -1,13 +1,11 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
-import { Compass, Sparkles } from "lucide-react";
 import { useHydrated, useUserState } from "@/components/providers/user-state";
 import { useAuth } from "@/components/providers/auth-provider";
 import { WorkspaceScreen } from "@/components/workspace/workspace-screen";
-import { Button } from "@/components/ui/button";
-import { EmptyState, PageHeader, Skeleton } from "@/components/ui/status";
+import { Skeleton } from "@/components/ui/status";
+import { BuyerStart } from "@/components/workspace/buyer-start";
 import { seedDemoWorkspace } from "@/lib/demo-workspace";
 import { listSharedClients, type SharedClientRow } from "@/lib/shared-client-repo";
 import { normalizeWorkspace, participantsOf } from "@/domain/shared-workspace";
@@ -43,33 +41,14 @@ export default function BuyerHome() {
 
   if (!current) {
     return (
-      <div className="container-page py-6">
-        <PageHeader title="Your home search" description="When your agent invites you, your shared workspace appears here: homes either of you add, ratings, tour requests and a conversation for each home." />
-        <EmptyState
-          className="mt-6"
-          icon={<Sparkles size={20} />}
-          title="No shared workspace yet"
-          body={signedIn ? "Ask your agent for an invite link. Meanwhile, start exploring homes on Discover." : "Try the sample workspace to see how it works (saved only in this browser), or start on Discover."}
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              {!signedIn ? (
-                <Button
-                  onClick={() => {
-                    const ws = seedDemoWorkspace("Sample Agent", "You");
-                    upsertWorkspace(ws);
-                    setActiveWorkspace(ws.id);
-                  }}
-                >
-                  Open sample workspace
-                </Button>
-              ) : null}
-              <Link href="/feed" className="inline-flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong px-4 text-sm font-medium text-ink hover:bg-surface-2">
-                <Compass size={16} aria-hidden /> Discover homes
-              </Link>
-            </div>
-          }
-        />
-      </div>
+      <BuyerStart
+        signedIn={signedIn}
+        onSample={() => {
+          const ws = seedDemoWorkspace("Sample Agent", "Sample client (fictional)");
+          upsertWorkspace(ws);
+          setActiveWorkspace(ws.id);
+        }}
+      />
     );
   }
 

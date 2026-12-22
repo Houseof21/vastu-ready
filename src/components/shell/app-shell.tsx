@@ -3,16 +3,17 @@
 import * as React from "react";
 import Link from "next/link";
 import { TrialBar } from "@/components/trial/trial-bar";
+import { AgentOnlyNotice } from "@/components/shell/agent-only-notice";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, ChevronsLeft, ChevronsRight, LogIn, LogOut, MoreHorizontal, Search, UserRound } from "lucide-react";
 import { brand } from "@/config/brand";
 import { BrandMark, Wordmark } from "@/components/brand/brand-mark";
-import { useUserState } from "@/components/providers/user-state";
+import { useHydrated, useUserState } from "@/components/providers/user-state";
 import { useAuth } from "@/components/providers/auth-provider";
 import { useCatalog } from "@/components/providers/catalog";
 import { Dialog } from "@/components/ui/dialog";
 import { ThemeToggle } from "./theme";
-import { allItems, isActive, navFor, type NavGroup, type NavItem } from "./nav-config";
+import { activeHref, allItems, isAgentOnlyPath, navFor, type NavGroup, type NavItem } from "./nav-config";
 import { useInbox } from "@/lib/inbox";
 import { cn } from "@/lib/cn";
 
@@ -118,6 +119,7 @@ function AccountBlock({ collapsed }: { collapsed: boolean }) {
 
 function Sidebar({ groups, home, collapsed, onToggle, unread }: { groups: NavGroup[]; home: string; collapsed: boolean; onToggle: () => void; unread: number }) {
   const pathname = usePathname();
+  const current = activeHref(pathname, allItems(groups));
   return (
     <aside
       aria-label="Primary"
@@ -140,7 +142,7 @@ function Sidebar({ groups, home, collapsed, onToggle, unread }: { groups: NavGro
             <ul className="space-y-0.5">
               {g.items.map((it) => (
                 <li key={it.href}>
-                  <SideLink item={it} active={isActive(pathname, it)} collapsed={collapsed} badge={it.href === "/inbox" ? unread : undefined} />
+                  <SideLink item={it} active={it.href === current} collapsed={collapsed} badge={it.href === "/inbox" ? unread : undefined} />
                 </li>
               ))}
             </ul>
@@ -260,16 +262,29 @@ function PaletteBody({ onClose, groups }: { onClose: () => void; groups: NavGrou
 
 function ClientContext() {
   const { role, workspaces, activeWorkspaceId, setActiveWorkspace } = useUserState();
+  const pathname = usePathname();
   if (role !== "realtor" || workspaces.length === 0) return null;
+  // Inside a client's workspace, that workspace IS the context: show it, don't offer a
+  // second, possibly different client that page actions could be confused with.
+  const m = pathname.match(/^\/workspace\/([^/]+)/);
+  if (m) {
+    const ws = workspaces.find((w) => w.id === decodeURIComponent(m[1]!));
+    return ws ? (
+      <p className="hidden max-w-[16rem] items-center gap-2 truncate text-sm lg:flex">
+        <span className="text-muted">Client</span>
+        <span className="truncate font-medium text-ink">{ws.clientName}</span>
+      </p>
+    ) : null;
+  }
   return (
     <label className="hidden items-center gap-2 text-sm lg:flex">
-      <span className="text-muted">Client</span>
+      <span className="text-muted">Client focus</span>
       <select
         value={activeWorkspaceId ?? ""}
         onChange={(e) => setActiveWorkspace(e.target.value || null)}
         className="h-9 max-w-[14rem] rounded-sm border border-line-strong bg-surface px-2 text-sm text-ink"
       >
-        <option value="">None selected</option>
+        <option value="">All clients</option>
         {workspaces.map((w) => (
           <option key={w.id} value={w.id}>
             {w.clientName}
@@ -320,13 +335,14 @@ function MobileNav({ groups, mobile, unread }: { groups: NavGroup[]; mobile: str
   const items = allItems(groups);
   const primary = mobile.map((h) => items.find((i) => i.href === h)).filter(Boolean) as NavItem[];
   const rest = items.filter((i) => !mobile.includes(i.href));
-  const moreActive = rest.some((i) => isActive(pathname, i));
+  const current = activeHref(pathname, items);
+  const moreActive = rest.some((i) => i.href === current);
   return (
     <>
       <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] md:hidden print:hidden">
         <ul className="grid grid-cols-5">
           {primary.map((it) => {
-            const active = isActive(pathname, it);
+            const active = it.href === current;
             const Icon = it.icon;
             return (
               <li key={it.href}>
@@ -368,7 +384,7 @@ function MobileNav({ groups, mobile, unread }: { groups: NavGroup[]; mobile: str
                 <Link
                   href={it.href}
                   onClick={() => setMore(false)}
-                  className={cn("flex min-h-12 items-center gap-2.5 rounded-sm border border-line px-3 text-sm font-medium", isActive(pathname, it) ? "bg-selected text-selected-text" : "text-ink hover:bg-surface-2")}
+                  className={cn("flex min-h-12 items-center gap-2.5 rounded-sm border border-line px-3 text-sm font-medium", it.href === current ? "bg-selected text-selected-text" : "text-ink hover:bg-surface-2")}
                 >
                   <Icon size={18} aria-hidden /> {it.label}
                 </Link>
@@ -403,6 +419,12 @@ export function AppFooter() {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { role } = useUserState();
+  const hydrated = useHydrated();
+  const pathname = usePathname();
+  const agentOnly = isAgentOnlyPath(pathname);
+  const buyerOnAgentPage = hydrated && role !== "realtor" && agentOnly;
+  // Until this browser's role is known, don't flash agent metrics on agent-only pages.
+  const holdAgentPage = !hydrated && agentOnly;
   const { groups, mobile, home } = navFor(role);
   const [collapsed, toggle] = useCollapsed();
   const [cmd, setCmd] = React.useState(false);
@@ -429,7 +451,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <TopBar onSearch={() => setCmd(true)} unread={unread} home={home} />
         <TrialBar />
         <main id="main" className="min-w-0 flex-1">
-          {children}
+          {buyerOnAgentPage ? <AgentOnlyNotice /> : holdAgentPage ? null : children}
         </main>
         <AppFooter />
         <div className="h-16 md:hidden" aria-hidden />
