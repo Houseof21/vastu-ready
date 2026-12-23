@@ -34,7 +34,7 @@ export const AGENT_NAV: NavGroup[] = [
     label: "Workspace",
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/feed", label: "Discover", icon: Compass, match: ["/search"] },
+      { href: "/feed", label: "Discover", icon: Compass, match: ["/search", "/property"] },
       { href: "/hot-sheet", label: "Hot Sheet", icon: Flame },
       { href: "/clients", label: "Clients", icon: Users, match: ["/workspace", "/team/clients"] },
       { href: "/searches", label: "Saved searches", icon: BookmarkCheck },
@@ -44,7 +44,7 @@ export const AGENT_NAV: NavGroup[] = [
   {
     label: "Tools",
     items: [
-      { href: "/analyze", label: "Intelligence", icon: FileSearch, match: ["/property", "/report"] },
+      { href: "/analyze", label: "Intelligence", icon: FileSearch, match: ["/report"] },
       { href: "/verify", label: "Verify", icon: ClipboardCheck },
       { href: "/tours", label: "Showings", icon: CalendarClock },
       { href: "/new-construction", label: "New construction", icon: Building2, match: ["/builders"] },
@@ -67,7 +67,7 @@ export const BUYER_NAV: NavGroup[] = [
     label: "Workspace",
     items: [
       { href: "/home", label: "My workspace", icon: Home, match: ["/workspace"] },
-      { href: "/feed", label: "Discover", icon: Compass, match: ["/search"] },
+      { href: "/feed", label: "Discover", icon: Compass, match: ["/search", "/property"] },
       { href: "/tours", label: "Tours", icon: CalendarClock },
       { href: "/inbox", label: "Activity", icon: Bell },
       { href: "/saved", label: "Saved homes", icon: Bookmark },
@@ -77,7 +77,7 @@ export const BUYER_NAV: NavGroup[] = [
   {
     label: "Tools",
     items: [
-      { href: "/analyze", label: "Analyze a home", icon: FileSearch, match: ["/property", "/report"] },
+      { href: "/analyze", label: "Analyze a home", icon: FileSearch, match: ["/report"] },
       { href: "/compare", label: "Compare", icon: GitCompare },
       { href: "/preferences", label: "Preferences", icon: SlidersHorizontal, match: ["/intake"] },
       { href: "/settings", label: "Settings", icon: Settings, match: ["/pricing"] },

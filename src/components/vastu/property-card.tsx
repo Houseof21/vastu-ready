@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import { Bed, Bath, Ruler, Trees, Car, Compass } from "lucide-react";
 import type { Property } from "@/domain/property";
@@ -8,6 +10,12 @@ import { Card } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { PropertyImage } from "./property-image";
 import { VerdictBadge } from "./badges";
+import { useHasCustomPreferences } from "@/lib/use-scored";
+import { useActiveProfile } from "@/lib/active-profile";
+import { useEvidenceFn } from "@/lib/use-evidence";
+import { useNow } from "@/lib/use-matches";
+import { evaluateMatch } from "@/domain/match";
+import { MatchSummary } from "@/components/ui/status";
 import { SaveButton, CompareButton } from "./actions";
 import { AddToWorkspaceButton } from "@/components/workspace/add-to-workspace";
 import { scoreColor } from "./status";
@@ -39,16 +47,28 @@ export function PropertyCard({
 }) {
   const facing = p.vastu.facingDirection.value;
   const href = `/property/${p.id}`;
+  // Personal scores only for a profile the user saved; otherwise show the honest
+  // match status from their approved requirements (or nothing personal at all).
+  const custom = useHasCustomPreferences();
+  const profile = useActiveProfile();
+  const evidenceFn = useEvidenceFn();
+  const now = useNow();
+  const match = !custom && profile.approved && profile.criteria.rules.length ? evaluateMatch(profile.criteria, evidenceFn(p), { now }) : null;
+  const showVastu = custom || !profile.approved || profile.criteria.vastuEnabled;
   return (
     <Card className="group flex flex-col overflow-hidden transition-shadow hover:shadow-md">
       <Link href={href} className="relative block aspect-[16/10] overflow-hidden">
         <PropertyImage imageKey={p.heroImage || p.id} alt={`${p.address.line1}, ${p.address.neighborhood}`} />
-        <div className="absolute left-3 top-3">
-          <VerdictBadge level={a.verdict.level} />
-        </div>
-        <div className="absolute right-3 top-3 rounded-pill bg-ink/80 px-2.5 py-1 text-xs font-semibold text-canvas backdrop-blur">
-          Overall {a.scores.overall}
-        </div>
+        {custom ? (
+          <>
+            <div className="absolute left-3 top-3">
+              <VerdictBadge level={a.verdict.level} />
+            </div>
+            <div className="absolute right-3 top-3 rounded-pill bg-ink/80 px-2.5 py-1 text-xs font-semibold text-canvas backdrop-blur">
+              Overall {a.scores.overall}
+            </div>
+          </>
+        ) : null}
       </Link>
 
       <div className="flex flex-1 flex-col p-5">
@@ -72,13 +92,15 @@ export function PropertyCard({
           <span className="inline-flex items-center gap-1"><Car size={13} aria-hidden />{formatDriveTime(p.driveMinutes)}</span>
         </div>
 
-        <div className="mt-4 grid grid-cols-3 gap-2 rounded-md border border-line-2 bg-surface-2 py-3">
-          <MiniScore label="Vastu" score={a.scores.vastu} />
-          <MiniScore label="Match" score={a.scores.personalMatch} />
+        {match ? <MatchSummary match={match} className="mt-3" /> : null}
+
+        <div className={`mt-4 grid gap-2 rounded-md border border-line-2 bg-surface-2 py-3 ${[showVastu, custom, true].filter(Boolean).length === 3 ? "grid-cols-3" : [showVastu, custom].some(Boolean) ? "grid-cols-2" : "grid-cols-1"}`}>
+          {showVastu ? <MiniScore label="Vastu" score={a.scores.vastu} /> : null}
+          {custom ? <MiniScore label="Match" score={a.scores.personalMatch} /> : null}
           <MiniScore label="Value" score={a.scores.value} />
         </div>
 
-        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-2">{a.verdict.headline}</p>
+        {custom ? <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-ink-2">{a.verdict.headline}</p> : null}
 
         <div className="mt-4 flex flex-wrap items-center gap-2 pt-1">
           <ButtonLink href={href} variant="primary" size="sm">

@@ -5,7 +5,8 @@ describe("navigation context", () => {
   it("highlights exactly one item, the most specific match", () => {
     const agent = allItems(navFor("realtor").groups);
     expect(activeHref("/workspace/ws-1", agent)).toBe("/clients");
-    expect(activeHref("/property/p-1", agent)).toBe("/analyze");
+    expect(activeHref("/property/p-1", agent)).toBe("/feed");
+    expect(activeHref("/report/p-1", agent)).toBe("/analyze");
     expect(activeHref("/pricing", agent)).toBe("/settings");
     expect(activeHref("/nowhere", agent)).toBeNull();
     const buyer = allItems(navFor("buyer").groups);

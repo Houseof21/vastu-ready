@@ -14,7 +14,7 @@ import { PropertyImage } from "@/components/vastu/property-image";
 import { SaveButton, CompareButton } from "@/components/vastu/actions";
 import { AddToWorkspaceButton } from "@/components/workspace/add-to-workspace";
 import { useCatalog } from "@/components/providers/catalog";
-import { useUserState, COMPARE_LIMIT } from "@/components/providers/user-state";
+import { useHydrated, useUserState, COMPARE_LIMIT } from "@/components/providers/user-state";
 import { useAllProperties } from "@/lib/use-scored";
 import { useMatches, type Matched } from "@/lib/use-matches";
 import { useEvidenceFn } from "@/lib/use-evidence";
@@ -179,12 +179,23 @@ export function Discover() {
   const [view, setView] = React.useState<View>("grid");
   const loaded = React.useRef(false);
 
+  const hydrated = useHydrated();
+  const [startedFrom, setStartedFrom] = React.useState<string | null>(null);
   React.useEffect(() => {
-    if (loaded.current) return;
+    if (loaded.current || !hydrated) return;
     loaded.current = true;
-    const d = loadDraft();
+    let d = loadDraft();
+    // A buyer with no filters yet starts from their saved search (e.g. from the
+    // interview). Edits here are a one-off refinement and never change that profile.
+    if (!d.rules.length && role !== "realtor") {
+      const own = [...savedSearches].filter((x) => criteriaOf(x).rules.length).sort((a, b) => (b.updatedAt ?? 0) - (a.updatedAt ?? 0))[0];
+      if (own) {
+        d = criteriaOf(own);
+        queueMicrotask(() => setStartedFrom(own.name));
+      }
+    }
     queueMicrotask(() => setCriteria(d));
-  }, []);
+  }, [hydrated, role, savedSearches]);
   React.useEffect(() => {
     if (!loaded.current) return;
     try {
@@ -295,6 +306,12 @@ export function Discover() {
             </button>
           </li>
         </ul>
+      ) : null}
+
+      {startedFrom ? (
+        <p className="mt-4 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink-2" role="status">
+          Started from your saved search <span className="font-medium text-ink">“{startedFrom}”</span>. Changing filters here won&apos;t change it.
+        </p>
       ) : null}
 
       {/* Toolbar */}

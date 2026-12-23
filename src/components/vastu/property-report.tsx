@@ -27,14 +27,32 @@ import { HOME_TYPE_LABEL } from "@/domain/labels";
 import { dataCoverage } from "@/domain/coverage";
 import { DIRECTION_LABEL } from "@/domain/directions";
 import { useHasCustomPreferences } from "@/lib/use-scored";
+import { useActiveProfile } from "@/lib/active-profile";
+import { useEvidenceFn } from "@/lib/use-evidence";
+import { useNow } from "@/lib/use-matches";
+import { evaluateMatch } from "@/domain/match";
+import { MatchSummary } from "@/components/ui/status";
 
 /**
- * Which profile the scores use. Without saved preferences, scores come from the
- * built-in sample buyer profile; say so rather than presenting them as the visitor's fit.
+ * Fit summary from the one active, approved profile (the buyer's saved search or the
+ * focused client's saved requirements). Without one, no personal fit is computed:
+ * sample or unrelated profiles never score this home for anyone.
  */
-function ProfileSource() {
-  const custom = useHasCustomPreferences();
+function FitSummary({ property, custom }: { property: Property; custom: boolean }) {
+  const profile = useActiveProfile();
+  const evidenceFn = useEvidenceFn();
+  const now = useNow();
   const { role } = useUserState();
+  if (profile.approved && profile.criteria.rules.length) {
+    const m = evaluateMatch(profile.criteria, evidenceFn(property), { now });
+    return (
+      <div className="mb-3 rounded-lg border border-line bg-surface px-4 py-3">
+        <p className="text-xs text-muted">Checked against {profile.source}</p>
+        <MatchSummary match={m} max={3} className="mt-1" />
+        <a href="#match" className="mt-1 inline-flex min-h-10 items-center text-sm font-medium text-action hover:underline">See every requirement →</a>
+      </div>
+    );
+  }
   if (custom) {
     return (
       <p className="mb-3 text-sm text-ink-2">
@@ -46,14 +64,14 @@ function ProfileSource() {
   return (
     <div className="mb-3 rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm text-ink-2">
       <p>
-        <span className="font-semibold text-ink">Scored against a sample buyer profile (fictional),</span> not yours.
+        <span className="font-semibold text-ink">No personal fit yet.</span>{" "}
         {role === "realtor"
-          ? " A client's own requirements are checked in the requirements section below."
-          : " Set your preferences to see your real fit."}
+          ? "Pick a client in “Client focus” to check this home against their saved requirements."
+          : "Answer a few questions about the home you want and we'll show exactly how this one fits."}
       </p>
       {role === "realtor" ? null : (
-        <Link href="/preferences" className="mt-1 inline-flex min-h-10 items-center font-medium text-action hover:underline">
-          Set my preferences →
+        <Link href="/intake" className="mt-1 inline-flex min-h-10 items-center font-medium text-action hover:underline">
+          Start (about 3 minutes) →
         </Link>
       )}
     </div>
@@ -72,6 +90,12 @@ export function PropertyReport({
   const router = useRouter();
   const { removeProperty } = useUserState();
   const ai = recommendationResult({ property: p, analysis: a, prefs });
+  // Personal scores (overall, personal fit, verdict, advisor) exist only for a profile
+  // the user saved themselves; otherwise they'd describe the sample buyer, not anyone real.
+  const custom = useHasCustomPreferences();
+  const profile = useActiveProfile();
+  // Vastu stays optional: hidden when the active approved profile has it switched off.
+  const showVastu = custom || !profile.approved || profile.criteria.vastuEnabled;
   const isManual = p.source === "manual";
   // GIS/address homes are stored like manual entries and can be edited to add
   // the facts county data doesn't carry (beds, baths, lot).
@@ -134,7 +158,7 @@ export function PropertyReport({
         <div className="flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <VerdictBadge level={a.verdict.level} />
+              {custom ? <VerdictBadge level={a.verdict.level} /> : null}
               {p.newConstruction ? <Badge tone="info">New construction</Badge> : null}
               {isManual ? <Badge tone="neutral">Your entry</Badge> : null}
             </div>
@@ -219,14 +243,14 @@ export function PropertyReport({
 
       {/* Scores */}
       <div>
-        <ProfileSource />
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <FitSummary property={p} custom={custom} />
+        <div className={`grid gap-3 ${custom ? (showVastu ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3") : showVastu ? "grid-cols-2" : "grid-cols-1 sm:max-w-xs"}`}>
           {[
-            { label: "Overall match", v: a.scores.overall },
-            { label: "Vastu", v: a.scores.vastu },
-            { label: "Personal fit", v: a.scores.personalMatch },
+            custom ? { label: "Overall match", v: a.scores.overall } : null,
+            showVastu ? { label: "Vastu", v: a.scores.vastu } : null,
+            custom ? { label: "Personal fit", v: a.scores.personalMatch } : null,
             { label: "Value", v: a.scores.value },
-          ].map((s) => (
+          ].filter((x): x is { label: string; v: number } => x !== null).map((s) => (
             <Card key={s.label}>
               <CardBody className="flex flex-col items-center gap-1 p-4">
                 <ScoreRing score={s.v} label={s.label} size={84} />
@@ -235,8 +259,10 @@ export function PropertyReport({
           ))}
         </div>
         <p className="mt-2 text-center text-xs text-muted">
-          Overall match is weighted by your priorities and capped by dealbreakers and unmet requirements —
-          not a simple average. Expand any Vastu category below to see its evidence and rule.
+          {custom
+            ? "Overall match is weighted by your priorities and capped by dealbreakers and unmet requirements — not a simple average. "
+            : "Value compares the price with sample nearby sales. "}
+          {showVastu ? "Expand any Vastu category below to see its evidence and rule." : null}
         </p>
 
         {/* Data coverage — shown separately from Vastu alignment */}
@@ -258,6 +284,7 @@ export function PropertyReport({
       {/* Main grid */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] [&>*]:min-w-0">
         <div className="space-y-6">
+          {custom ? (
           <Card>
             <CardBody>
               <div className="flex items-center justify-between gap-3">
@@ -284,7 +311,9 @@ export function PropertyReport({
               ) : null}
             </CardBody>
           </Card>
+          ) : null}
 
+          {showVastu ? (
           <Card>
             <CardBody>
               <div className="flex items-center justify-between">
@@ -302,6 +331,7 @@ export function PropertyReport({
               </div>
             </CardBody>
           </Card>
+          ) : null}
 
           <Card>
             <CardBody>
@@ -337,6 +367,7 @@ export function PropertyReport({
             </Card>
           ) : null}
 
+          {showVastu ? (
           <Card>
             <CardBody>
               <Eyebrow>Correctability</Eyebrow>
@@ -349,6 +380,7 @@ export function PropertyReport({
               </div>
             </CardBody>
           </Card>
+          ) : null}
 
           <Card>
             <CardBody>

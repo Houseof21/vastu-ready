@@ -4,11 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import type { Property } from "@/domain/property";
 import { evaluateMatch, type RuleOutcome } from "@/domain/match";
-import { sanitizeCriteria, emptyCriteria, criteriaOf, type SearchCriteria } from "@/domain/criteria";
+import { useActiveProfile } from "@/lib/active-profile";
 import type { EvidenceSource } from "@/domain/evidence";
 import { useEvidenceFn } from "@/lib/use-evidence";
 import { useNow } from "@/lib/use-matches";
-import { useUserState } from "@/components/providers/user-state";
 import { EvidenceIndicator, MatchSummary } from "@/components/ui/status";
 import { cn } from "@/lib/cn";
 
@@ -37,38 +36,19 @@ const OUTCOME: Record<RuleOutcome, { label: string; cls: string }> = {
   conflict: { label: "Sources conflict", cls: "text-review" },
 };
 
-function useActiveCriteria(): { criteria: SearchCriteria; source: string } {
-  const { role, workspaces, activeWorkspaceId, savedSearches } = useUserState();
-  const [draft, setDraft] = React.useState<SearchCriteria>(emptyCriteria);
-  React.useEffect(() => {
-    let d = emptyCriteria();
-    try {
-      const raw = localStorage.getItem("vastu-ready:search-draft:v2");
-      if (raw) d = sanitizeCriteria(JSON.parse(raw));
-    } catch {
-      /* none */
-    }
-    queueMicrotask(() => setDraft(d));
-  }, []);
-  const client = role === "realtor" ? workspaces.find((w) => w.id === activeWorkspaceId) : undefined;
-  const linked = client ? savedSearches.find((s) => s.workspaceId === client.id) : undefined;
-  if (linked) return { criteria: criteriaOf(linked), source: `${client!.clientName}'s saved requirements` };
-  return { criteria: draft, source: "your current Discover requirements" };
-}
-
 /**
  * Required criteria for this home: result, evidence state, source and date, with a
  * route to verify anything unknown. The hard-match status is shown on its own, never
  * blended into a score.
  */
 export function RequirementsTable({ property }: { property: Property }) {
-  const { criteria, source } = useActiveCriteria();
+  const { criteria, source } = useActiveProfile();
   const evidenceFn = useEvidenceFn();
   const now = useNow();
   if (!criteria.rules.length) {
     return (
       <p className="text-sm text-ink-2">
-        No requirements set yet. <Link href="/feed" className="font-medium text-action underline-offset-2 hover:underline">Set them in Discover</Link> to see exactly how this home fits.
+        No requirements set yet. <Link href="/intake" className="font-medium text-action underline-offset-2 hover:underline">Answer a few questions</Link> or <Link href="/feed" className="font-medium text-action underline-offset-2 hover:underline">set filters in Discover</Link> to see exactly how this home fits.
       </p>
     );
   }
