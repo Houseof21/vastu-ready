@@ -73,7 +73,7 @@ export const FEEDBACK_EMAIL: string | null = process.env.NEXT_PUBLIC_FEEDBACK_EM
 
 export function feedbackHref(context: string): string | null {
   if (!FEEDBACK_EMAIL) return null;
-  const subject = encodeURIComponent("Vastu Ready trial feedback");
+  const subject = encodeURIComponent("Revasa trial feedback");
   const body = encodeURIComponent(
     `What I liked:\n\n\nWhat was confusing or missing:\n\n\nWould I pay for this? Which plan?\n\n\n(Sent from: ${context})`,
   );

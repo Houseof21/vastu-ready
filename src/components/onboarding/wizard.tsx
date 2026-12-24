@@ -88,7 +88,7 @@ export function OnboardingWizard() {
 
       {step === 0 ? (
         <section className="space-y-6">
-          <h2 className="font-display text-2xl font-semibold text-ink">Who&apos;s using Vastu Ready?</h2>
+          <h2 className="font-display text-2xl font-semibold text-ink">Who&apos;s using Revasa?</h2>
           <div className="space-y-2">
             {([
               { r: "buyer" as const, title: "I'm a home buyer", desc: "Find a home that matches your needs and Vastu preferences." },

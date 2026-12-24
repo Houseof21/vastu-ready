@@ -1,4 +1,4 @@
-# Vastu Ready — Assumptions & decisions
+# Revasa — Assumptions & decisions
 
 Documented so they're easy to revisit as the product grows.
 
@@ -94,4 +94,4 @@ Documented so they're easy to revisit as the product grows.
 - Real maps adapter (Mapbox/Google) behind `MapsProvider`; real comps/AVM feed.
 - Floor-plan OCR/auto-zone-detection (would surface as clearly-labeled,
   unconfirmed suggestions the buyer confirms).
-- Stripe gating on `account_tier`; "Vastu Ready Verified" badge issuance.
+- Stripe gating on `account_tier`; "Revasa Verified" badge issuance.

@@ -1,6 +1,6 @@
-# Vastu Ready — Architecture
+# Revasa — Architecture
 
-Vastu Ready is an AI-powered real-estate *discovery* app: it reads every listing
+Revasa is an AI-powered real-estate *discovery* app: it reads every listing
 through a buyer's priorities and Vastu principles and returns a clear verdict —
 tour it, or pass — with the reasoning and the data provenance behind it.
 
@@ -100,4 +100,4 @@ client. Schema + RLS live in `supabase/migrations/0001_init.sql`.
 
 `account_tier` enum (`free`, `premium_buyer`, `realtor_pro`, `professional_report`,
 `builder`) is on the `users` table, ready for Stripe-gated features. A
-"Vastu Ready Verified" badge is a placeholder in the component layer.
+"Revasa Verified" badge is a placeholder in the component layer.

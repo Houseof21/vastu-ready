@@ -51,7 +51,7 @@ export function PrintableReport({ id }: { id: string }) {
 
       {p.isDemo ? <p className="mb-4 border border-line px-3 py-2 text-xs font-semibold uppercase tracking-wide text-ink">Fictional demo home — not a real listing</p> : null}
       <header className="border-b border-line pb-4">
-        <p className="text-xs uppercase tracking-wider text-forest">{realtorProfile?.brokerage || "Prepared with Vastu Ready"}</p>
+        <p className="text-xs uppercase tracking-wider text-forest">{realtorProfile?.brokerage || "Prepared with Revasa"}</p>
         <h1 className="mt-1 font-display text-3xl font-semibold text-ink">{p.address.line1}</h1>
         <p className="text-ink-2">{p.address.city}, {p.address.state} {p.address.zip}</p>
         <p className="mt-2 text-sm text-ink-2">

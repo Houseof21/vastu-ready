@@ -1,5 +1,5 @@
 /**
- * Core domain types for Vastu Ready.
+ * Core domain types for Revasa.
  *
  * TRUST PRINCIPLE (critical): the app must never present inferred data as
  * verified fact. Every meaningful property attribute is wrapped in a

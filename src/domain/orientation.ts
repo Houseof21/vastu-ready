@@ -2,7 +2,7 @@ import type { Cardinal8 } from "./types";
 import { CARDINALS } from "./types";
 
 /**
- * Orientation math for Vastu Ready.
+ * Orientation math for Revasa.
  *
  * CONVENTION (never reversed): "entrance-facing direction" is the direction a
  * person faces while standing INSIDE the home at the main entrance and looking

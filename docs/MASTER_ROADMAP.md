@@ -1,4 +1,6 @@
 # Vastu Ready — Master Roadmap & Checklist
+> **2026-12-23: product renamed to Revasa** (formerly Vastu Ready). Visible name, icons, emails and mobile app ids (`com.revasa.app`) changed; route paths, stored browser keys (`vastu-ready:*`), database names, the Vercel/GitHub project names and the scoring methodology id were intentionally kept. Trademark clearance pending.
+
 
 Source of truth for the master product brief (Vastu_Ready_Master_Claude_Prompt.md).
 Status legend: ✅ implemented + tested · 🟡 partial · 🔌 built, blocked on keys/approval ·

@@ -1,4 +1,4 @@
-# Switching Vastu Ready on — setup checklist
+# Switching Revasa on — setup checklist
 
 Every integration is dormant until its keys exist; Settings → **Integrations**
 shows what's on (booleans only, never values). All variables go in
@@ -62,7 +62,7 @@ shows what's on (booleans only, never values). All variables go in
 ## 4. Saved-search email alerts
 1. Resend: create an API key; verify your sending domain.
 2. Vercel env: `RESEND_API_KEY`, `ALERTS_FROM_EMAIL` (e.g.
-   `Vastu Ready <alerts@yourdomain.com>`), `CRON_SECRET` (any long random string).
+   `Revasa <alerts@yourdomain.com>`), `CRON_SECRET` (any long random string).
 3. `vercel.json` schedules three daily jobs (UTC): `/api/cron/mls-sync` 11:00,
    `/api/cron/facing` 11:30, `/api/cron/alerts` 12:00. All require `CRON_SECRET`.
    Vercel Hobby allows daily crons only; on Pro you can make it hourly so

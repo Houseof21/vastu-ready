@@ -87,7 +87,7 @@ function src<T>(label: string, attr: VastuAttribute<T>, render: (v: T) => string
   };
 }
 
-// Zone favorability maps (Vastu Ready balanced methodology).
+// Zone favorability maps (balanced methodology; id keeps its original name for stored reports).
 const KITCHEN_FAV: Record<Zone, number> = { SE: 95, NW: 82, W: 66, E: 75, S: 60, SW: 60, N: 55, NE: 45, CENTER: 42 };
 const PRIMARY_FAV: Record<Zone, number> = { SW: 95, S: 82, W: 78, NW: 70, SE: 62, E: 58, N: 56, NE: 46, CENTER: 50 };
 const BATH_FAV: Record<Zone, number> = { NW: 82, W: 80, S: 78, SW: 70, SE: 62, E: 58, N: 56, NE: 40, CENTER: 40 };

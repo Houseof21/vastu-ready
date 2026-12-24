@@ -22,7 +22,7 @@ export function zoneLabel(zone: Zone): string {
 }
 
 /**
- * Favorability (0..100) of a facing/entrance direction under the Vastu Ready
+ * Favorability (0..100) of a facing/entrance direction under the Revasa
  * balanced methodology. North/Northeast/East are most favored; South/Southwest
  * carry the most considerations. This is a cultural/traditional framework, not
  * a prediction of outcomes.

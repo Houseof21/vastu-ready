@@ -1,4 +1,4 @@
-# MLS field mapping (RESO Data Dictionary → Vastu Ready)
+# MLS field mapping (RESO Data Dictionary → Revasa)
 
 Adapter: `src/providers/mls/reso.ts` (server-only). Standard names below were checked
 against the RESO Data Dictionary wiki (2026-12-18). **Whether Doorify MLS populates each

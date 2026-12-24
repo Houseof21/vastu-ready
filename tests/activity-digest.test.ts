@@ -19,7 +19,7 @@ describe("workspace activity digest", () => {
     expect(buildDigests([ev({ at: now - 1000 })], [pref], [], [], now)).toEqual([]);
   });
   it("email has a count and link, never listing details", () => {
-    const m = digestEmail({ userId: "u1", clientId: "c<1>", count: 3, newestAt: 1 }, "https://app.example/", "Vastu Ready");
+    const m = digestEmail({ userId: "u1", clientId: "c<1>", count: 3, newestAt: 1 }, "https://app.example/", "Revasa");
     expect(m.subject).toBe("3 new updates in your shared home search");
     expect(m.html).toContain("https://app.example/workspace/c%3C1%3E");
     expect(m.html).not.toContain("<1>");

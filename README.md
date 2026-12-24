@@ -1,4 +1,4 @@
-# Vastu Ready
+# Revasa
 
 An AI-powered real-estate **discovery** app — Zillow meets an intelligent Vastu +
 lifestyle advisor. Every listing gets a clear verdict (*tour this one* / *I'd
@@ -67,7 +67,7 @@ env vars (demo mode), so a first deploy works immediately.
 
 ## A note on Vastu
 
-Vastu is a traditional architectural and cultural framework. Vastu Ready's scores
+Vastu is a traditional architectural and cultural framework. Revasa's scores
 reflect alignment with those principles and your stated preferences — they are
 **not** a prediction of financial, health, or life outcomes. Inferred details are
 always labeled and should be independently verified before you make an offer.

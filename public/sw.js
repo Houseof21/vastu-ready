@@ -1,4 +1,4 @@
-/* Vastu Ready service worker.
+/* Revasa service worker.
  * - Offline: navigations that fail show /offline.html (cached at install). Nothing else is cached,
  *   so listings and workspace data are never served stale from the cache.
  * - Push: shows a short, generic notice and opens the linked page in the app. Payloads never
@@ -29,7 +29,7 @@ self.addEventListener("push", (event) => {
   } catch (e) {
     data = {};
   }
-  const title = typeof data.title === "string" ? data.title.slice(0, 80) : "Vastu Ready";
+  const title = typeof data.title === "string" ? data.title.slice(0, 80) : "Revasa";
   const body = typeof data.body === "string" ? data.body.slice(0, 160) : "You have new activity.";
   const url = typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/inbox";
   event.waitUntil(

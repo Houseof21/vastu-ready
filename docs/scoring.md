@@ -1,4 +1,4 @@
-# Vastu Ready — Scoring methodology
+# Revasa — Scoring methodology
 
 All scoring is **deterministic**: no randomness, no time, no IO, no LLM. The same
 inputs always produce the same scores, which makes results reproducible and

@@ -9,8 +9,8 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const serverUrl = process.env.CAP_SERVER_URL || "https://vastu-ready.vercel.app";
 
 const config: CapacitorConfig = {
-  appId: process.env.CAP_APP_ID || "com.vastuready.app",
-  appName: "Vastu Ready",
+  appId: process.env.CAP_APP_ID || "com.revasa.app",
+  appName: "Revasa",
   webDir: "mobile/www",
   server: {
     url: `${serverUrl}/home?source=app`,

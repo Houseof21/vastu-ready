@@ -34,7 +34,7 @@ export default async function AgentPublicPage({ params }: { params: Promise<{ sl
           </p>
           <LeadForm slug={page.slug} demo={demo} />
         </div>
-        <p className="mt-6 text-xs text-muted">Powered by Vastu Ready. Your details go only to this agent.</p>
+        <p className="mt-6 text-xs text-muted">Powered by Revasa. Your details go only to this agent.</p>
       </div>
     </main>
   );

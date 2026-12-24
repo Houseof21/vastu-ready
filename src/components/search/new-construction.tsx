@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Card, CardBody, Badge } from "@/components/ui/primitives";
-import { useUserState } from "@/components/providers/user-state";
+import { useHydrated, useUserState } from "@/components/providers/user-state";
 import { useClientProfiles } from "@/lib/use-evidence";
 import { useNow } from "@/lib/use-matches";
 import { criteriaOf, describeCriteria, emptyCriteria, sanitizeCriteria } from "@/domain/criteria";
@@ -16,6 +16,22 @@ import { formatUsd } from "@/lib/format";
  * buildability and installed facing; prices are itemized estimates with a date.
  */
 export function NewConstruction() {
+  // Results depend on the current time (inventory age, "as of" date in the
+  // viewer's time zone), so render them only in the browser to avoid a
+  // server/client mismatch around midnight or across time zones.
+  const hydrated = useHydrated();
+  if (!hydrated) {
+    return (
+      <div>
+        <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">New construction</h1>
+        <p className="mt-4 text-sm text-muted" role="status">Loading builder options…</p>
+      </div>
+    );
+  }
+  return <NewConstructionInner />;
+}
+
+function NewConstructionInner() {
   const { savedSearches } = useUserState();
   const clients = useClientProfiles();
   const now = useNow();

@@ -1,4 +1,4 @@
-package com.vastuready.app;
+package com.revasa.app;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -6,7 +6,7 @@
  *  - listedAt        when the listing went on market, WITH precision + provenance.
  *                    Date-only feeds stay date-only; never invented minute times.
  *  - modifiedAt      source modification time — NEVER used to rank as "new".
- *  - firstObservedAt when Vastu Ready first ingested the listing.
+ *  - firstObservedAt when Revasa first ingested the listing.
  *  - lastObservedAt  last successful sync that saw it.
  *
  * Events are derived only from OBSERVED transitions between snapshots. A missing

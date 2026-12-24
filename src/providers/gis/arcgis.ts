@@ -91,7 +91,7 @@ async function geocodeNominatim(address: string): Promise<GeocodeResult | null> 
     const res = await fetch(`https://nominatim.openstreetmap.org/search?${qs}`, {
       signal: ctrl.signal,
       // Nominatim requires an identifying User-Agent.
-      headers: { "User-Agent": "VastuReady/1.0 (address orientation lookup)", Accept: "application/json" },
+      headers: { "User-Agent": "Revasa/1.0 (address orientation lookup)", Accept: "application/json" },
       cache: "no-store",
     });
     if (!res.ok) return null;

@@ -30,7 +30,7 @@ async function sendEmail(to: string, msg: { subject: string; html: string; text:
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      from: process.env.ALERTS_FROM_EMAIL || "Vastu Ready <alerts@resend.dev>",
+      from: process.env.ALERTS_FROM_EMAIL || "Revasa <alerts@resend.dev>",
       to: [to],
       subject: msg.subject,
       html: msg.html,

@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Vastu Ready</string>
-    <string name="title_activity_main">Vastu Ready</string>
-    <string name="package_name">com.vastuready.app</string>
-    <string name="custom_url_scheme">com.vastuready.app</string>
+    <string name="app_name">Revasa</string>
+    <string name="title_activity_main">Revasa</string>
+    <string name="package_name">com.revasa.app</string>
+    <string name="custom_url_scheme">com.revasa.app</string>
 </resources>

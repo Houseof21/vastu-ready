@@ -1,4 +1,4 @@
-# Vastu Ready — Data model
+# Revasa — Data model
 
 Schema: `supabase/migrations/0001_init.sql`. Postgres via Supabase, with Row Level
 Security on every user-owned table.

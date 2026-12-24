@@ -1,4 +1,4 @@
-# Vastu Ready — Design system
+# Revasa — Design system
 
 Architectural minimalism: warm porcelain canvas, ink green, jade action, hairline
 dividers, restrained radii. Source of truth for the code: `src/app/globals.css`
@@ -6,7 +6,7 @@ dividers, restrained radii. Source of truth for the code: `src/app/globals.css`
 `src/components/shell/*` (primitives and shell).
 
 ## Brand
-- Working name **Vastu Ready**. Candidate names are not approved; change
+- Working name **Revasa**. Candidate names are not approved; change
   `src/config/brand.ts` only — never routes, database names or billing objects.
 - `identityStatus: "provisional"`. The mark is a typographic monogram tile
   (`BrandMark`) plus a Manrope wordmark (`Wordmark`). Replace in one place when an
