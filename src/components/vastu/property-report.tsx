@@ -71,7 +71,7 @@ function FitSummary({ property, custom }: { property: Property; custom: boolean 
       </p>
       {role === "realtor" ? null : (
         <Link href="/intake" className="mt-1 inline-flex min-h-10 items-center font-medium text-action hover:underline">
-          Start (about 3 minutes) →
+          Start (about 5 minutes) →
         </Link>
       )}
     </div>

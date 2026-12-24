@@ -59,3 +59,29 @@ describe("intake v3 — new questions", () => {
     expect(x.wishlist).toEqual([{ key: "island", need: "preferred" }]);
   });
 });
+
+describe("intake v3 — family & multigenerational", () => {
+  it("'at least N bedrooms on the main level' is a must-have and can raise the guest-room count", () => {
+    const r = (p: Partial<IntakeAnswers>) => intakeToCriteria(base(p)).criteria.rules.find((x) => x.field === "bedroomsMain");
+    expect(r({ mainBedsMin: 2 })).toMatchObject({ mode: "required", test: { kind: "range", min: 2 } });
+    expect(r({ primaryOnMain: "required", guestOnMain: "preferred", mainBedsMin: 3 })).toMatchObject({ mode: "required", test: { min: 3 } });
+    expect(r({ primaryOnMain: "required", guestOnMain: "preferred", mainBedsMin: 1 })).toMatchObject({ mode: "preferred", test: { min: 2 } });
+    expect(r({ stories: "one", mainBedsMin: 2 })).toBeUndefined();
+  });
+
+  it("prayer room, second primary suite and in-law suite are notes for the agent, never filters", () => {
+    const a = base({ wishlist: [{ key: "prayer_room", need: "required" }, { key: "second_primary", need: "preferred" }, { key: "in_law_suite", need: "preferred" }] });
+    const { criteria, recap } = intakeToCriteria(a);
+    expect(criteria.rules).toEqual([]);
+    expect(recap.join("\n")).toMatch(/Must have, agent to confirm — Prayer, pooja or meditation room/);
+    expect(intakeExtras(a).wishlist).toHaveLength(3);
+  });
+});
+
+describe("intake v3 — skipping", () => {
+  it("skipped sections add no rules and are listed for the agent", () => {
+    const { criteria, recap } = intakeToCriteria(base({ skipped: ["Inside", "Commute"] }));
+    expect(criteria.rules).toEqual([]);
+    expect(recap.join("\n")).toMatch(/Skipped for now — Inside, Commute/);
+  });
+});

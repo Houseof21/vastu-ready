@@ -147,6 +147,22 @@ export function IntakeWizard() {
     }
   }, [a, step, ready]);
 
+  // Skipping keeps anything already answered on that step and just moves on;
+  // the summary lists skipped sections so the agent knows to ask later.
+  const markSkipped = (names: string[], on: boolean) =>
+    setA((p) => {
+      const cur = p.skipped ?? [];
+      return { ...p, skipped: on ? [...cur.filter((x) => !names.includes(x)), ...names] : cur.filter((x) => !names.includes(x)) };
+    });
+  function next() {
+    markSkipped([STEPS[step]], false);
+    setStep((s) => s + 1);
+  }
+  function skip(toEnd: boolean) {
+    markSkipped(toEnd ? STEPS.slice(step, S.review) : [STEPS[step]], true);
+    setStep(toEnd ? S.review : step + 1);
+  }
+
   function startOver() {
     try {
       window.localStorage.removeItem(DRAFT_KEY);
@@ -205,6 +221,12 @@ export function IntakeWizard() {
         ))}
       </ol>
 
+      {step < S.review ? (
+        <p className="mt-2 text-xs text-muted">
+          Every question is optional.{" "}
+          <button type="button" className="font-medium text-action hover:underline" onClick={() => skip(true)}>Skip to the summary</button>
+        </p>
+      ) : null}
       <Card className="mt-4">
         <CardBody>
           {step === S.where ? (
@@ -305,6 +327,17 @@ export function IntakeWizard() {
                   {a.primaryOnMain !== "no" && a.guestOnMain !== "no" ? (
                     <p className="py-2 text-xs text-muted">That means at least 2 bedrooms on the main level: the primary plus one more.</p>
                   ) : null}
+                  <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                    <span className="text-sm text-ink">Bedrooms on the main level, at least</span>
+                    <div role="radiogroup" aria-label="Bedrooms on the main level, at least" className="flex flex-wrap gap-1">
+                      {([null, 1, 2, 3, 4] as const).map((n) => (
+                        <button key={String(n)} type="button" role="radio" aria-checked={(a.mainBedsMin ?? null) === n} onClick={() => set("mainBedsMin", n)} className={chip((a.mainBedsMin ?? null) === n)}>
+                          {n == null ? "Doesn't matter" : n === 4 ? "4+" : n}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <p className="pb-2 text-xs text-muted">Helpful for parents, grandparents or guests who&apos;d rather not use stairs. A number here is a must-have.</p>
                 </>
               )}
               <NeedRow label="Step-free way into the home" value={a.stepFree} onChange={(n) => set("stepFree" as NeedKey, n)} />
@@ -326,6 +359,12 @@ export function IntakeWizard() {
               <p className="text-sm text-ink-2">Listings don&apos;t record these reliably yet, so we save them for your agent instead of filtering. A home is never shown as having one unless someone confirms it.</p>
               <div className="mt-2 divide-y divide-line-2">
                 {(Object.entries(WISHLIST.inside) as [WishKey, string][]).map(([k, label]) => (
+                  <NeedRow key={k} label={label} value={wishNeed(k)} onChange={(n) => setWish(k, n)} />
+                ))}
+              </div>
+              <p className="mt-5 text-sm font-medium text-ink">Family &amp; multigenerational living</p>
+              <div className="divide-y divide-line-2">
+                {(Object.entries(WISHLIST.family) as [WishKey, string][]).map(([k, label]) => (
                   <NeedRow key={k} label={label} value={wishNeed(k)} onChange={(n) => setWish(k, n)} />
                 ))}
               </div>
@@ -566,7 +605,10 @@ export function IntakeWizard() {
       <div className="mt-4 flex justify-between">
         <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0}>Back</Button>
         {step < STEPS.length - 1 ? (
-          <Button onClick={() => setStep((s) => s + 1)}>Next</Button>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={() => skip(false)}>Skip for now</Button>
+            <Button onClick={next}>Next</Button>
+          </div>
         ) : (
           <Button
             onClick={save}

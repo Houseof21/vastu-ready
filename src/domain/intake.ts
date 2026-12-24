@@ -48,6 +48,17 @@ export const WISHLIST = {
     fireplace: "Fireplace",
     flex_room: "Gym, theater or bonus room",
   },
+  family: {
+    prayer_room: "Prayer, pooja or meditation room",
+    second_primary: "Second primary suite",
+    in_law_suite: "In-law suite or separate living area",
+    separate_entrance: "Separate entrance for a suite",
+    large_gathering: "Room for large family gatherings",
+    gas_cooking: "Gas cooktop",
+    strong_vent: "Heavy-duty range hood (vented outside)",
+    mudroom: "Mudroom or shoe storage at the entry",
+    extra_storage: "Extra storage or pantry space",
+  },
   outside: {
     fenced_yard: "Fenced yard",
     screened_porch: "Screened porch",
@@ -57,8 +68,8 @@ export const WISHLIST = {
     side_garage: "Side-entry garage",
   },
 } as const;
-export type WishKey = keyof (typeof WISHLIST)["inside"] | keyof (typeof WISHLIST)["outside"];
-export const WISH_LABEL: Record<WishKey, string> = { ...WISHLIST.inside, ...WISHLIST.outside };
+export type WishKey = keyof (typeof WISHLIST)["inside"] | keyof (typeof WISHLIST)["family"] | keyof (typeof WISHLIST)["outside"];
+export const WISH_LABEL: Record<WishKey, string> = { ...WISHLIST.inside, ...WISHLIST.family, ...WISHLIST.outside };
 
 export type WishItem = { key: WishKey; need: "required" | "preferred" };
 export type Commute = { place: string; maxMinutes: number | null; mode: "drive" | "transit" | "walk" | "bike" };
@@ -108,6 +119,10 @@ export type IntakeAnswers = {
   newBuild?: NewBuild;
   /** Front-door direction(s), asked only when Vastu is on. */
   entrance?: { values: Cardinal8[]; need: Need };
+  /** At least this many bedrooms on the main (entry) level, asked directly. */
+  mainBedsMin?: number | null;
+  /** Interview sections the buyer skipped (step names). Never filters; the agent can ask later. */
+  skipped?: string[];
   /** Questions the buyer marked "Not sure — ask my agent" (labels). Never filters. */
   askAgent?: string[];
 };
@@ -151,10 +166,13 @@ export function intakeToCriteria(a: IntakeAnswers): { criteria: SearchCriteria; 
   if (a.stories === "two_plus") add({ field: "stories", mode: "required", test: { kind: "range", min: 2 } });
   // On a one-story home every bedroom is on the main level, so those questions are skipped.
   if (!ranch && a.primaryOnMain !== "no") add({ field: "primaryLevel", mode: a.primaryOnMain, test: { kind: "oneOf", values: ["main"] } });
-  if (!ranch && a.guestOnMain !== "no") {
+  {
     // A main-level guest room means 2 main-level bedrooms if the primary is also there, else 1.
-    const n = a.primaryOnMain !== "no" ? 2 : 1;
-    add({ field: "bedroomsMain", mode: a.guestOnMain, test: { kind: "range", min: n } });
+    // An explicit "at least N on the main level" answer is a must-have and can raise that.
+    const fromGuest = !ranch && a.guestOnMain !== "no" ? (a.primaryOnMain !== "no" ? 2 : 1) : 0;
+    const direct = !ranch && a.mainBedsMin && a.mainBedsMin > 0 ? Math.min(6, Math.round(a.mainBedsMin)) : 0;
+    if (direct >= fromGuest && direct > 0) add({ field: "bedroomsMain", mode: "required", test: { kind: "range", min: direct } });
+    else if (fromGuest > 0) add({ field: "bedroomsMain", mode: a.guestOnMain as "required" | "preferred", test: { kind: "range", min: fromGuest } });
   }
   if (a.stepFree !== "no") add({ field: "stepFreeEntry", mode: a.stepFree, test: { kind: "bool" } });
   if (a.office !== "no") add({ field: "officeMain", mode: a.office, test: { kind: "bool" } });
@@ -216,6 +234,8 @@ export function intakeToCriteria(a: IntakeAnswers): { criteria: SearchCriteria; 
   }
   const ask = (a.askAgent ?? []).filter(Boolean);
   if (ask.length) recap.push(`Ask my agent about — ${ask.join(", ")}`);
+  const skipped = (a.skipped ?? []).filter(Boolean);
+  if (skipped.length) recap.push(`Skipped for now — ${skipped.join(", ")} (no filters added; your agent can go over these later)`);
   return { criteria, recap };
 }
 

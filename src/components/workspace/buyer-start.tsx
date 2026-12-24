@@ -35,7 +35,7 @@ export function BuyerStart({ signedIn, onSample }: { signedIn: boolean; onSample
           title: custom ? "Update what you're looking for" : "Tell us what you're looking for",
           body: "A few quick questions: area, budget, bedrooms, must-haves and deal-breakers. Vastu is optional.",
           href: custom ? "/preferences" : "/intake",
-          cta: custom ? "Edit preferences" : "Start (about 3 minutes)",
+          cta: custom ? "Edit preferences" : "Start (about 5 minutes)",
         },
     {
       Icon: Mail,
