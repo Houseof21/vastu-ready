@@ -219,3 +219,18 @@ describe("shared workspace — rules", () => {
     expect(sortHomes(ws.sharedHomes, "listed", listed).map((h) => h.propertyId)).toEqual(["a", "b"]);
   });
 });
+
+describe("safeExternalUrl hardening (links are stored, never fetched)", () => {
+  it("keeps ordinary public listing links", () => {
+    expect(safeExternalUrl("https://www.example.com/homedetails/123")).toBe("https://www.example.com/homedetails/123");
+    expect(safeExternalUrl("  http://listings.example.org/a?b=1 ")).toBe("http://listings.example.org/a?b=1");
+  });
+  it("rejects other schemes, credentials and local/private hosts", () => {
+    for (const bad of [
+      "javascript:alert(1)", "data:text/html,x", "ftp://example.com/x", "file:///etc/passwd",
+      "https://user:pass@example.com/", "http://localhost:3000/x", "http://intranet/x", "http://printer.local/",
+      "http://127.0.0.1/", "http://10.0.0.5/", "http://172.20.1.1/", "http://192.168.1.10/", "http://169.254.169.254/latest",
+      "http://[::1]/", "http://[fd00::1]/", "http://[::ffff:127.0.0.1]/", "not a url",
+    ]) expect(safeExternalUrl(bad), bad).toBeUndefined();
+  });
+});

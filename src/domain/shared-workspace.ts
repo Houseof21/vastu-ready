@@ -208,15 +208,40 @@ export function normalizeAddress(a: string): string {
 
 export const externalKey = (address: string) => `ext:${normalizeAddress(address)}`;
 
-/** Only http(s) links are kept, and only as text the user supplied. */
+/**
+ * Only public http(s) links are kept, and only as text the user supplied (the app
+ * never fetches them). Rejected: other schemes, embedded usernames/passwords, and
+ * local or private-network hosts (localhost, *.local, *.internal, private/loopback IPs).
+ */
 export function safeExternalUrl(raw: string | undefined): string | undefined {
   if (!raw) return undefined;
+  let u: URL;
   try {
-    const u = new URL(raw.trim());
-    return u.protocol === "https:" || u.protocol === "http:" ? u.toString() : undefined;
+    u = new URL(raw.trim());
   } catch {
     return undefined;
   }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return undefined;
+  if (u.username || u.password) return undefined;
+  const host = u.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || !host.includes(".") && !host.includes(":")) return undefined; // bare names like "localhost"
+  if (/(^|\.)(localhost|local|internal|intranet|lan|home|corp)$/.test(host)) return undefined;
+  if (isPrivateIp(host)) return undefined;
+  const out = u.toString();
+  return out.length <= 1000 ? out : undefined;
+}
+
+function isPrivateIp(host: string): boolean {
+  const v4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  if (host.includes(":")) {
+    // IPv6 literal: loopback, unspecified, unique-local (fc00::/7), link-local (fe80::/10), v4-mapped.
+    return host === "::1" || host === "::" || /^f[cd][0-9a-f]{0,2}:/.test(host) || /^fe[89ab][0-9a-f]?:/.test(host) || host.startsWith("::ffff:");
+  }
+  return false;
 }
 
 function touch(h: SharedHome, at: number): SharedHome {

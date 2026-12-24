@@ -4,7 +4,7 @@ import * as React from "react";
 import { Search } from "lucide-react";
 import type { Property } from "@/domain/property";
 import type { Workspace } from "@/domain/workspace";
-import { normalizeAddress, type AddHomeInput } from "@/domain/shared-workspace";
+import { normalizeAddress, type AddHomeInput, safeExternalUrl } from "@/domain/shared-workspace";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { formatUsd } from "@/lib/format";
@@ -48,7 +48,13 @@ function AddHomeInner({
   const inWs = new Set(ws.sharedHomes.map((h) => h.propertyId));
   const term = q.trim().toLowerCase();
   const results = catalog
-    .filter((p) => !term || `${p.address.line1} ${p.address.city} ${p.address.neighborhood} ${p.address.zip}`.toLowerCase().includes(term))
+    .filter(
+      (p) =>
+        !term ||
+        `${p.address.line1} ${p.address.city} ${p.address.neighborhood} ${p.address.zip}`.toLowerCase().includes(term) ||
+        // MLS number: licensed MLS listings carry it as the last part of their id.
+        (p.source === "mls" && p.id.toLowerCase().endsWith(`-${term.replace(/^#/, "")}`)),
+    )
     .slice(0, 8);
 
   async function submit(input: AddHomeInput) {
@@ -96,7 +102,7 @@ function AddHomeInner({
           <label className="relative block">
             <span className="sr-only">Search listings</span>
             <Search size={17} aria-hidden className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
-            <input data-autofocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street, city, neighborhood or ZIP" className="h-11 w-full rounded-sm border border-line-strong bg-surface pl-10 pr-3 text-sm" />
+            <input data-autofocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Street, city, ZIP or MLS #" className="h-11 w-full rounded-sm border border-line-strong bg-surface pl-10 pr-3 text-sm" />
           </label>
           <ul className="mt-3 space-y-1.5" aria-live="polite">
             {results.length === 0 ? <li className="py-4 text-center text-sm text-ink-2">No listings match. Try “By address” for a home found elsewhere.</li> : null}
@@ -146,7 +152,13 @@ function AddHomeInner({
           <label className="block text-sm">
             <span className="font-medium text-ink">Link where you saw it (optional)</span>
             <input type="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://…" className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm" />
-            <span className="mt-1 block text-xs text-muted">Saved as a reference only. We don&apos;t copy photos or details from other sites.</span>
+            {url.trim() && !safeExternalUrl(url) ? (
+              <span className="mt-1 block text-xs text-concern" role="alert">
+                This link can&apos;t be saved. Use a public web address starting with https:// (no private or local addresses).
+              </span>
+            ) : (
+              <span className="mt-1 block text-xs text-muted">Saved as a reference only. We don&apos;t copy photos or details from other sites.</span>
+            )}
           </label>
           <div className="grid grid-cols-3 gap-2">
             <label className="text-sm">
