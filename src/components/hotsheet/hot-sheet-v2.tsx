@@ -2,7 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { RefreshCw, Loader2, CheckCheck, Undo2, EyeOff, Bookmark, BookmarkCheck, Users, ChevronDown, AlertTriangle, ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { RefreshCw, Loader2, CheckCheck, Undo2, EyeOff, Bookmark, BookmarkCheck, Users, ChevronDown, AlertTriangle, ArrowDownRight, ArrowUpRight, Images } from "lucide-react";
+import { PropertyImage } from "@/components/vastu/property-image";
 import { Card, CardBody, Badge } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/button";
 import { useUserState } from "@/components/providers/user-state";
@@ -472,7 +473,7 @@ export function dayGroup(ms: number, now: number): string {
 
 function TableHead() {
   return (
-    <div className="sticky top-16 z-10 hidden grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-3 border-b border-line bg-surface-2 px-4 py-2 text-xs font-medium text-ink-2 lg:grid">
+    <div className="sticky top-16 z-10 hidden grid-cols-[minmax(0,3fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] gap-3 border-b border-line bg-surface-2 px-4 py-2 text-xs font-medium text-ink-2 lg:grid">
       <span>Listing</span>
       <span>Listed / change</span>
       <span className="text-right">Price</span>
@@ -483,7 +484,7 @@ function TableHead() {
   );
 }
 
-function ListingRow({
+export function ListingRow({
   r, p, evs, reviewed, matches, expanded, onExpand, onSeen, onReview, onDismiss, saved, onSave,
 }: {
   r: ListingRecord;
@@ -500,14 +501,30 @@ function ListingRow({
   onSave: () => void;
 }) {
   const unrev = evs.filter((e) => !reviewed[e.id]);
+  // Photos come only from the listing source (licensed MLS media). Sources without
+  // photos (RentCast, fictional demo homes) show the drawn placeholder instead.
+  const photos = (p?.images ?? []).filter((u) => /^https:\/\//i.test(u));
+  const [showPhotos, setShowPhotos] = React.useState(false);
   const facing = p ? facingText(propertyEvidence(p).facing as Evidence<string>) : null;
   const mc = matches ? matches.confirmed.length + matches.potential.length : 0;
   const iconBtn = "grid h-11 w-11 place-items-center rounded-sm text-ink-2 hover:bg-surface-2 hover:text-ink lg:h-9 lg:w-9";
   return (
     <div className={unrev.length ? "bg-selected/25" : undefined}>
-      <div className="grid gap-x-3 gap-y-1.5 px-4 py-3 lg:min-h-[64px] lg:grid-cols-[minmax(0,2.4fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-center">
+      <div className="grid gap-x-3 gap-y-1.5 px-4 py-3 lg:min-h-[64px] lg:grid-cols-[minmax(0,3fr)_minmax(0,1.3fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,1.2fr)_auto] lg:items-center">
         <div className="flex min-w-0 items-start gap-2.5">
           <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-pill ${unrev.length ? "bg-action" : "bg-transparent"}`} aria-hidden />
+          <div className="relative h-[66px] w-[88px] shrink-0 overflow-hidden rounded-md border border-line-2 bg-surface-2 lg:h-[54px] lg:w-[72px]">
+            {p ? (
+              <Link href={`/property/${encodeURIComponent(p.id)}`} onClick={onSeen} tabIndex={-1} aria-hidden className="block h-full w-full">
+                <PropertyImage imageKey={r.key} url={photos[0] ?? null} alt="" rounded="rounded-md" />
+              </Link>
+            ) : (
+              <PropertyImage imageKey={r.key} url={null} alt="" rounded="rounded-md" />
+            )}
+            {photos.length > 1 ? (
+              <span className="pointer-events-none absolute bottom-1 right-1 rounded-sm bg-black/60 px-1 text-[11px] font-medium leading-4 text-white">{photos.length}</span>
+            ) : null}
+          </div>
           <div className="min-w-0">
             {p ? (
               <Link href={`/property/${encodeURIComponent(p.id)}`} onClick={onSeen} className="block truncate font-semibold text-ink hover:text-action">{r.address}</Link>
@@ -518,6 +535,13 @@ function ListingRow({
               {r.city} · {r.beds ?? "?"} bd · {r.baths ?? "?"} ba{r.sqft ? ` · ${r.sqft.toLocaleString()} sqft` : ""}
               {r.demo ? " · fictional" : ""}
             </p>
+            {photos.length > 1 ? (
+              <button onClick={() => setShowPhotos((v) => !v)} aria-expanded={showPhotos} className="mt-0.5 inline-flex min-h-7 items-center gap-1 text-xs font-medium text-action hover:underline">
+                <Images size={13} aria-hidden /> {showPhotos ? "Hide photos" : `${photos.length} photos`}
+              </button>
+            ) : photos.length === 0 ? (
+              <p className="text-xs text-muted">{r.demo ? "Illustration, no photos" : "No photos from this source"}</p>
+            ) : null}
             <span className="sr-only">{unrev.length ? "Unreviewed" : "Reviewed"}</span>
           </div>
         </div>
@@ -549,6 +573,19 @@ function ListingRow({
           <button onClick={onDismiss} aria-label="Dismiss" title="Dismiss" className={iconBtn}><EyeOff size={17} /></button>
         </div>
       </div>
+      {showPhotos && photos.length > 1 ? (
+        <div className="border-t border-line-2 bg-surface-2/50 px-4 py-2.5 lg:pl-9">
+          <ul className="flex gap-2 overflow-x-auto pb-1" aria-label={`Photos of ${r.address}`}>
+            {photos.slice(0, 24).map((u, i) => (
+              <li key={u} className="h-28 w-40 shrink-0 overflow-hidden rounded-md border border-line-2 bg-surface">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={u} alt={`Photo ${i + 1} of ${photos.length}, ${r.address}`} loading="lazy" className="h-full w-full object-cover" />
+              </li>
+            ))}
+          </ul>
+          {photos.length > 24 ? <p className="mt-1 text-xs text-ink-2">Showing 24 of {photos.length}. All photos are on the listing page.</p> : null}
+        </div>
+      ) : null}
       {expanded && matches ? (
         <ul className="space-y-1 border-t border-line-2 bg-surface-2/50 px-4 py-2.5 text-sm lg:pl-9">
           {[...matches.confirmed, ...matches.potential].map((h) => (
