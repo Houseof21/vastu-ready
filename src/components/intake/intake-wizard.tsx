@@ -12,6 +12,12 @@ import {
   emptyPaths,
   intakeToCriteria,
   TIMEFRAME_LABEL,
+  COMMUTE_MODE_LABEL,
+  NEW_BUILD_TIMING_LABEL,
+  WISHLIST,
+  intakeExtras,
+  type Commute,
+  type WishKey,
   type Construction,
   type IntakeAnswers,
   type Need,
@@ -32,22 +38,39 @@ type NeedKey = "primaryOnMain" | "guestOnMain" | "stepFree" | "office";
 const chip = (on: boolean) =>
   `min-h-9 rounded-pill border px-3 py-1 text-sm ${on ? "border-forest bg-sage-soft text-forest" : "border-line text-ink-2 hover:bg-surface-2"}`;
 
-function NeedRow({ label, value, onChange }: { label: string; value: Need; onChange: (n: Need) => void }) {
+/** Must have / Nice to have / Doesn't matter, plus an optional "Not sure — ask my agent". */
+function NeedRow({ label, value, onChange, unsure }: {
+  label: string;
+  value: Need;
+  onChange: (n: Need) => void;
+  unsure?: { on: boolean; toggle: (on: boolean) => void };
+}) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
       <span className="text-sm text-ink">{label}</span>
       <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
-        {(["required", "preferred", "no"] as Need[]).map((n) => (
-          <button key={n} type="button" role="radio" aria-checked={value === n} onClick={() => onChange(n)} className={chip(value === n)}>
-            {NEED_LABEL[n]}
+        {(["required", "preferred", "no"] as Need[]).map((n) => {
+          const on = value === n && !unsure?.on;
+          return (
+            <button key={n} type="button" role="radio" aria-checked={on} onClick={() => { unsure?.toggle(false); onChange(n); }} className={chip(on)}>
+              {NEED_LABEL[n]}
+            </button>
+          );
+        })}
+        {unsure ? (
+          <button type="button" role="radio" aria-checked={unsure.on} onClick={() => { onChange("no"); unsure.toggle(true); }} className={chip(unsure.on)}>
+            Not sure, ask my agent
           </button>
-        ))}
+        ) : null}
       </div>
     </div>
   );
 }
 
-const STEPS = ["Where & budget", "Layout", "Features", "Orientation", "Kind of home", "Review"] as const;
+const STEPS = ["Where & budget", "Layout", "Inside", "Outside & lot", "Commute", "Orientation", "Kind of home", "Review"] as const;
+const S = { where: 0, layout: 1, inside: 2, outside: 3, commute: 4, orientation: 5, kind: 6, review: 7 } as const;
+const HOME_TYPES = [["single_family", "House"], ["townhouse", "Townhouse"], ["condo", "Condo"]] as const;
+const inputCls = "mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm";
 
 function loadDraft(): { a: IntakeAnswers; step: number } | null {
   try {
@@ -82,6 +105,22 @@ export function IntakeWizard() {
   const num = (v: string) => (v === "" ? null : Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
   const paths: OpportunityPaths = a.paths ?? emptyPaths();
   const facing = a.facing ?? { values: [], need: "no" as Need };
+  const entrance = a.entrance ?? { values: [], need: "no" as Need };
+  const ask = a.askAgent ?? [];
+  const unsure = (label: string) => ({
+    on: ask.includes(label),
+    toggle: (on: boolean) => set("askAgent", on ? [...ask.filter((x) => x !== label), label] : ask.filter((x) => x !== label)),
+  });
+  const wishNeed = (k: WishKey): Need => a.wishlist?.find((w) => w.key === k)?.need ?? "no";
+  const setWish = (k: WishKey, n: Need) => {
+    const rest = (a.wishlist ?? []).filter((w) => w.key !== k);
+    set("wishlist", n === "no" ? rest : [...rest, { key: k, need: n }]);
+  };
+  const commutes: Commute[] = a.commutes ?? [];
+  const setCommute = (i: number, c: Partial<Commute>) => set("commutes", commutes.map((x, j) => (j === i ? { ...x, ...c } : x)));
+  const newBuildAsked = a.construction === "new_only" || a.construction === "new_preferred";
+  const nb = a.newBuild ?? { timing: "either" as const, builderOrCommunity: "", targetDate: "" };
+  const homeTypes = a.homeTypes ?? [];
 
   // Resume a saved draft once, then keep the draft current. Saving waits until
   // loading is done so an empty first render can't overwrite the stored draft.
@@ -132,6 +171,7 @@ export function IntakeWizard() {
       name: agent ? `${clientTarget === "new" ? clientName.trim() || "New client" : workspaces.find((w) => w.id === clientTarget)?.clientName} — intake` : "My search",
       criteria,
       paths,
+      extras: intakeExtras(a),
       workspaceId: wsId,
       updatedBy: agent ? ("agent" as const) : ("buyer" as const),
       updatedAt: nowMs(),
@@ -147,7 +187,7 @@ export function IntakeWizard() {
     <div className="mx-auto max-w-2xl">
       <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">What does the right home look like?</h1>
       <p className="mt-1 text-sm text-ink-2">
-        A few questions about the home itself, about 3 minutes. &ldquo;Doesn&apos;t matter&rdquo; is always a fine answer, and you can change everything later.
+        A few questions about the home itself, about 5 minutes. &ldquo;Doesn&apos;t matter&rdquo; is always a fine answer, and you can change everything later.
       </p>
       {resumed ? (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-2" role="status">
@@ -167,7 +207,7 @@ export function IntakeWizard() {
 
       <Card className="mt-4">
         <CardBody>
-          {step === 0 ? (
+          {step === S.where ? (
             <div className="space-y-5">
               <fieldset>
                 <legend className="text-sm font-medium text-ink">Where?</legend>
@@ -188,6 +228,21 @@ export function IntakeWizard() {
                 <label className="text-xs text-ink-2">Bedrooms (min)<input inputMode="numeric" value={a.bedsMin ?? ""} onChange={(e) => set("bedsMin", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
                 <label className="text-xs text-ink-2">Bathrooms (min)<input inputMode="decimal" value={a.bathsMin ?? ""} onChange={(e) => set("bathsMin", num(e.target.value))} className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
               </div>
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">Type of home</legend>
+                <p className="text-xs text-muted">Pick any that work. None picked means any type.</p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {HOME_TYPES.map(([k, label]) => {
+                    const on = homeTypes.includes(k);
+                    return (
+                      <button key={k} type="button" aria-pressed={on} onClick={() => set("homeTypes", on ? homeTypes.filter((x) => x !== k) : [...homeTypes, k])} className={chip(on)}>
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+              <label className="block max-w-[12rem] text-xs text-ink-2">Living space, at least (sq ft)<input inputMode="numeric" value={a.sqftMin ?? ""} onChange={(e) => set("sqftMin", num(e.target.value))} className={inputCls} /></label>
               {a.budgetMin != null && a.budgetMax != null && a.budgetMin > a.budgetMax ? (
                 <p className="text-sm text-concern" role="alert">The minimum price is higher than the maximum.</p>
               ) : null}
@@ -201,6 +256,23 @@ export function IntakeWizard() {
                   ))}
                 </div>
               </fieldset>
+              {newBuildAsked ? (
+                <fieldset className="rounded-lg border border-line p-3">
+                  <legend className="px-1 text-sm font-medium text-ink">About new construction</legend>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(Object.keys(NEW_BUILD_TIMING_LABEL) as (keyof typeof NEW_BUILD_TIMING_LABEL)[]).map((k) => (
+                      <button key={k} type="button" aria-pressed={a.newBuild?.timing === k} onClick={() => set("newBuild", { ...nb, timing: k })} className={chip(a.newBuild?.timing === k)}>
+                        {NEW_BUILD_TIMING_LABEL[k]}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <label className="text-xs text-ink-2">Builder or community you like (optional)<input value={nb.builderOrCommunity} maxLength={120} onChange={(e) => set("newBuild", { ...nb, builderOrCommunity: e.target.value })} className={inputCls} /></label>
+                    <label className="text-xs text-ink-2">Need it ready by (optional)<input value={nb.targetDate} maxLength={40} placeholder="e.g. August 2027" onChange={(e) => set("newBuild", { ...nb, targetDate: e.target.value })} className={inputCls} /></label>
+                  </div>
+                  <p className="mt-2 text-xs text-muted">Noted for your agent. Builder timelines are never treated as guaranteed.</p>
+                </fieldset>
+              ) : null}
               <fieldset>
                 <legend className="text-sm font-medium text-ink">When are you hoping to move?</legend>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -212,7 +284,7 @@ export function IntakeWizard() {
                 </div>
               </fieldset>
             </div>
-          ) : step === 1 ? (
+          ) : step === S.layout ? (
             <div className="divide-y divide-line-2">
               <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
                 <span className="text-sm text-ink">How many floors?</span>
@@ -236,9 +308,29 @@ export function IntakeWizard() {
                 </>
               )}
               <NeedRow label="Step-free way into the home" value={a.stepFree} onChange={(n) => set("stepFree" as NeedKey, n)} />
-              <NeedRow label="Office or study on the main level" value={a.office} onChange={(n) => set("office" as NeedKey, n)} />
+              <NeedRow label="Office or study on the main level" value={a.office} onChange={(n) => set("office" as NeedKey, n)} unsure={unsure("Office on the main level")} />
+              <NeedRow label="A full bathroom on the main level" value={a.fullBathMain ?? "no"} onChange={(n) => set("fullBathMain", n)} unsure={unsure("Full bath on the main level")} />
+              <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                <span className="text-sm text-ink">Basement</span>
+                <div role="radiogroup" aria-label="Basement" className="flex flex-wrap gap-1">
+                  {([["required", "Must have"], ["preferred", "Nice to have"], ["no", "Doesn't matter"], ["avoid", "Rather not"]] as const).map(([k, label]) => (
+                    <button key={k} type="button" role="radio" aria-checked={(a.basement ?? "no") === k} onClick={() => set("basement", k)} className={chip((a.basement ?? "no") === k)}>
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
-          ) : step === 2 ? (
+          ) : step === S.inside ? (
+            <div>
+              <p className="text-sm text-ink-2">Listings don&apos;t record these reliably yet, so we save them for your agent instead of filtering. A home is never shown as having one unless someone confirms it.</p>
+              <div className="mt-2 divide-y divide-line-2">
+                {(Object.entries(WISHLIST.inside) as [WishKey, string][]).map(([k, label]) => (
+                  <NeedRow key={k} label={label} value={wishNeed(k)} onChange={(n) => setWish(k, n)} />
+                ))}
+              </div>
+            </div>
+          ) : step === S.outside ? (
             <div className="space-y-5">
               <div className="flex flex-wrap items-end gap-3">
                 <label className="text-xs text-ink-2">Garage spaces (min)<input inputMode="numeric" value={a.garageMin ?? ""} onChange={(e) => set("garageMin", num(e.target.value))} className="mt-1 block w-28 rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
@@ -263,8 +355,73 @@ export function IntakeWizard() {
                   ))}
                 </div>
               </fieldset>
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">Community pool</legend>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(["want", "either"] as const).map((p) => (
+                    <button key={p} type="button" aria-pressed={(a.communityPool ?? "either") === p} onClick={() => set("communityPool", p)} className={chip((a.communityPool ?? "either") === p)}>
+                      {p === "want" ? "Would like one" : "Doesn't matter"}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+              <div className="flex flex-wrap items-end gap-3">
+                <label className="text-xs text-ink-2">Lot size, at least (acres)<input inputMode="decimal" value={a.lotMinAcres ?? ""} onChange={(e) => set("lotMinAcres", num(e.target.value))} className="mt-1 block w-28 rounded-lg border border-line bg-surface px-2.5 py-2 text-sm" /></label>
+                {a.lotMinAcres ? (
+                  <div role="radiogroup" aria-label="How firm is the lot size" className="flex flex-wrap gap-1">
+                    {(["required", "preferred"] as Need[]).map((n) => (
+                      <button key={n} type="button" role="radio" aria-checked={(a.lotNeed ?? "required") === n} onClick={() => set("lotNeed", n)} className={chip((a.lotNeed ?? "required") === n)}>
+                        {NEED_LABEL[n]}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+              <fieldset>
+                <legend className="text-sm font-medium text-ink">HOA (homeowners association)</legend>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  {([["any", "Doesn't matter"], ["none", "No HOA"], ["max", "OK up to a monthly amount"]] as const).map(([k, label]) => (
+                    <button key={k} type="button" aria-pressed={(a.hoa ?? "any") === k} onClick={() => set("hoa", k)} className={chip((a.hoa ?? "any") === k)}>
+                      {label}
+                    </button>
+                  ))}
+                  {a.hoa === "max" ? (
+                    <input inputMode="numeric" aria-label="Most HOA per month ($)" placeholder="$ / month" value={a.hoaMax ?? ""} onChange={(e) => set("hoaMax", num(e.target.value))} className="w-28 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-sm" />
+                  ) : null}
+                </div>
+                <p className="mt-1 text-xs text-muted">Homes with unknown HOA dues show as &ldquo;needs checking&rdquo;.</p>
+              </fieldset>
+              <div>
+                <p className="text-sm font-medium text-ink">Outdoor wishlist</p>
+                <p className="text-xs text-muted">Saved for your agent to confirm; not checked automatically yet.</p>
+                <div className="divide-y divide-line-2">
+                  {(Object.entries(WISHLIST.outside) as [WishKey, string][]).map(([k, label]) => (
+                    <NeedRow key={k} label={label} value={wishNeed(k)} onChange={(n) => setWish(k, n)} />
+                  ))}
+                </div>
+              </div>
             </div>
-          ) : step === 3 ? (
+          ) : step === S.commute ? (
+            <div className="space-y-4">
+              <p className="text-sm text-ink-2">Places you&apos;ll travel to often: work, school, family. Up to 3.</p>
+              {commutes.map((c, i) => (
+                <div key={i} className="grid gap-2 rounded-lg border border-line p-3 sm:grid-cols-[1fr_7rem_8rem_auto] sm:items-end">
+                  <label className="text-xs text-ink-2">Place<input value={c.place} maxLength={120} placeholder="e.g. RTP, NC State, an address" onChange={(e) => setCommute(i, { place: e.target.value })} className={inputCls} /></label>
+                  <label className="text-xs text-ink-2">Up to (min)<input inputMode="numeric" value={c.maxMinutes ?? ""} onChange={(e) => setCommute(i, { maxMinutes: num(e.target.value) })} className={inputCls} /></label>
+                  <label className="text-xs text-ink-2">By
+                    <select value={c.mode} onChange={(e) => setCommute(i, { mode: e.target.value as Commute["mode"] })} className={inputCls}>
+                      {(Object.keys(COMMUTE_MODE_LABEL) as Commute["mode"][]).map((m) => <option key={m} value={m}>{COMMUTE_MODE_LABEL[m]}</option>)}
+                    </select>
+                  </label>
+                  <Button variant="ghost" onClick={() => set("commutes", commutes.filter((_, j) => j !== i))}>Remove</Button>
+                </div>
+              ))}
+              {commutes.length < 3 ? (
+                <Button variant="secondary" onClick={() => set("commutes", [...commutes, { place: "", maxMinutes: null, mode: "drive" }])}>Add a place</Button>
+              ) : null}
+              <p className="text-xs text-muted">Saved for your agent. We don&apos;t calculate real travel times yet, so commutes never hide a home.</p>
+            </div>
+          ) : step === S.orientation ? (
             <div className="space-y-5">
               <fieldset>
                 <legend className="text-sm font-medium text-ink">Which way should the home face?</legend>
@@ -305,9 +462,37 @@ export function IntakeWizard() {
                   Also show Vastu insights
                 </label>
                 <p className="mt-1 text-xs text-muted">Optional. A traditional architectural framework; not a scientific or financial guarantee. Turning it off doesn&apos;t change your facing choice above.</p>
+                {a.vastu.enabled ? (
+                  <div className="mt-3">
+                    <p className="text-sm text-ink">Main door direction</p>
+                    <p className="text-xs text-muted">Which way the main entrance door faces, which can differ from the front of the house.</p>
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {CARDINALS.map((c: Cardinal8) => {
+                        const on = entrance.values.includes(c);
+                        return (
+                          <button key={c} type="button" aria-pressed={on} onClick={() => {
+                            const values = on ? entrance.values.filter((x) => x !== c) : [...entrance.values, c];
+                            set("entrance", { values, need: values.length ? (entrance.need === "no" ? "preferred" : entrance.need) : "no" });
+                          }} className={chip(on)}>
+                            {c}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {entrance.values.length ? (
+                      <div role="radiogroup" aria-label="How important is the door direction" className="mt-2 flex flex-wrap gap-1">
+                        {(["required", "preferred"] as Need[]).map((n) => (
+                          <button key={n} type="button" role="radio" aria-checked={entrance.need === n} onClick={() => set("entrance", { ...entrance, need: n })} className={chip(entrance.need === n)}>
+                            {NEED_LABEL[n]}
+                          </button>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </div>
             </div>
-          ) : step === 4 ? (
+          ) : step === S.kind ? (
             <div className="space-y-5">
               <fieldset>
                 <legend className="text-sm font-medium text-ink">What kinds of homes are you open to?</legend>

@@ -35,6 +35,38 @@ export const CONSTRUCTION_LABEL: Record<Construction, string> = {
   resale_only: "Existing homes only",
 };
 
+/** Features we can't check automatically yet: recorded for the agent, never shown as matched. */
+export const WISHLIST = {
+  inside: {
+    open_plan: "Open floor plan",
+    island: "Large kitchen island",
+    pantry: "Walk-in pantry",
+    spice_kitchen: "Spice / second prep kitchen",
+    formal_dining: "Formal dining room",
+    laundry_main: "Laundry on the main level",
+    high_ceilings: "High ceilings",
+    fireplace: "Fireplace",
+    flex_room: "Gym, theater or bonus room",
+  },
+  outside: {
+    fenced_yard: "Fenced yard",
+    screened_porch: "Screened porch",
+    covered_patio: "Covered patio or outdoor kitchen",
+    privacy: "Private or wooded lot",
+    ev_charging: "EV charging",
+    side_garage: "Side-entry garage",
+  },
+} as const;
+export type WishKey = keyof (typeof WISHLIST)["inside"] | keyof (typeof WISHLIST)["outside"];
+export const WISH_LABEL: Record<WishKey, string> = { ...WISHLIST.inside, ...WISHLIST.outside };
+
+export type WishItem = { key: WishKey; need: "required" | "preferred" };
+export type Commute = { place: string; maxMinutes: number | null; mode: "drive" | "transit" | "walk" | "bike" };
+export type NewBuild = { timing: "quick" | "to_be_built" | "either"; builderOrCommunity: string; targetDate: string };
+
+/** What the interview records besides filters (shown in the recap and to the agent). */
+export type IntakeExtras = { wishlist: WishItem[]; commutes: Commute[]; newBuild: NewBuild | null };
+
 export type IntakeAnswers = {
   areas: string[];
   budgetMin?: number | null;
@@ -61,6 +93,23 @@ export type IntakeAnswers = {
   facing?: { values: Cardinal8[]; need: Need };
   vastu: { enabled: boolean; facings: Cardinal8[]; strict: boolean };
   paths?: OpportunityPaths;
+  homeTypes?: ("single_family" | "townhouse" | "condo")[];
+  sqftMin?: number | null;
+  lotMinAcres?: number | null;
+  lotNeed?: Need;
+  /** none = no HOA at all · max = HOA allowed up to hoaMax · any = no preference. */
+  hoa?: "none" | "max" | "any";
+  hoaMax?: number | null;
+  basement?: "required" | "preferred" | "avoid" | "no";
+  fullBathMain?: Need;
+  communityPool?: "want" | "either";
+  wishlist?: WishItem[];
+  commutes?: Commute[];
+  newBuild?: NewBuild;
+  /** Front-door direction(s), asked only when Vastu is on. */
+  entrance?: { values: Cardinal8[]; need: Need };
+  /** Questions the buyer marked "Not sure — ask my agent" (labels). Never filters. */
+  askAgent?: string[];
 };
 
 export const emptyPaths = (): OpportunityPaths => ({ ready: true, renovation: false, custom: false, renovationScope: null });
@@ -114,6 +163,18 @@ export function intakeToCriteria(a: IntakeAnswers): { criteria: SearchCriteria; 
   if (a.pool === "want") add({ field: "privatePool", mode: "preferred", test: { kind: "bool" } });
   if (a.pool === "avoid") add({ field: "privatePool", mode: "avoid", avoidHard: false, test: { kind: "bool" } });
   if (a.pool === "never") add({ field: "privatePool", mode: "avoid", test: { kind: "bool" } });
+  if (a.homeTypes && a.homeTypes.length && a.homeTypes.length < 3) add({ field: "homeType", mode: "required", test: { kind: "oneOf", values: a.homeTypes } });
+  if (a.sqftMin && a.sqftMin > 0) add({ field: "sqft", mode: "required", test: { kind: "range", min: Math.round(a.sqftMin) } });
+  if (a.lotMinAcres && a.lotMinAcres > 0 && a.lotNeed !== "no")
+    add({ field: "lotAcres", mode: a.lotNeed === "preferred" ? "preferred" : "required", test: { kind: "range", min: a.lotMinAcres } });
+  if (a.hoa === "none") add({ field: "hoaMonthly", mode: "required", test: { kind: "range", max: 0 } });
+  if (a.hoa === "max" && a.hoaMax != null && a.hoaMax >= 0) add({ field: "hoaMonthly", mode: "required", test: { kind: "range", max: Math.round(a.hoaMax) } });
+  if (a.basement === "required" || a.basement === "preferred") add({ field: "basement", mode: a.basement, test: { kind: "bool" } });
+  if (a.basement === "avoid") add({ field: "basement", mode: "avoid", avoidHard: false, test: { kind: "bool" } });
+  if (a.fullBathMain && a.fullBathMain !== "no") add({ field: "fullBathMain", mode: a.fullBathMain, test: { kind: "bool" } });
+  if (a.communityPool === "want") add({ field: "communityPool", mode: "preferred", test: { kind: "bool" } });
+  if (a.vastu.enabled && a.entrance && a.entrance.values.length && a.entrance.need !== "no")
+    add({ field: "entrance", mode: a.entrance.need, test: { kind: "oneOf", values: a.entrance.values } });
   switch (a.construction ?? "either") {
     case "new_only": add({ field: "newConstruction", mode: "required", test: { kind: "bool" } }); break;
     case "new_preferred": add({ field: "newConstruction", mode: "preferred", test: { kind: "bool" } }); break;
@@ -141,5 +202,41 @@ export function intakeToCriteria(a: IntakeAnswers): { criteria: SearchCriteria; 
     if (p.renovation && p.renovationScope) recap.push(`Largest renovation — ${RENOVATION_SCOPE_LABEL[p.renovationScope]}`);
   }
   if (a.timeframe) recap.push(`Timeline — ${TIMEFRAME_LABEL[a.timeframe]} (noted, not a filter)`);
+  const x = intakeExtras(a);
+  const must = x.wishlist.filter((w) => w.need === "required").map((w) => WISH_LABEL[w.key]);
+  const nice = x.wishlist.filter((w) => w.need === "preferred").map((w) => WISH_LABEL[w.key]);
+  if (must.length) recap.push(`Must have, agent to confirm — ${must.join(", ")} (not checked automatically yet)`);
+  if (nice.length) recap.push(`Nice to have, agent to confirm — ${nice.join(", ")} (not checked automatically yet)`);
+  for (const c of x.commutes)
+    recap.push(`Commute — ${c.place}${c.maxMinutes ? `, up to ${c.maxMinutes} min by ${COMMUTE_MODE_LABEL[c.mode]}` : ""} (noted for your agent; travel times aren't verified yet)`);
+  if (x.newBuild) {
+    const nb = x.newBuild;
+    const bits = [NEW_BUILD_TIMING_LABEL[nb.timing], nb.builderOrCommunity && `builder/community: ${nb.builderOrCommunity}`, nb.targetDate && `ready by ${nb.targetDate}`].filter(Boolean);
+    recap.push(`New construction — ${bits.join(" · ")} (noted, not a filter)`);
+  }
+  const ask = (a.askAgent ?? []).filter(Boolean);
+  if (ask.length) recap.push(`Ask my agent about — ${ask.join(", ")}`);
   return { criteria, recap };
+}
+
+export const COMMUTE_MODE_LABEL: Record<Commute["mode"], string> = { drive: "car", transit: "transit", walk: "walking", bike: "bike" };
+export const NEW_BUILD_TIMING_LABEL: Record<NewBuild["timing"], string> = {
+  quick: "Quick move-in (already built or nearly done)",
+  to_be_built: "To be built (pick a plan and lot)",
+  either: "Either quick move-in or to be built",
+};
+
+/** The interview answers that aren't filters: cleaned and capped, never invented. */
+export function intakeExtras(a: IntakeAnswers): IntakeExtras {
+  const seen = new Set<string>();
+  const wishlist = (a.wishlist ?? []).filter((w) => w.key in WISH_LABEL && !seen.has(w.key) && seen.add(w.key)).slice(0, 20);
+  const commutes = (a.commutes ?? [])
+    .map((c) => ({ ...c, place: c.place.trim().slice(0, 120), maxMinutes: c.maxMinutes && c.maxMinutes > 0 ? Math.min(240, Math.round(c.maxMinutes)) : null }))
+    .filter((c) => c.place)
+    .slice(0, 3);
+  const nbAsked = a.construction === "new_only" || a.construction === "new_preferred";
+  const newBuild = nbAsked && a.newBuild
+    ? { timing: a.newBuild.timing, builderOrCommunity: a.newBuild.builderOrCommunity.trim().slice(0, 120), targetDate: a.newBuild.targetDate.trim().slice(0, 40) }
+    : null;
+  return { wishlist, commutes, newBuild };
 }

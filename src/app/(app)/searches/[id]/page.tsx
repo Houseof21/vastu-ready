@@ -13,6 +13,32 @@ import { useUserState, useHydrated } from "@/components/providers/user-state";
 import { useAllProperties } from "@/lib/use-scored";
 import { useMatches } from "@/lib/use-matches";
 import { criteriaOf, describeCriteria } from "@/domain/criteria";
+import { COMMUTE_MODE_LABEL, NEW_BUILD_TIMING_LABEL, WISH_LABEL } from "@/domain/intake";
+import type { SavedSearch } from "@/domain/search";
+
+/** Interview answers that aren't filters: shown so the agent can confirm them by hand. */
+function AlsoNoted({ s }: { s: SavedSearch }) {
+  const x = s.extras;
+  if (!x || (!x.wishlist.length && !x.commutes.length && !x.newBuild)) return null;
+  const must = x.wishlist.filter((w) => w.need === "required").map((w) => WISH_LABEL[w.key]).filter(Boolean);
+  const nice = x.wishlist.filter((w) => w.need === "preferred").map((w) => WISH_LABEL[w.key]).filter(Boolean);
+  return (
+    <section aria-label="Also noted" className="mt-4 rounded-xl border border-line bg-surface p-4">
+      <h2 className="text-sm font-semibold text-ink">Also noted from the interview</h2>
+      <p className="text-xs text-muted">Not checked automatically and never used to hide a home. Confirm these on showings or with the listing agent.</p>
+      <ul className="mt-2 space-y-1 text-sm text-ink-2">
+        {must.length ? <li><span className="font-medium text-ink">Must have:</span> {must.join(", ")}</li> : null}
+        {nice.length ? <li><span className="font-medium text-ink">Nice to have:</span> {nice.join(", ")}</li> : null}
+        {x.commutes.map((c, i) => (
+          <li key={i}><span className="font-medium text-ink">Commute:</span> {c.place}{c.maxMinutes ? `, up to ${c.maxMinutes} min by ${COMMUTE_MODE_LABEL[c.mode]}` : ""} (travel time not verified)</li>
+        ))}
+        {x.newBuild ? (
+          <li><span className="font-medium text-ink">New construction:</span> {[NEW_BUILD_TIMING_LABEL[x.newBuild.timing], x.newBuild.builderOrCommunity, x.newBuild.targetDate && `ready by ${x.newBuild.targetDate}`].filter(Boolean).join(" · ")}</li>
+        ) : null}
+      </ul>
+    </section>
+  );
+}
 
 export default function SearchDetailPage() {
   const params = useParams<{ id: string }>();
@@ -64,6 +90,7 @@ export default function SearchDetailPage() {
         </div>
         <ButtonLink href={`/searches/${s.id}?edit=1`} variant="secondary" size="sm"><Pencil size={13} /> Edit criteria</ButtonLink>
       </div>
+      <AlsoNoted s={s} />
       <div className="mt-6">
         <MatchResults
           buckets={buckets}

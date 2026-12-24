@@ -66,6 +66,8 @@ export type SavedSearch = {
    * statuses: confirmed/potential/fail stays a separate evidence classification.
    */
   paths?: import("./intake").OpportunityPaths;
+  /** Interview answers we can't check automatically (wishlist, commutes, new-build notes). */
+  extras?: import("./intake").IntakeExtras;
   createdAt: number;
   updatedAt: number;
 };
