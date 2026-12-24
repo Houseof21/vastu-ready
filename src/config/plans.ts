@@ -1,11 +1,12 @@
 import type { PlanId, Feature, PaidPlanId } from "@/domain/billing";
-import { SEAT_RULES, STARTER_ACTIVE_CLIENT_LIMIT, planFeatures } from "@/domain/billing";
+import { BROKERAGE_TIERS, SEAT_RULES, STARTER_ACTIVE_CLIENT_LIMIT, brokerageMonthly, isPurchasable, planFeatures } from "@/domain/billing";
 
 /**
  * Plan catalog shown on /pricing. Customers are charged by the Stripe Price
  * objects behind STRIPE_PRICE_STARTER / _PRO / _TEAM / _BROKERAGE; keep the
- * display amounts here equal to those prices. Team and Brokerage prices in
- * Stripe must be per-unit (per seat) recurring prices.
+ * display amounts here equal to those prices. Team is retired for new customers
+ * (existing subscriptions keep working). Brokerage is a graduated per-seat price
+ * (see BROKERAGE_TIERS in domain/billing).
  */
 export type PlanDef = {
   id: PlanId;
@@ -13,6 +14,8 @@ export type PlanDef = {
   audience: string;
   /** Per month; per seat when `perSeat`. */
   monthlyPrice: number;
+  /** Graduated per-seat tiers (Brokerage); monthlyPrice is then the first tier's rate. */
+  tiers?: typeof BROKERAGE_TIERS;
   perSeat: boolean;
   minSeats: number;
   features: Feature[];
@@ -64,7 +67,7 @@ export const PAID_PLANS: PlanDef[] = [
   {
     id: "team",
     name: "Team",
-    audience: "Teams of 5 or more",
+    audience: "Teams of 5 or more (no longer offered to new customers)",
     monthlyPrice: 129,
     ...seat("team"),
     features: planFeatures("team"),
@@ -78,26 +81,30 @@ export const PAID_PLANS: PlanDef[] = [
   {
     id: "brokerage",
     name: "Brokerage",
-    audience: "Offices of 25 or more agents",
-    monthlyPrice: 99,
+    audience: "Brokerages and teams, 1 to 100 agents",
+    monthlyPrice: BROKERAGE_TIERS[0].perSeat,
+    tiers: BROKERAGE_TIERS,
     ...seat("brokerage"),
     features: planFeatures("brokerage"),
     highlights: [
-      "Everything in Team",
-      "Lowest per-seat price",
-      "Onboarding help for your office",
-      "Priority support",
+      "Everything in Pro for every agent",
+      "Owner and admin controls, invite agents",
+      "Shared team builder inventory",
+      "Lower price per seat as you grow",
     ],
   },
 ];
 
 export const PLANS: PlanDef[] = [FREE_PLAN, ...PAID_PLANS];
+/** What the pricing page sells. Retired plans stay in PLANS so existing subscribers still see their plan. */
+export const OFFERED_PLANS: PlanDef[] = PAID_PLANS.filter((p) => isPurchasable(p.id as PaidPlanId));
 
 export function planDef(id: PlanId): PlanDef {
   return PLANS.find((p) => p.id === id) ?? FREE_PLAN;
 }
 
-/** Monthly total for a plan at a seat count. */
-export function monthlyTotal(p: PlanDef, seats: number): number {
+/** Monthly total for a plan at a seat count; null when the count needs a custom quote. */
+export function monthlyTotal(p: PlanDef, seats: number): number | null {
+  if (p.tiers) return brokerageMonthly(Math.max(seats, p.minSeats));
   return p.perSeat ? p.monthlyPrice * Math.max(seats, p.minSeats) : p.monthlyPrice;
 }

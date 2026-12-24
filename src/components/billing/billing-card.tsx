@@ -4,6 +4,7 @@ import * as React from "react";
 import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { planDef } from "@/config/plans";
+import { brokerageMonthly } from "@/domain/billing";
 import { SEAT_RULES, isSeatPlan, type PaidPlanId } from "@/domain/billing";
 import { useBilling, goToStripe, changeSeats } from "./use-billing";
 
@@ -50,7 +51,7 @@ export function BillingCard() {
                   <input
                     type="number"
                     min={SEAT_RULES[data.plan as PaidPlanId].minSeats}
-                    max={500}
+                    max={SEAT_RULES[data.plan as PaidPlanId].maxSeats}
                     value={seatDraft ?? data.seats}
                     onChange={(e) => setSeatDraft(Number.parseInt(e.target.value, 10))}
                     aria-label="Seats"
@@ -74,6 +75,9 @@ export function BillingCard() {
                     {saving ? "Updating…" : "Update seats"}
                   </Button>
                 </div>
+                {data.plan === "brokerage" && seatDraft && seatDraft >= 1 && seatDraft <= 100 ? (
+                  <p className="mt-1 text-xs text-ink-2">{seatDraft} seats = {"$"}{(brokerageMonthly(seatDraft) ?? 0).toLocaleString("en-US")}/mo</p>
+                ) : null}
                 <p className="mt-1 text-xs text-muted">Changes are prorated on your next invoice.</p>
               </div>
             ) : null}

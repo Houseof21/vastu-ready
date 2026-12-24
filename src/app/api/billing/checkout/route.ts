@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getServerSupabase } from "@/lib/supabase/server";
 import { getStripe, isBillingConfigured, priceForPlan, readSubscription } from "@/lib/billing-server";
-import { isActiveStatus, normalizeSeats, SEAT_RULES } from "@/domain/billing";
+import { isActiveStatus, isPurchasable, normalizeSeats, SEAT_RULES } from "@/domain/billing";
 import { env } from "@/lib/env";
 
 const Body = z.object({
@@ -25,6 +25,8 @@ export async function POST(req: NextRequest) {
   const price = priceForPlan(plan);
   if (!price) return NextResponse.json({ error: "This plan has no Stripe price configured." }, { status: 503 });
   const rule = SEAT_RULES[plan];
+  if (rule.perSeat && (parsed.data.seats ?? 0) > rule.maxSeats)
+    return NextResponse.json({ error: `For more than ${rule.maxSeats} seats, contact us for a custom quote.` }, { status: 400 });
   const quantity = rule.perSeat ? normalizeSeats(plan, parsed.data.seats) : 1;
 
   const sb = await getServerSupabase();
@@ -33,6 +35,9 @@ export async function POST(req: NextRequest) {
 
   const stripe = getStripe()!;
   const existing = await readSubscription(sb, user.id);
+  // Retired plans (Team) can't be bought; an existing Team subscriber can still change seats.
+  if (!isPurchasable(plan) && !(existing?.plan === plan && isActiveStatus(existing.status)))
+    return NextResponse.json({ error: "That plan is no longer offered. Choose Brokerage instead." }, { status: 400 });
   const origin = env.appUrl.replace(/\/$/, "") || req.nextUrl.origin;
 
   // Already subscribed: change the plan on the existing subscription (prorated).

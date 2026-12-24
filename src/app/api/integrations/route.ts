@@ -22,7 +22,7 @@ export async function GET() {
       detail: [
         set("STRIPE_SECRET_KEY") ? null : "STRIPE_SECRET_KEY missing",
         set("STRIPE_WEBHOOK_SECRET") ? null : "STRIPE_WEBHOOK_SECRET missing",
-        ...(["starter", "pro", "team", "brokerage"] as const).map((p) => (prices[p] ? null : `STRIPE_PRICE_${p.toUpperCase()} missing`)),
+        ...(["starter", "pro", "brokerage"] as const).map((p) => (prices[p] ? null : `STRIPE_PRICE_${p.toUpperCase()} missing`)),
         isBillingEnforced() ? "paid routes gated" : "routes open",
       ].filter(Boolean).join(" · "),
     },

@@ -102,7 +102,7 @@ default `'mock'`); it cannot have run anywhere, so it was corrected in place.
 | Shared client collaboration schema: homes, comments, reactions (+pass reasons), tour requests, agent-only tasks | ✅ (DB) | migration 0009; **56 DB tests** total (buyers can't confirm tours, see tasks/notes, or act as others) |
 | Shared client workspace UI (`/team/clients/[id]`): versioned profile, matches, sharing, reactions, comments, tours, notes/tasks, people + client invites | 🔌 | `components/team/*`, `lib/shared-client-repo.ts`; typechecked + demo-mode verified; **not yet exercised end-to-end against a live Supabase** |
 | Shared clients list on Clients page | 🔌 | hidden unless signed in with accounts |
-| Pricing: Starter $79 · Pro $149 · Team $129/seat (5+) · Brokerage $99/seat (25+) | ✅ (code) | `src/config/plans.ts`, `/pricing` seat picker; owner approved pricing 2026-12-21; live once Stripe prices exist |
+| Pricing: Starter $79 · Pro $149 · Brokerage graduated per seat 1–10 $109 / 11–20 $99 / 21–50 $89 / 51–100 $79, 101+ custom; Team retired for new customers (owner 2026-12-23) | ✅ (code, branch feat/brokerage-pricing) | `src/config/plans.ts`, `/pricing` seat picker; owner approved pricing 2026-12-21; live once Stripe prices exist |
 | Stripe seat quantity / proration, team seat sync, Starter 15-active-client cap | ✅ (code + DB) | migration 0016, `/api/billing/seats`, webhook → `apply_subscription_seats`; teammates inherit Team/Brokerage plans via RLS; seat limit no longer user-editable; DB-tested |
 | Branded printable report (PDF via browser) | ✅ | `/report/[id]`; demo label, sources, disclaimers; header hidden in print |
 | Embeddable search/Vastu widget | ⏳ | |

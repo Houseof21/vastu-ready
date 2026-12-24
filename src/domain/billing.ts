@@ -45,12 +45,43 @@ export const ALL_FEATURES: Feature[] = [...CORE, "growth"];
 /** Starter's cap on active (not closed/archived) clients per agent. Mirrored in migration 0016. */
 export const STARTER_ACTIVE_CLIENT_LIMIT = 15;
 
+/**
+ * Brokerage graduated tiers (USD per seat per month). Each seat is priced in its own
+ * band, like tax brackets, so adding an agent never lowers the bill and never jumps it.
+ * The Stripe price behind STRIPE_PRICE_BROKERAGE must be a per-unit price with
+ * tiers_mode "graduated" and exactly these tiers.
+ */
+export const BROKERAGE_TIERS = [
+  { from: 1, upTo: 10, perSeat: 109 },
+  { from: 11, upTo: 20, perSeat: 99 },
+  { from: 21, upTo: 50, perSeat: 89 },
+  { from: 51, upTo: 100, perSeat: 79 },
+] as const;
+export const BROKERAGE_SELF_SERVE_MAX = 100;
+
+/** Monthly brokerage total for a seat count (graduated). Seats above 100 aren't self-serve → null. */
+export function brokerageMonthly(seats: number): number | null {
+  if (!Number.isInteger(seats) || seats < 1) return 0;
+  if (seats > BROKERAGE_SELF_SERVE_MAX) return null;
+  let total = 0;
+  for (const t of BROKERAGE_TIERS) {
+    const n = Math.max(0, Math.min(seats, t.upTo) - t.from + 1);
+    total += n * t.perSeat;
+  }
+  return total;
+}
+
+/** Plans existing subscribers keep but new customers can't buy. */
+export const RETIRED_PLANS: readonly PaidPlanId[] = ["team"];
+export const isPurchasable = (p: PaidPlanId) => !RETIRED_PLANS.includes(p);
+
 /** Seat rules. Team and Brokerage are billed per seat with a minimum; the others are one seat. */
 export const SEAT_RULES: Record<PaidPlanId, { perSeat: boolean; minSeats: number; maxSeats: number }> = {
   starter: { perSeat: false, minSeats: 1, maxSeats: 1 },
   pro: { perSeat: false, minSeats: 1, maxSeats: 1 },
   team: { perSeat: true, minSeats: 5, maxSeats: 500 },
-  brokerage: { perSeat: true, minSeats: 25, maxSeats: 500 },
+  // Brokerage: graduated per-seat price, 1–100 self-serve; 101+ is a custom (sales) quote.
+  brokerage: { perSeat: true, minSeats: 1, maxSeats: BROKERAGE_SELF_SERVE_MAX },
 };
 
 export const isPaidPlan = (p: string): p is PaidPlanId => p === "starter" || p === "pro" || p === "team" || p === "brokerage";

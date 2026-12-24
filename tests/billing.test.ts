@@ -83,21 +83,34 @@ import {
   planFeatures,
   STARTER_ACTIVE_CLIENT_LIMIT,
 } from "@/domain/billing";
-import { PAID_PLANS, monthlyTotal, planDef } from "@/config/plans";
+import { OFFERED_PLANS, PAID_PLANS, monthlyTotal, planDef } from "@/config/plans";
+import { brokerageMonthly, isPurchasable } from "@/domain/billing";
 
-describe("four-tier pricing", () => {
-  it("lists Starter $79, Pro $149, Team $129/seat (5+), Brokerage $99/seat (25+)", () => {
+describe("pricing", () => {
+  it("lists Starter $79, Pro $149, legacy Team $129/seat (5+), Brokerage from $109/seat (1+)", () => {
     expect(PAID_PLANS.map((p) => [p.id, p.monthlyPrice, p.perSeat, p.minSeats])).toEqual([
       ["starter", 79, false, 1],
       ["pro", 149, false, 1],
       ["team", 129, true, 5],
-      ["brokerage", 99, true, 25],
+      ["brokerage", 109, true, 1],
     ]);
+  });
+  it("sells Starter, Pro and Brokerage; Team is retired for new customers but still known", () => {
+    expect(OFFERED_PLANS.map((p) => p.id)).toEqual(["starter", "pro", "brokerage"]);
+    expect(isPurchasable("team")).toBe(false);
+    expect(planDef("team").name).toBe("Team");
+  });
+  it("prices brokerage seats graduated by band, smooth across every boundary", () => {
+    const cases: [number, number][] = [[1, 109], [10, 1090], [11, 1189], [20, 2080], [21, 2169], [50, 4750], [51, 4829], [100, 8700]];
+    for (const [n, total] of cases) expect(brokerageMonthly(n)).toBe(total);
+    for (let n = 2; n <= 100; n++) expect(brokerageMonthly(n)! - brokerageMonthly(n - 1)!).toBeGreaterThan(0);
+    expect(brokerageMonthly(101)).toBeNull();
+    expect(monthlyTotal(planDef("brokerage"), 101)).toBeNull();
   });
   it("totals per-seat plans by seat count, never below the minimum", () => {
     expect(monthlyTotal(planDef("team"), 5)).toBe(645);
     expect(monthlyTotal(planDef("team"), 2)).toBe(645);
-    expect(monthlyTotal(planDef("brokerage"), 40)).toBe(3960);
+    expect(monthlyTotal(planDef("brokerage"), 40)).toBe(2080 + 20 * 89);
     expect(monthlyTotal(planDef("pro"), 9)).toBe(149);
   });
   it("Starter has core tools but not growth tools; Pro and up have everything", () => {
@@ -115,8 +128,8 @@ describe("four-tier pricing", () => {
   it("clamps seat requests to the plan's range", () => {
     expect(normalizeSeats("team", 3)).toBe(5);
     expect(normalizeSeats("team", 12.7)).toBe(12);
-    expect(normalizeSeats("brokerage", Number.NaN)).toBe(25);
-    expect(normalizeSeats("brokerage", 9999)).toBe(500);
+    expect(normalizeSeats("brokerage", Number.NaN)).toBe(1);
+    expect(normalizeSeats("brokerage", 9999)).toBe(100);
     expect(normalizeSeats("pro", 7)).toBe(1);
   });
   it("blocks seat changes below the minimum or below active members", () => {

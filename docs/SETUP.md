@@ -21,14 +21,17 @@ shows what's on (booleans only, never values). All variables go in
 6. Rotate the old `sb_secret_…` key that was pasted in chat earlier.
 
 ## 2. Billing (Stripe)
-1. Stripe → Products: create four monthly recurring prices (amounts must match
-   `src/config/plans.ts`):
+1. Stripe → Products: create the monthly recurring prices (amounts must match
+   `src/config/plans.ts` / `BROKERAGE_TIERS` in `src/domain/billing.ts`):
    - **Starter** $79/month, flat
    - **Pro** $149/month, flat
-   - **Team** $129/month **per unit** (each unit = one seat; the app enforces 5 minimum)
-   - **Brokerage** $99/month **per unit** (25 minimum)
+   - **Brokerage**: one per-unit price with **graduated tiers** (pricing model "Graduated"),
+     quantity = seats: 1–10 $109, 11–20 $99, 21–50 $89, 51–100 $79. The app sells 1–100 seats;
+     101+ is a custom quote (no checkout).
+   - **Team** is retired (owner, 2026-12-23): don't create a new Team price. If a Team price
+     already has subscribers, keep `STRIPE_PRICE_TEAM` set so they keep working.
 2. Vercel env: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_PRO`,
-   `STRIPE_PRICE_TEAM`, `STRIPE_PRICE_BROKERAGE`, optional `STRIPE_TRIAL_DAYS` (default 14).
+   `STRIPE_PRICE_BROKERAGE` (and `STRIPE_PRICE_TEAM` only for existing Team subscribers), optional `STRIPE_TRIAL_DAYS` (default 14).
 3. Stripe → Developers → Webhooks: endpoint
    `https://vastu-ready.vercel.app/api/billing/webhook`, events
    `checkout.session.completed`, `customer.subscription.created`,
