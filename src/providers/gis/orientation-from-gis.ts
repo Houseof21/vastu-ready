@@ -1,15 +1,15 @@
 import type { Cardinal8, LotShape, Quality, RoadPosition, PropertyVastu, VastuAttribute } from "@/domain/types";
-import type { StoredOrientation, NeedsConfirmationReason } from "@/domain/orientation";
+import type { StoredOrientation, NeedsConfirmationReason, OrientationEstimate } from "@/domain/orientation";
+import { assessFrontage, type FrontageAssessment } from "./frontage";
+import { NC_STATE_PLANE, gridConvergence, sectorOf } from "@/domain/geo/bearing";
 import {
   bearingToCardinal8,
-  isNearSectorBoundary,
   emptyEstimate,
 } from "@/domain/orientation";
 import {
   ringCentroid,
   nearestOnPaths,
   pathHeadingNear,
-  mapBearing,
   frontageFromStreet,
   openSpaceByDirection,
   openSpaceQuality,
@@ -87,6 +87,40 @@ const inferred = <T>(value: T | null, confidence: number): VastuAttribute<T> => 
   source: "inference",
 });
 
+/** Frontage → stored estimate + needs-confirmation flags. Never sets the entrance. */
+function frontageRecord(a: FrontageAssessment): {
+  estimate: OrientationEstimate;
+  cardinal: Cardinal8 | null;
+  candidates: NonNullable<StoredOrientation["frontageCandidates"]>;
+  needs: NeedsConfirmationReason[];
+} {
+  const needs: NeedsConfirmationReason[] = ["no_entrance"]; // the door is never inferred from the street
+  if (a.flags.includes("corner_lot")) needs.push("corner_lot");
+  if (a.flags.includes("competing_facades")) needs.push("competing_frontage");
+  if (a.flags.includes("street_wall_mismatch")) needs.push("footprint_unaligned");
+  if (a.sector.status === "ambiguous") needs.push("near_sector_boundary");
+  const cardinal = a.trueBearing != null ? (sectorOf(a.trueBearing) as Cardinal8) : null;
+  return {
+    estimate: {
+      ...emptyEstimate(),
+      bearingDeg: a.trueBearing,
+      cardinal,
+      northType: a.trueBearing != null ? "true" : "unknown",
+      uncertaintyDeg: a.uncertaintyDeg ?? 0,
+      confirmed: false,
+      source: a.trueBearing != null ? "gis" : "unknown",
+    },
+    cardinal,
+    candidates: a.candidates.slice(0, 4).map((c) => ({
+      bearingDeg: Math.round(c.bearing * 10) / 10,
+      cardinal: sectorOf(c.bearing) as Cardinal8,
+      support: c.support,
+      reasons: c.reasons,
+    })),
+    needs,
+  };
+}
+
 export async function deriveOrientationFromAddress(address: string): Promise<GisOrientationResult> {
   const geo = await geocode(address);
   if (!geo) {
@@ -133,19 +167,18 @@ export async function deriveOrientationFromAddress(address: string): Promise<Gis
   const centroid = ringCentroid(footprint.ring);
   const near = allPaths.length ? nearestOnPaths(centroid, allPaths) : null;
 
-  // "Toward the street": prefer the nearest road centerline; fall back to the
-  // vector from the building to the parcel centroid (the lot opens to the street).
-  let towardStreet: number;
-  let streetDistanceFt = Infinity;
-  if (near) {
-    towardStreet = mapBearing(near.point[0] - centroid[0], near.point[1] - centroid[1]);
-    streetDistanceFt = Math.round(near.distance);
-  } else {
-    const pc = ringCentroid(parcel.ring);
-    towardStreet = mapBearing(pc[0] - centroid[0], pc[1] - centroid[1]);
-  }
-
-  const frontage = frontageFromStreet(footprint.ring, towardStreet);
+  // Frontage from the building's own walls vs EACH nearby street (corner lots show
+  // up as two credible fronts). Fallback hint: the parcel centroid (lots open to
+  // the street). Bearings converted from NC State Plane grid north to true north.
+  const streetDistanceFt = near ? Math.round(near.distance) : Infinity;
+  const fa = assessFrontage({
+    footprint: footprint.ring,
+    streets,
+    fallbackToward: { point: ringCentroid(parcel.ring), kind: "parcel_centroid" },
+    convergenceDeg: gridConvergence(NC_STATE_PLANE, geo.lng),
+  });
+  const fr = frontageRecord(fa);
+  const frontage = frontageFromStreet(footprint.ring, fa.candidates[0] ? fa.candidates[0].bearing : 0); // diagnostics only
   const streetHeadingDeg = allPaths.length ? pathHeadingNear(centroid, allPaths) : null;
   const streetName = nearestStreetName(centroid, streets);
   const setbacks = openSpaceByDirection(parcel.ring, footprint.ring);
@@ -153,10 +186,11 @@ export async function deriveOrientationFromAddress(address: string): Promise<Gis
   const lotShape = classifyLotShape(parcel.ring);
   const roadPosition = inferRoadPosition(streets);
 
+  const topCard = (fa.candidates[0] ? sectorOf(fa.candidates[0].bearing) : frontage.cardinal) as Cardinal8;
   const derived: GisDerived = {
-    facing: frontage.cardinal,
-    facingBearingDeg: Math.round(frontage.bearingDeg),
-    frontage: frontage.cardinal,
+    facing: fr.cardinal ?? topCard,
+    facingBearingDeg: Math.round(fa.trueBearing ?? fa.candidates[0]?.bearing ?? frontage.bearingDeg),
+    frontage: fr.cardinal ?? topCard,
     streetName,
     streetHeadingDeg: streetHeadingDeg != null ? Math.round(streetHeadingDeg) : null,
     lotShape,
@@ -170,24 +204,15 @@ export async function deriveOrientationFromAddress(address: string): Promise<Gis
   };
 
   // --- Honest confidence + flags -------------------------------------------
-  const uncertaintyDeg = 12 + Math.min(30, frontage.snapDeg);
-  const needs: NeedsConfirmationReason[] = ["no_entrance"]; // entrance is always inferred here
-  if (frontage.snapDeg > 35) needs.push("footprint_unaligned");
-  if (!near) needs.push("no_entrance"); // no road → weaker frontage
-  if (isNearSectorBoundary(frontage.bearingDeg, uncertaintyDeg)) needs.push("near_sector_boundary");
+  const needs = fr.needs;
+  if (fa.evidenceKind !== "street_centerlines") needs.push("footprint_unaligned");
 
   const orientation: StoredOrientation = {
-    entranceFacing: {
-      ...emptyEstimate(),
-      bearingDeg: frontage.bearingDeg,
-      cardinal: frontage.cardinal,
-      northType: "true", // SP grid north ≈ true north in Wake (< 0.25°)
-      uncertaintyDeg,
-      confirmed: false,
-      source: "gis",
-    },
+    entranceFacing: emptyEstimate(), // the door's direction needs door evidence or a person
+    frontageEstimate: fr.estimate,
+    frontageCandidates: fr.candidates,
     entranceLocationZone: null, // which zone the door sits in needs a floor plan
-    buildingFrontage: frontage.cardinal,
+    buildingFrontage: fr.cardinal,
     streetDirection: streetHeadingDeg != null ? bearingToCardinal8(streetHeadingDeg) : null,
     northType: "true",
     planNorthDeg: 0,
@@ -212,7 +237,8 @@ export async function deriveOrientationFromAddress(address: string): Promise<Gis
   };
 
   const vastuExterior = {
-    facingDirection: sat<Cardinal8>(frontage.cardinal, 0.62),
+    // building facing = frontage; null when the front is ambiguous (corner lot, competing sides)
+    facingDirection: sat<Cardinal8>(fr.cardinal, fr.cardinal ? 0.62 : 0),
     lotShape: sat<LotShape>(lotShape, 0.7),
     roadPosition: inferred<RoadPosition>(roadPosition, 0.55),
     openSpaceNE: sat<Quality>(openNE, 0.5),
@@ -222,7 +248,9 @@ export async function deriveOrientationFromAddress(address: string): Promise<Gis
     ok: true,
     stage: "complete",
     message:
-      "Exterior orientation derived from county GIS. Entrance-facing is an estimate — confirm per home." +
+      (fr.cardinal
+        ? "Building frontage estimated from county GIS. The main door's direction isn't known yet — confirm it per home."
+        : "More than one side of this building could be the front (for example a corner lot). Pick the front and mark the door to confirm.") +
       (parcel.approxMatch
         ? " (The geocode landed just off the lot, so we snapped to the nearest parcel — verify it's the right home.)"
         : ""),
@@ -256,30 +284,27 @@ async function deriveNationalOrientation(geo: GeocodeResult): Promise<GisOrienta
       coords: { lng: geo.lng, lat: geo.lat },
     };
   }
-  const centroid = ringCentroid(fp.ring);
-  const pt = project4326to3857(geo.lng, geo.lat); // same CRS as the footprint (3857)
-  const towardStreet = mapBearing(pt[0] - centroid[0], pt[1] - centroid[1]);
-  const frontage = frontageFromStreet(fp.ring, towardStreet);
-
-  // The geocode-point proxy is noisier than a road centerline → wider uncertainty.
-  const uncertaintyDeg = 20 + Math.min(35, frontage.snapDeg);
-  const needs: NeedsConfirmationReason[] = ["no_entrance"];
-  if (frontage.snapDeg > 30) needs.push("footprint_unaligned");
-  if (isNearSectorBoundary(frontage.bearingDeg, uncertaintyDeg)) needs.push("near_sector_boundary");
+  // Web Mercator is conformal with vertical meridians: grid north = true north (γ = 0).
+  // No road data here, so the geocoded street point is a weak frontage hint.
+  const pt = project4326to3857(geo.lng, geo.lat);
+  const fa = assessFrontage({
+    footprint: fp.ring,
+    streets: [],
+    fallbackToward: { point: pt, kind: "geocode_point" },
+    convergenceDeg: 0,
+    extraUncertaintyDeg: 6,
+  });
+  const fr = frontageRecord(fa);
+  const needs = fr.needs;
+  const frontage = frontageFromStreet(fp.ring, fa.candidates[0] ? fa.candidates[0].bearing : 0); // diagnostics only
 
   const sqft = Math.round(fp.areaSqM * 10.7639);
   const orientation: StoredOrientation = {
-    entranceFacing: {
-      ...emptyEstimate(),
-      bearingDeg: frontage.bearingDeg,
-      cardinal: frontage.cardinal,
-      northType: "true", // Web Mercator grid ≈ true north along meridians
-      uncertaintyDeg,
-      confirmed: false,
-      source: "gis",
-    },
+    entranceFacing: emptyEstimate(),
+    frontageEstimate: fr.estimate,
+    frontageCandidates: fr.candidates,
     entranceLocationZone: null,
-    buildingFrontage: frontage.cardinal,
+    buildingFrontage: fr.cardinal,
     streetDirection: null,
     northType: "true",
     planNorthDeg: 0,
@@ -299,10 +324,11 @@ async function deriveNationalOrientation(geo: GeocodeResult): Promise<GisOrienta
     ],
   };
 
+  const topCard = (fa.candidates[0] ? sectorOf(fa.candidates[0].bearing) : frontage.cardinal) as Cardinal8;
   const derived: GisDerived = {
-    facing: frontage.cardinal,
-    facingBearingDeg: Math.round(frontage.bearingDeg),
-    frontage: frontage.cardinal,
+    facing: fr.cardinal ?? topCard,
+    facingBearingDeg: Math.round(fa.trueBearing ?? fa.candidates[0]?.bearing ?? frontage.bearingDeg),
+    frontage: fr.cardinal ?? topCard,
     streetName: null,
     streetHeadingDeg: null,
     lotShape: "regular", // unknown at this tier; placeholder not scored (vastuExterior omits it)
@@ -319,12 +345,12 @@ async function deriveNationalOrientation(geo: GeocodeResult): Promise<GisOrienta
     ok: true,
     stage: "complete",
     message:
-      "Facing derived from the national building footprint (lower fidelity — lot, road, and open-space aren't available outside full county coverage). Confirm the entrance per home.",
+      "Building frontage estimated from the national building footprint (lower fidelity — lot, road and open space aren't available outside full county coverage). The main door's direction isn't known yet — confirm it per home.",
     matchedAddress: geo.matchedAddress,
     coords: { lng: geo.lng, lat: geo.lat },
     // Only facing is known at the national tier; everything else stays unknown.
     vastuExterior: {
-      facingDirection: sat<Cardinal8>(frontage.cardinal, 0.5),
+      facingDirection: sat<Cardinal8>(fr.cardinal, fr.cardinal ? 0.5 : 0),
       lotShape: { value: null, confidence: 0, source: "unknown" },
       roadPosition: { value: null, confidence: 0, source: "unknown" },
       openSpaceNE: { value: null, confidence: 0, source: "unknown" },

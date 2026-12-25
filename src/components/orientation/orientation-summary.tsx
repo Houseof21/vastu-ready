@@ -15,7 +15,15 @@ import { Eyebrow, Badge } from "@/components/ui/primitives";
  */
 export function OrientationSummary({ orientation: o }: { orientation: StoredOrientation }) {
   const ef = o.entranceFacing;
-  const facingLabel = ef.cardinal ? DIRECTION_LABEL[ef.cardinal] : "Unknown";
+  const fe = o.frontageEstimate;
+  const facingLabel = ef.cardinal ? DIRECTION_LABEL[ef.cardinal] : "Not identified yet";
+  const frontLabel = fe?.cardinal
+    ? `${DIRECTION_LABEL[fe.cardinal]}${fe.bearingDeg != null ? ` · ${Math.round(fe.bearingDeg)}° ± ${Math.round(fe.uncertaintyDeg)}°` : ""} (estimate)`
+    : o.buildingFrontage
+      ? DIRECTION_LABEL[o.buildingFrontage]
+      : o.frontageCandidates?.length
+        ? `Could be ${o.frontageCandidates.slice(0, 2).map((c) => DIRECTION_LABEL[c.cardinal]).join(" or ")}`
+        : "Unknown";
   return (
     <div>
       <div className="flex items-center justify-between">
@@ -29,7 +37,7 @@ export function OrientationSummary({ orientation: o }: { orientation: StoredOrie
           <Row label="Direction when entering" value={`${DIRECTION_LABEL[bearingToCardinal8(enteringBearing(ef.bearingDeg))]} (opposite — not scored)`} muted />
         ) : null}
         <Row label="Entrance location (zone)" value={o.entranceLocationZone ? zoneLabel(o.entranceLocationZone) : "Unknown"} />
-        <Row label="Building frontage" value={o.buildingFrontage ? DIRECTION_LABEL[o.buildingFrontage] : "Unknown"} />
+        <Row label="Building front (street side)" value={frontLabel} />
         <Row label="Street direction" value={o.streetDirection ? DIRECTION_LABEL[o.streetDirection] : "Unknown"} />
         <Row label="North reference" value={NORTH_TYPE_LABEL[o.northType]} />
       </dl>

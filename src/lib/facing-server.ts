@@ -56,7 +56,8 @@ export async function runFacingBatch(limit = 20, now = Date.now()): Promise<{ ok
     const row = rows.find((r) => r.key === job.listingKey)!;
     try {
       const g = await deriveOrientationFromAddress(job.address);
-      const est = g.orientation?.entranceFacing;
+      // building facing comes from the frontage estimate; the door direction is separate
+      const est = g.orientation?.frontageEstimate ?? g.orientation?.entranceFacing;
       const decision = decideFacing({
         bearingDeg: est?.bearingDeg ?? null,
         cardinal: est?.cardinal ?? null,

@@ -123,7 +123,7 @@ export default function GisDemoPage() {
                     <p className="text-sm text-ink-2">
                       Front elevation faces the street
                       {result.derived.streetName ? ` (${titleCase(result.derived.streetName)})` : ""}. ±
-                      {Math.round(result.orientation.entranceFacing.uncertaintyDeg)}° uncertainty.
+                      {Math.round((result.orientation.frontageEstimate ?? result.orientation.entranceFacing).uncertaintyDeg)}° uncertainty.
                     </p>
                   </div>
                 </div>

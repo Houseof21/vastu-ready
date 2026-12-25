@@ -27,7 +27,8 @@ export function OrientationConfirm({ property }: { property: Property }) {
   const confirmed = o.entranceFacing.confirmed;
 
   const seed: OrientationSeed = {
-    outwardBearingDeg: o.entranceFacing.bearingDeg,
+    // start from the door if known, else from the estimated street-facing front (the person marks the real door)
+    outwardBearingDeg: o.entranceFacing.bearingDeg ?? o.frontageEstimate?.bearingDeg ?? null,
     northScreenAngle: normDeg(360 - (o.planNorthDeg ?? 0)),
     northConfirmed: o.northType !== "unknown",
     northType: o.northType,
@@ -39,6 +40,8 @@ export function OrientationConfirm({ property }: { property: Property }) {
     const facing = r.entranceFacing.cardinal;
     const updatedOrientation: StoredOrientation = {
       entranceFacing: r.entranceFacing,
+      frontageEstimate: o!.frontageEstimate,
+      frontageCandidates: o!.frontageCandidates,
       entranceLocationZone: r.entranceLocationZone,
       buildingFrontage: r.buildingFrontage,
       streetDirection: o!.streetDirection,

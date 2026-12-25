@@ -248,6 +248,7 @@ export function propertyEvidence(p: Property): EvidenceMap {
   const facing = resolveEvidence<Cardinal8>([
     fromVastuAttr(p.vastu?.facingDirection),
     fromOrientation(p.orientation?.entranceFacing),
+    fromOrientation(p.orientation?.frontageEstimate),
     orNull(d.facing),
   ]);
 

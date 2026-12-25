@@ -151,7 +151,9 @@ export type NeedsConfirmationReason =
   | "possibly_mirrored"
   | "footprint_unaligned"
   | "plat_only"
-  | "near_sector_boundary";
+  | "near_sector_boundary"
+  | "corner_lot"
+  | "competing_frontage";
 
 export const NEEDS_CONFIRMATION_LABEL: Record<NeedsConfirmationReason, string> = {
   no_north: "North direction is missing or ambiguous",
@@ -161,6 +163,8 @@ export const NEEDS_CONFIRMATION_LABEL: Record<NeedsConfirmationReason, string> =
   footprint_unaligned: "The building footprint couldn't be aligned",
   plat_only: "The plat shows only parcel boundaries, not the home",
   near_sector_boundary: "The direction sits near a compass-sector boundary and could flip",
+  corner_lot: "The home is next to more than one street, so either side could be the front",
+  competing_frontage: "Two sides of the building are equally likely to be the front",
 };
 
 // ---------------------------------------------------------------------------
@@ -203,8 +207,15 @@ export type OrientationActivity = {
  *  - streetDirection: the bearing of the street the parcel fronts.
  *  - enteringDirection (derived): opposite of entranceFacing; display only.
  */
+export type FrontageCandidateRecord = { bearingDeg: number; cardinal: Cardinal8; support: number; reasons: string[] };
+
 export type StoredOrientation = {
+  /** Outward bearing of the MAIN DOOR. Only set from door evidence or a person; never from the street. */
   entranceFacing: OrientationEstimate;
+  /** Which way the building's front façade faces (street-facing side). Separate from the door. */
+  frontageEstimate?: OrientationEstimate;
+  /** Ranked frontage candidates when more than one side could be the front. */
+  frontageCandidates?: FrontageCandidateRecord[];
   entranceLocationZone: Cardinal8 | "CENTER" | null;
   buildingFrontage: Cardinal8 | null;
   streetDirection: Cardinal8 | null;
