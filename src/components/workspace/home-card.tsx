@@ -114,7 +114,7 @@ export function HomeListItem({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
           <p className="tabular-nums text-[1.02rem] font-semibold text-ink">{price != null ? formatUsd(price) : "Price not provided"}</p>
-          {myDecision ? <span className="text-xs font-medium text-ink-2">You: {DECISION_LABEL[myDecision]}</span> : null}
+          {myDecision ? <span className="text-xs font-medium text-ink-2">{you(true, participant(ws, me)?.name ?? "Buyer")}: {DECISION_LABEL[myDecision]}</span> : null}
         </div>
         <p className="truncate text-sm font-medium text-ink">{t.line1}</p>
         <p className="truncate text-xs text-ink-2">

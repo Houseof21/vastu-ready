@@ -15,6 +15,8 @@ export type TrialState = {
   done: string[];
   /** Guide card collapsed on the dashboard. */
   guideHidden: boolean;
+  /** Full step list open (default: compact bar). */
+  guideExpanded?: boolean;
 };
 
 const OFF: TrialState = { on: false, done: [], guideHidden: false };
@@ -26,7 +28,7 @@ function read(): TrialState {
   try {
     const raw = window.localStorage.getItem(KEY);
     const p = raw ? (JSON.parse(raw) as Partial<TrialState>) : null;
-    cache = p ? { on: !!p.on, done: Array.isArray(p.done) ? p.done.filter((x) => typeof x === "string") : [], guideHidden: !!p.guideHidden } : OFF;
+    cache = p ? { on: !!p.on, done: Array.isArray(p.done) ? p.done.filter((x) => typeof x === "string") : [], guideHidden: !!p.guideHidden, guideExpanded: !!p.guideExpanded } : OFF;
   } catch {
     cache = OFF;
   }

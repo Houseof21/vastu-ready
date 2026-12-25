@@ -134,6 +134,17 @@ export function AgentDashboard() {
 
       <TrialGuide />
 
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        {stats.map((s) => (
+          <Link key={s.label} href={s.href} className="group rounded-lg border border-line bg-surface px-3 py-2.5 transition-colors hover:border-line-strong sm:px-4 sm:py-3">
+            <p className="tabular-nums text-2xl font-semibold leading-tight text-ink sm:text-[1.6rem]">{s.value}</p>
+            <p className="text-xs font-medium leading-snug text-ink sm:text-sm">{s.label}</p>
+            {s.hint ? <p className="hidden text-xs text-muted sm:block">{s.hint}</p> : null}
+          </Link>
+        ))}
+      </div>
+
+
       <section className="mt-5" aria-labelledby="next-h">
         <h2 id="next-h" className="text-lg font-semibold text-ink">Next up</h2>
         {next.length ? (
@@ -155,16 +166,6 @@ export function AgentDashboard() {
           <p className="mt-2 rounded-lg border border-line bg-surface px-4 py-3 text-sm text-ink-2">All caught up. No replies, tour requests or tasks waiting.</p>
         )}
       </section>
-
-      <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {stats.map((s) => (
-          <Link key={s.label} href={s.href} className="group rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong">
-            <p className="tabular-nums text-[1.6rem] font-semibold leading-tight text-ink">{s.value}</p>
-            <p className="text-sm font-medium text-ink">{s.label}</p>
-            {s.hint ? <p className="text-xs text-muted">{s.hint}</p> : null}
-          </Link>
-        ))}
-      </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section id="radar" aria-labelledby="radar-h">
