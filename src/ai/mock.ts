@@ -48,10 +48,10 @@ export function recommendationResult(ctx: RecommendationContext): AIRecommendati
     const lines: string[] = [];
 
     const strengths = a.vastu.categories
-      .filter((c) => c.score >= 80)
+      .filter((c) => c.known !== false && c.verification === "verified" && c.score >= 80)
       .sort((x, y) => y.score - x.score);
     const concerns = a.vastu.categories
-      .filter((c) => c.score < 62)
+      .filter((c) => c.known !== false && c.score < 62)
       .sort((x, y) => x.score - y.score);
     const toVerify = a.vastu.categories.filter((c) => c.verification === "needs_verification");
 
@@ -68,6 +68,8 @@ export function recommendationResult(ctx: RecommendationContext): AIRecommendati
       lines.push(
         `This one is a genuine trade-off. ${strengthSentence(p, strengths)} But there are real considerations that keep it out of the top tier for your priorities.`,
       );
+    } else if (a.verdict.level === "needs_verification") {
+      lines.push(`Potential match — there is not enough confirmed information to recommend or reject this home yet. ${a.unresolved?.length ? `Confirm ${a.unresolved.join(", ").toLowerCase()} first.` : "Confirm the missing property facts first."}`);
     } else {
       lines.push(
         `I'd pass on this one for your criteria. ${concerns.length ? "The concerns below are the main reasons." : "It doesn't line up well with what you've told me matters most."}`,
@@ -128,15 +130,17 @@ export function recommendationResult(ctx: RecommendationContext): AIRecommendati
 /** Pure, synchronous comparison logic (also used directly on the client). */
 export function compareResult(ctx: CompareContext): AICompareResult {
   const ranked = [...ctx.items].sort((x, y) => y.analysis.scores.overall - x.analysis.scores.overall);
-  const top = ranked[0];
-  if (!top) return { pickPropertyId: null, reasoning: ["Add homes to compare."], provider: "mock", isMock: true };
+  if (!ranked.length) return { pickPropertyId: null, reasoning: ["Add homes to compare."], provider: "mock", isMock: true };
+  const eligible = ranked.filter((r) => r.analysis.verdict.level !== "needs_verification" && r.analysis.verdict.level !== "pass");
+  const top = eligible[0];
+  if (!top) return { pickPropertyId: null, reasoning: ["No home is ready to recommend. Confirm the outstanding facts and review your stated requirements before choosing one."], provider: "mock", isMock: true };
 
   const lines: string[] = [];
     const topName = top.property.address.line1;
     lines.push(
-      `Of these ${ranked.length} homes, I'd choose ${topName}. It has the highest overall match (${top.analysis.scores.overall}) for your priorities.`,
+      `Of these ${ranked.length} homes, I'd choose ${topName}. It has the highest overall match (${top.analysis.scores.overall}) among homes not rejected or awaiting essential verification.`,
     );
-    const runner = ranked[1];
+    const runner = eligible[1];
     if (runner) {
       const tHi = top.analysis.scores;
       const rHi = runner.analysis.scores;
@@ -150,7 +154,7 @@ export function compareResult(ctx: CompareContext): AICompareResult {
         `${runner.property.address.line1} is close, but ${edge}. If move-in condition matters most to you, it's worth a second look.`,
       );
     }
-    const correctable = ranked.find(
+    const correctable = eligible.find(
       (r) => r.analysis.scores.vastuState !== "insufficient_evidence" && r.analysis.correctabilityScore != null && r.analysis.correctabilityScore >= 70 && r.analysis.scores.vastu < 80,
     );
     if (correctable) {
@@ -162,12 +166,12 @@ export function compareResult(ctx: CompareContext): AICompareResult {
 }
 
 function strengthSentence(
-  p: { vastu: { facingDirection: { value: string | null } }; lotAcres: number },
+  p: { vastu: { facingDirection: { value: string | null; source: string } }; lotAcres: number },
   strengths: CategoryResult[],
 ): string {
   const bits: string[] = [];
   const facing = p.vastu.facingDirection.value;
-  if (facing && (facing === "N" || facing === "NE" || facing === "E")) {
+  if (facing && ["manual", "mls", "demo"].includes(p.vastu.facingDirection.source) && (facing === "N" || facing === "NE" || facing === "E")) {
     bits.push(`the ${DIRECTION_LABEL[facing as "N" | "NE" | "E"].toLowerCase()}-facing orientation`);
   }
   if (p.lotAcres >= 0.8) bits.push(`the ${p.lotAcres.toFixed(2)}-acre lot`);
