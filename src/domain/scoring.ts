@@ -1,5 +1,6 @@
 import { analyzeVastu } from "./vastu/engine";
-import { clamp, FACING_FAVORABILITY } from "./directions";
+import { clamp } from "./directions";
+import { fromVastuAttr, isAccepted, propertyEvidence, type Evidence } from "./evidence";
 import type { Property } from "./property";
 import {
   DEALBREAKER_LABEL,
@@ -11,7 +12,7 @@ import {
 import type { VastuAnalysis } from "./types";
 import { askingPrice } from "./money";
 
-export const SCORING_VERSION = "scoring-1.0.0";
+export const SCORING_VERSION = "scoring-1.1.0";
 
 export type PropertyScores = {
   /** Only meaningful when vastuState isn't "insufficient_evidence". */
@@ -113,12 +114,18 @@ function lotFit(p: Property, b: BuyerProfile): number | null {
   return clamp((lot / b.minLotAcres) * 78);
 }
 
+/** Match and report logic must use the same evidence acceptance rules. */
+function accepted<T>(e: Evidence<T>): T | null {
+  return isAccepted(e) ? e.value : null;
+}
+
 function commuteFit(p: Property, b: BuyerProfile): number | null {
-  if (p.driveMinutes == null) return null;
-  if (p.driveMinutes <= b.maxDriveMinutes) {
-    return clamp(88 + (1 - p.driveMinutes / b.maxDriveMinutes) * 12);
+  const drive = accepted(propertyEvidence(p).driveMinutes);
+  if (drive == null || b.maxDriveMinutes <= 0) return null;
+  if (drive <= b.maxDriveMinutes) {
+    return clamp(88 + (1 - drive / b.maxDriveMinutes) * 12);
   }
-  return clamp(88 - ((p.driveMinutes - b.maxDriveMinutes) / b.maxDriveMinutes) * 120);
+  return clamp(88 - ((drive - b.maxDriveMinutes) / b.maxDriveMinutes) * 120);
 }
 
 /** Pool/garage/privacy flags on live feeds default to false/"none" when absent, so they only count where the source is trustworthy. */
@@ -208,17 +215,19 @@ export function detectViolations(p: Property, prefs: UserPreferences): Violation
   const out: Violation[] = [];
   // An estimated facing (GIS footprint, near a sector boundary, unconfirmed)
   // never triggers a dealbreaker; it's an unresolved requirement instead.
-  const facing = facingAccepted(p) ? p.vastu.facingDirection.value : null;
-  const baths = p.vastu.bathroomZones.value ?? [];
-  const road = p.vastu.roadPosition.value;
-  const brahm = p.vastu.brahmasthan.value;
+  const evidence = propertyEvidence(p);
+  const facing = accepted(evidence.facing);
+  const drive = accepted(evidence.driveMinutes);
+  const baths = accepted(fromVastuAttr(p.vastu.bathroomZones)) ?? [];
+  const road = accepted(fromVastuAttr(p.vastu.roadPosition));
+  const brahm = accepted(fromVastuAttr(p.vastu.brahmasthan));
 
   for (const db of prefs.vastu.dealbreakers) {
     const add = (detail: string) => out.push({ dealbreaker: db, detail });
     switch (db) {
       case "poor_orientation":
         // Only flag when facing is confirmed (never penalize on unknown data).
-        if (facing && (!prefs.vastu.acceptableFacings.includes(facing) || FACING_FAVORABILITY[facing] < 55))
+        if (facing && prefs.vastu.acceptableFacings.length > 0 && !prefs.vastu.acceptableFacings.includes(facing))
           add(`Faces ${facing}, outside your acceptable orientations.`);
         break;
       case "over_budget": {
@@ -227,7 +236,7 @@ export function detectViolations(p: Property, prefs: UserPreferences): Violation
         break;
       }
       case "over_commute":
-        if (p.driveMinutes != null && p.driveMinutes > prefs.profile.maxDriveMinutes)
+        if (drive != null && drive > prefs.profile.maxDriveMinutes)
           add("Commute exceeds your maximum.");
         break;
       case "below_min_lot":
@@ -265,8 +274,9 @@ export function detectConstraints(p: Property, prefs: UserPreferences): Constrai
   const lot = known(p.lotAcres, p);
   if (!dbs.has("over_budget") && price != null && price > b.maxBudget)
     out.push({ key: "over_budget", detail: `Priced ${pct(price, b.maxBudget)} over your ${usd(b.maxBudget)} max.` });
-  if (!dbs.has("over_commute") && p.driveMinutes != null && p.driveMinutes > b.maxDriveMinutes)
-    out.push({ key: "over_commute", detail: `${p.driveMinutes}-min commute exceeds your ${b.maxDriveMinutes}-min limit.` });
+  const drive = accepted(propertyEvidence(p).driveMinutes);
+  if (!dbs.has("over_commute") && drive != null && drive > b.maxDriveMinutes)
+    out.push({ key: "over_commute", detail: `${drive}-min commute exceeds your ${b.maxDriveMinutes}-min limit.` });
   if (!dbs.has("below_min_lot") && lot != null && lot < b.minLotAcres)
     out.push({ key: "below_min_lot", detail: `${lot.toFixed(2)}-ac lot is under your ${b.minLotAcres}-ac minimum.` });
   if (beds != null && beds < b.minBeds) out.push({ key: "below_min_beds", detail: `${beds} beds is under your ${b.minBeds}-bed minimum.` });
@@ -279,8 +289,7 @@ export function detectConstraints(p: Property, prefs: UserPreferences): Constrai
 
 /** Facing counts as a fact only when a person confirmed it, or a listing/demo record states it. */
 export function facingAccepted(p: Property): boolean {
-  const src = p.vastu.facingDirection.source;
-  return p.vastu.facingDirection.value != null && (src === "manual" || src === "mls" || src === "demo" || p.source === "mock");
+  return isAccepted(propertyEvidence(p).facing);
 }
 
 /** Stated requirements that can't be checked yet because the fact is unknown. */
@@ -292,8 +301,11 @@ export function unresolvedRequirements(p: Property, prefs: UserPreferences): str
   if (b.minBaths > 0 && known(p.baths, p) == null) out.push("Bathrooms");
   if (b.minSqft > 0 && known(p.sqft, p) == null) out.push("Square footage");
   if (b.minLotAcres > 0 && known(p.lotAcres, p) == null) out.push("Lot size");
-  if (p.driveMinutes == null) out.push("Commute");
-  if (prefs.vastu.dealbreakers.includes("poor_orientation") && !facingAccepted(p)) out.push("Facing (needs confirming)");
+  if (!isAccepted(propertyEvidence(p).driveMinutes)) out.push("Commute");
+  if (prefs.vastu.dealbreakers.includes("poor_orientation") && prefs.vastu.acceptableFacings.length > 0 && !facingAccepted(p)) out.push("Facing (needs confirming)");
+  if (prefs.vastu.dealbreakers.includes("bathroom_ne") && !isAccepted(fromVastuAttr(p.vastu.bathroomZones))) out.push("Bathroom zones (needs confirming)");
+  if (prefs.vastu.dealbreakers.includes("brahmasthan_obstructed") && !isAccepted(fromVastuAttr(p.vastu.brahmasthan))) out.push("Center of home (needs confirming)");
+  if (prefs.vastu.dealbreakers.includes("t_junction") && !isAccepted(fromVastuAttr(p.vastu.roadPosition))) out.push("Road position (needs confirming)");
   return out;
 }
 
@@ -356,7 +368,7 @@ function verdictFor(overall: number, violations: Violation[], constraints: Const
   }
   // Unknown facts are unresolved, not passes: with no confirmed failure, the
   // honest verdict is "check these first", never a confident match.
-  if (constraints.length === 0 && (unresolved.length >= 2 || !anyScore)) {
+  if (constraints.length === 0 && (unresolved.length > 0 || !anyScore)) {
     return { level: "needs_verification", headline: `Potential Match — Check ${unresolved.slice(0, 3).join(", ").toLowerCase() || "key facts"} first` };
   }
   if (overall >= 85) return { level: "strong_match", headline: "Strong Match — I'd Tour This One" };
