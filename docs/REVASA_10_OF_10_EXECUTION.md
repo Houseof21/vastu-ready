@@ -48,9 +48,23 @@ has been run.
 | R-017 Growth blocked by accounts | Open — needs Supabase | — |
 | R-018 pricing differs from brief catalog | **Owner decision: keep current pricing** (Starter $79 / Pro $149 / graduated Brokerage). Brief catalog not built |
 | R-019 integrations all Off | Open — needs credentials | status panel exists; nothing activated |
-| R-020 tutorial dominates first viewport | **Partly fixed · Verified** | compact sample-tour bar (90 px desktop) and metrics above "Next up" (y=456 px at 1280). Sidebar regrouping not done |
-| R-021 adaptive interview | Open | 8-step wizard with skips exists |
-| R-022 CRM depth | Open | stage board, contact log, tasks exist; smart lists/import/routing not built |
+| R-020 tutorial dominates first viewport | **Fixed · Verified** | compact sample-tour bar (90 px) + metrics above "Next up"; agent sidebar 15 → 11 items (Workspace / Real estate / Business) with section tabs so Pipeline, Contacts, Saved searches, Compare, Verify, New construction stay one click away (`crm.py` asserts ≤11) |
+| R-021 adaptive interview | **Partly fixed · Verified** | "Describe it" in the interview: deterministic parser (not AI) previews answers, asks about ambiguous "downstairs", fills only after "Fill in the questions"; brief's example parses (Cary/Apex, ≤$850k, 3-car, E/NE required, no private pool, 48h); `p2.py` + unit tests. Model-based extraction needs an AI key |
+| R-022 CRM depth | **Partly fixed · Verified** | `/contacts`: smart lists, filters, bulk stage/tag/export/delete, duplicate guard + merge preview, per-channel consent, timeline, CSV import with row errors, template follow-up drafts; `tests/contacts.test.ts` (16) + `crm.py`. Not built: lead routing, automations, FUB/Lofty sync (needs their API access) |
+
+## Round 2 (Dec 24, 21:35–23:00 ET)
+
+Live vs development: live = `main` **2a7542a** (Revasa rename). Verified in the cloud browser — the live Hot
+Sheet still shows the old "Mark shown as reviewed (N)" label. None of `feat/hotsheet-photos`,
+`feat/vastu-intelligence` or `feat/production-p0` is merged, which is why the live review shows no upgrades.
+
+Added this round: nav regroup + section tabs; Contacts CRM; describe-it interview; parser fixes; Hot Sheet
+plain-language filter; dashboard says the briefing is computed without AI; inline links underlined (WCAG
+link-in-text-block). Accessibility: axe-core WCAG 2 A/AA on 18 routes × light/dark → **0 violations**
+(automated rules only; no screen-reader session yet).
+
+Results: 423 vitest, 145 RLS, eslint clean, build ok; browser scripts fit, intake, review, trial, trial2,
+phasea, addhome, vastu, p0, p1, p2, crm, ds (0 console errors), feat → **0 FAILS**.
 
 ## Feature inventory (current source)
 
@@ -72,7 +86,8 @@ States: **V** implemented and verified locally · **D** demo-only · **U** imple
 | Stripe checkout/webhook | U / C | test-mode keys not provided |
 | Email (Resend) | C | |
 | CRM pipeline, tasks, contact log | V (demo) | |
-| Smart lists, CSV import, routing, automations, AI copilot | M | |
+| Contacts, smart lists, CSV import, merge, consent, drafts | V | local + account sync seam |
+| Lead routing, automations, AI copilot (model-backed) | M | AI needs a provider key and spend approval |
 | Brokerage command center | M | seat model exists in migrations |
 
 ## Launch gates
@@ -85,9 +100,9 @@ States: **V** implemented and verified locally · **D** demo-only · **U** imple
 | G3 Auth/security | **Blocked** — needs a Supabase staging project for two-account tests |
 | G4 MLS | **Blocked** — no approved feed |
 | G5 Buyer | Partial (demo flows verified); real two-account collaboration blocked by G3 |
-| G6 CRM | Not started beyond existing board |
+| G6 CRM | Partial — contacts/import/dedupe/smart lists/consent verified locally; routing, automations, provider sync not built |
 | G7 Billing | **Blocked** — Stripe test keys |
-| G8 UI | Partial — key routes checked at 1280/390, no console errors; full tablet/dark/screen-reader pass not done |
+| G8 UI | Partial — key routes at 1280/390, axe 0 violations light+dark on 18 routes, no console errors; tablet widths and a screen-reader pass not done |
 | G9 Operational | Not started |
 | G10 Pilot | Not started (needs owner approval) |
 
@@ -101,7 +116,7 @@ States: **V** implemented and verified locally · **D** demo-only · **U** imple
 
 ## Next coding slices
 
-1. Sidebar regrouping (R-020 remainder) and buyer shell.
+1. Buyer shell simplification and porcelain/jade palette.
 2. Fact model completion: stale / not-applicable states, appraisal and closed price, verified-zero handling for counts.
 3. Hot Sheet criteria drawer + natural-language filter on the shared criteria registry.
 4. CRM: contacts as records, smart lists, CSV import with row errors.

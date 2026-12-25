@@ -38,7 +38,7 @@ export function TeamSettings() {
       <Card>
         <CardBody>
           <Eyebrow className="flex items-center gap-1.5"><Users size={13} /> Team &amp; agent page</Eyebrow>
-          <p className="mt-1 text-sm text-ink-2">{info.error} Teams, invites, your public agent page and shared client workspaces use accounts. Preview the public page at <Link className="text-forest hover:underline" href="/a/demo">/a/demo</Link>.</p>
+          <p className="mt-1 text-sm text-ink-2">{info.error} Teams, invites, your public agent page and shared client workspaces use accounts. Preview the public page at <Link className="text-forest underline underline-offset-2" href="/a/demo">/a/demo</Link>.</p>
         </CardBody>
       </Card>
     );
@@ -99,7 +99,7 @@ export function TeamSettings() {
           </div>
           <div className="mt-3 flex items-center gap-2">
             <Button size="sm" disabled={page.slug.length < 3 || !page.display_name.trim()} onClick={async () => { setMsg((await saveAgentPage(info.userId, page)) ?? "Saved."); }}>Save page</Button>
-            {page.enabled && page.slug ? <Link href={`/a/${page.slug}`} className="text-xs text-forest hover:underline">View /a/{page.slug}</Link> : null}
+            {page.enabled && page.slug ? <Link href={`/a/${page.slug}`} className="text-xs text-forest underline underline-offset-2">View /a/{page.slug}</Link> : null}
           </div>
         </CardBody>
       </Card>

@@ -123,7 +123,7 @@ export function InteriorRoomsCard({ property }: { property: Property }) {
             <RoomZoneStudio imageUrl={planImage} planNorthDeg={planNorthDeg} northConfirmed={northConfirmed} onSave={onSave} />
           </div>
           {planImage ? (
-            <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-forest hover:underline">
+            <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-xs text-forest underline underline-offset-2">
               <Upload size={12} /> Replace plan
               <input type="file" accept="image/*" className="hidden" onChange={onUpload} />
             </label>

@@ -193,7 +193,7 @@ export function AgentDashboard() {
                             <span className="text-xs text-muted">{o.atSource === "source" ? fmt(o.at) : `Observed ${fmt(o.at)}`} ET</span>
                           </div>
                           <p className="mt-1 font-medium text-ink">
-                            <Link href={`/property/${encodeURIComponent(o.propertyId)}`} className="hover:text-forest">{p?.address.line1 ?? o.propertyId}</Link>
+                            <Link href={`/property/${encodeURIComponent(o.propertyId)}`} className="font-medium underline decoration-line-strong underline-offset-2 hover:text-forest">{p?.address.line1 ?? o.propertyId}</Link>
                             <span className="font-normal text-ink-2"> · {o.clientName}</span>
                           </p>
                           <p className="text-sm text-ink-2">{o.why}</p>

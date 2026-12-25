@@ -67,7 +67,7 @@ export function PreTourPanel({ property }: { property: Property }) {
               <span className="text-xs text-muted">[{m.source}]</span>
               {m.status === "confirm" ? (
                 <button
-                  className="text-xs font-medium text-forest hover:underline"
+                  className="text-xs font-medium text-forest underline underline-offset-2"
                   onClick={() => setRecording(t.match.rules.filter((r) => r.hard)[i]?.field ?? null)}
                 >
                   Record answer
@@ -106,7 +106,7 @@ export function PreTourPanel({ property }: { property: Property }) {
           >
             <Copy size={13} /> {copied ? "Copied" : "Copy checklist"}
           </Button>
-          <Link href={`/report/${encodeURIComponent(property.id)}`} className="text-sm font-medium text-forest hover:underline">Printable report</Link>
+          <Link href={`/report/${encodeURIComponent(property.id)}`} className="text-sm font-medium text-forest underline underline-offset-2">Printable report</Link>
           <span className="text-xs text-muted">You send it yourself — nothing is emailed automatically. Remote checks don&apos;t replace an inspection.</span>
         </div>
       </CardBody>

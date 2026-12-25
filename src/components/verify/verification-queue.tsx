@@ -93,7 +93,7 @@ export function VerificationQueue({ limit, compact = false }: { limit?: number; 
                   </div>
                   <p className="mt-1 font-medium text-ink">
                     {t.label} ·{" "}
-                    <Link href={`/property/${encodeURIComponent(t.propertyId)}`} className="text-forest hover:underline">{p?.address.line1 ?? t.propertyId}</Link>
+                    <Link href={`/property/${encodeURIComponent(t.propertyId)}`} className="text-forest underline underline-offset-2">{p?.address.line1 ?? t.propertyId}</Link>
                     {p?.isDemo ? <span className="text-xs text-muted"> (fictional)</span> : null}
                   </p>
                   {!compact ? (
@@ -136,7 +136,7 @@ export function VerificationQueue({ limit, compact = false }: { limit?: number; 
           </Card>
         );
       })}
-      {limit && queue.length > limit ? <Link href="/verify" className="text-sm font-medium text-forest hover:underline">View all {queue.length} items →</Link> : null}
+      {limit && queue.length > limit ? <Link href="/verify" className="text-sm font-medium text-forest underline underline-offset-2">View all {queue.length} items →</Link> : null}
     </div>
   );
 }

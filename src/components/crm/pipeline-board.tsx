@@ -24,7 +24,7 @@ export function PipelineBoard() {
       <h1 className="font-display text-[1.75rem] font-semibold tracking-tight text-ink md:text-[2rem]">Pipeline</h1>
       <p className="mt-1 text-sm text-ink-2">Each client&apos;s stage changes only when you move it. Signals come from messages, tours, tasks and contact history.</p>
       {!workspaces.length ? (
-        <Card className="mt-6"><CardBody className="text-sm text-ink-2">No clients yet. Add one from <Link href="/clients" className="text-forest hover:underline">Clients</Link> or run a <Link href="/intake" className="text-forest hover:underline">client intake</Link>.</CardBody></Card>
+        <Card className="mt-6"><CardBody className="text-sm text-ink-2">No clients yet. Add one from <Link href="/clients" className="text-forest underline underline-offset-2">Clients</Link> or run a <Link href="/intake" className="text-forest underline underline-offset-2">client intake</Link>.</CardBody></Card>
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {visible.map((stage) => {
@@ -56,7 +56,7 @@ export function PipelineBoard() {
                               {STAGES.map((s) => <option key={s} value={s}>{STAGE_LABEL[s]}</option>)}
                             </select>
                           </label>
-                          <button className="text-xs text-forest hover:underline" onClick={() => upsertWorkspace({ ...w, crm: { ...c, lastContactAt: nowMs() } })}>Log contact</button>
+                          <button className="text-xs text-forest underline underline-offset-2" onClick={() => upsertWorkspace({ ...w, crm: { ...c, lastContactAt: nowMs() } })}>Log contact</button>
                         </div>
                       </li>
                     );

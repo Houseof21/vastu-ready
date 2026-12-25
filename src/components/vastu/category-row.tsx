@@ -46,7 +46,7 @@ export function CategoryAnalysisRow({ category }: { category: CategoryResult }) 
           ) : null}
 
           <details className="group mt-3">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-forest hover:underline">
+            <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-forest underline underline-offset-2">
               <ChevronDown size={13} className="transition-transform group-open:rotate-180" aria-hidden />
               Evidence &amp; scoring rule
             </summary>

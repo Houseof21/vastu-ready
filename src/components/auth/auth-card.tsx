@@ -173,7 +173,7 @@ export function AuthCard({ mode }: { mode: "sign-in" | "sign-up" }) {
 
       <p className="mt-6 text-center text-sm text-ink-2">
         {signUp ? "Already have an account?" : "New here?"}{" "}
-        <Link href={signUp ? "/sign-in" : "/sign-up"} className="font-medium text-forest hover:underline">
+        <Link href={signUp ? "/sign-in" : "/sign-up"} className="font-medium text-forest underline underline-offset-2">
           {signUp ? "Sign in" : "Create one"}
         </Link>
       </p>

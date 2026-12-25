@@ -23,7 +23,7 @@ export function BillingCard() {
         {!data?.configured ? (
           <p className="mt-1 text-sm text-ink-2">
             Demo mode — payments aren&apos;t switched on, so every feature is open. Plans go live once Stripe and accounts
-            are configured. <a href="/pricing" className="font-medium text-forest hover:underline">See plans</a>
+            are configured. <a href="/pricing" className="font-medium text-forest underline underline-offset-2">See plans</a>
           </p>
         ) : !data.signedIn ? (
           <p className="mt-1 text-sm text-ink-2">Sign in to see your plan.</p>

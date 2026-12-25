@@ -65,7 +65,7 @@ export function ClientAutoMatches({ workspaceId, actor }: { workspaceId: string;
         ) : (
           <>
             <p className="mt-1 text-xs text-muted">
-              From <Link href={`/searches/${search.id}`} className="text-forest hover:underline">{search.name || "search"}</Link>:{" "}
+              From <Link href={`/searches/${search.id}`} className="text-forest underline underline-offset-2">{search.name || "search"}</Link>:{" "}
               {describeCriteria(criteria)}. Confirmed matches first, then homes that need verification.
             </p>
 
