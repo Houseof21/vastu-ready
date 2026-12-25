@@ -57,3 +57,38 @@ describe("R-015 sample activity is stable for a fixed anchor", () => {
     expect(ids(a)).not.toEqual(ids(b));
   });
 });
+
+import { parseSearchText } from "@/domain/nl-search";
+describe("R-021 the brief's example request parses into typed criteria", () => {
+  const r = parseSearchText("Cary or Apex under $850k, primary and another bedroom downstairs, 3-car garage, east or NE required, no private pool, new in 48h");
+  const rule = (f: string) => r.criteria.rules.find((x) => x.field === f);
+  it("areas OR, price cap, garage, facing OR (required), private pool avoided, 48h window", () => {
+    expect(rule("city")?.test).toEqual({ kind: "oneOf", values: ["Cary", "Apex"] });
+    expect(rule("price")?.test).toEqual({ kind: "range", max: 850000 });
+    expect(rule("garageSpaces")?.test).toEqual({ kind: "range", min: 3 });
+    expect(rule("facing")).toMatchObject({ mode: "required", test: { kind: "oneOf", values: ["E", "NE"] } });
+    expect(rule("privatePool")).toMatchObject({ mode: "avoid" });
+    expect(r.criteria.activityWindowHours).toBe(48);
+  });
+  it("facing alone doesn't switch Vastu on", () => {
+    expect(r.criteria.vastuEnabled).toBe(false);
+  });
+  it("'downstairs' asks which level before applying main-level rules", () => {
+    expect(r.clarifications.map((c) => c.id)).toContain("level");
+    expect(rule("bedroomsMain")).toBeUndefined();
+  });
+  it("words ending in a direction letter don't read as facing", () => {
+    expect(parseSearchText("a house facing a park").criteria.rules.find((x) => x.field === "facing")).toBeUndefined();
+  });
+});
+
+import { prefillFromCriteria } from "@/domain/intake";
+describe("R-021 describe-it prefill", () => {
+  it("fills only what the text stated", () => {
+    const r = parseSearchText("Cary or Apex under $850k, 3-car garage, east or NE required, no private pool");
+    const { patch, filled } = prefillFromCriteria(r.criteria);
+    expect(patch).toMatchObject({ areas: ["Cary", "Apex"], budgetMax: 850000, garageMin: 3, garageNeed: "required", pool: "never", facing: { values: ["E", "NE"], need: "required" } });
+    expect(patch.bedsMin).toBeUndefined();
+    expect(filled).toContain("No private pool");
+  });
+});

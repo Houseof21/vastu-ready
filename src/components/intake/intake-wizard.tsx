@@ -1,5 +1,8 @@
 "use client";
 
+import { parseSearchText, applyClarification, type Clarification } from "@/domain/nl-search";
+import { prefillFromCriteria } from "@/domain/intake";
+import type { SearchCriteria } from "@/domain/criteria";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Card, CardBody } from "@/components/ui/primitives";
@@ -231,6 +234,7 @@ export function IntakeWizard() {
         <CardBody>
           {step === S.where ? (
             <div className="space-y-5">
+              <DescribeIt onApply={(patch) => setA((cur) => ({ ...cur, ...patch }))} />
               <fieldset>
                 <legend className="text-sm font-medium text-ink">Where?</legend>
                 <div className="mt-2 flex flex-wrap gap-1.5">
@@ -618,6 +622,93 @@ export function IntakeWizard() {
           </Button>
         )}
       </div>
+    </div>
+  );
+}
+
+
+/**
+ * Optional "describe it in your own words". Parsed by Revasa's deterministic
+ * rules (no AI model is configured, so none is claimed). Ambiguous phrases get a
+ * question; nothing changes until the buyer presses "Fill in the questions".
+ */
+function DescribeIt({ onApply }: { onApply: (patch: Partial<IntakeAnswers>) => void }) {
+  const [text, setText] = React.useState("");
+  const [rules, setRules] = React.useState<SearchCriteria | null>(null);
+  const [asks, setAsks] = React.useState<Clarification[]>([]);
+  const [done, setDone] = React.useState<string[] | null>(null);
+  const preview = rules ? prefillFromCriteria(rules) : null;
+  return (
+    <div className="rounded-lg border border-line bg-surface-2 p-3" data-describe-it>
+      <label className="block text-sm font-medium text-ink" htmlFor="describe-it">
+        Prefer to describe it? <span className="font-normal text-muted">(optional)</span>
+      </label>
+      <textarea
+        id="describe-it"
+        rows={2}
+        value={text}
+        onChange={(e) => { setText(e.target.value); setRules(null); setDone(null); }}
+        placeholder="e.g. Cary or Apex under $850k, primary bedroom downstairs, 3-car garage, no private pool"
+        className="mt-1 w-full rounded-lg border border-line bg-surface px-2.5 py-2 text-sm"
+      />
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={text.trim().length < 3}
+          onClick={() => {
+            const r = parseSearchText(text, `intake${Date.now().toString(36)}`);
+            setRules(r.criteria);
+            setAsks(r.clarifications);
+            setDone(null);
+          }}
+        >
+          Read this
+        </Button>
+        <span className="text-xs text-muted">Read by fixed rules, not AI. You&apos;ll review every answer.</span>
+      </div>
+      {preview ? (
+        <div className="mt-3 text-sm" data-describe-preview>
+          {preview.filled.length ? (
+            <ul className="list-disc pl-5 text-ink">{preview.filled.map((f) => <li key={f}>{f}</li>)}</ul>
+          ) : (
+            <p className="text-ink-2">Nothing here matched a question. Use the questions below instead.</p>
+          )}
+          {asks.map((q) => (
+            <div key={q.id} className="mt-2 rounded-sm border border-line bg-surface p-2">
+              <p className="text-ink">{q.question}</p>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {q.options.map((o) => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    className="min-h-9 rounded-pill border border-line px-3 text-xs text-ink-2 hover:border-line-strong"
+                    onClick={() => {
+                      setRules((c) => (c ? applyClarification(c, o.apply) : c));
+                      setAsks((xs) => xs.filter((x) => x.id !== q.id));
+                    }}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          {preview.filled.length ? (
+            <Button
+              size="sm"
+              className="mt-2"
+              onClick={() => {
+                onApply(preview.patch);
+                setDone(preview.filled);
+              }}
+            >
+              Fill in the questions
+            </Button>
+          ) : null}
+          {done ? <p className="mt-2 text-xs text-confirmed" role="status">Filled {done.length} answer{done.length === 1 ? "" : "s"}. Check each step before saving.</p> : null}
+        </div>
+      ) : null}
     </div>
   );
 }

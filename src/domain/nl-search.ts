@@ -32,7 +32,11 @@ const DIRS: Record<string, Cardinal8> = {
   northwest: "NW", "north-west": "NW", "north west": "NW",
   southeast: "SE", "south-east": "SE", "south east": "SE",
   southwest: "SW", "south-west": "SW", "south west": "SW",
+  n: "N", s: "S", e: "E", w: "W", ne: "NE", nw: "NW", se: "SE", sw: "SW",
 };
+
+const DIR_WORD = "(?:(?:north|south)[- ]?(?:east|west)|north|south|east|west|ne|nw|se|sw|n|s|e|w)";
+const DIR_LIST = `(${DIR_WORD}(?:\\s*(?:,|or|\\/|and)\\s*${DIR_WORD})*)`;
 
 const TRIANGLE_CITIES = [
   "Raleigh", "Cary", "Apex", "Morrisville", "Durham", "Chapel Hill", "Holly Springs",
@@ -82,15 +86,19 @@ export function parseSearchText(input: string, nowIds = "nl"): ParseResult {
   const cities = TRIANGLE_CITIES.filter((city) => t.includes(` ${city.toLowerCase()} `) || t.includes(` ${city.toLowerCase()},`));
   if (cities.length) push({ field: "city", mode: "required", test: { kind: "oneOf", values: cities } }, `in ${cities.join(" or ")}`);
 
-  // Facing (OR) — "east or north facing", "north-facing"
-  const facingMatch = t.match(/((?:(?:north|south)[- ]?(?:east|west)|north|south|east|west)(?:\s*(?:,|or|\/|and)\s*(?:(?:north|south)[- ]?(?:east|west)|north|south|east|west))*)[- ]facing/);
+  // Facing (OR) — "east or north facing", "north-facing", "facing east or NE", "east or NE required".
+  // Facing is a plain physical preference: it never switches Vastu on by itself.
+  const facingMatch =
+    t.match(new RegExp(`\\b${DIR_LIST}[- ]facing(?:\\s+(required|preferred|ideally|only))?`)) ??
+    t.match(new RegExp(`\\bfacing\\s+${DIR_LIST}(?:\\s+(required|preferred|ideally|only))?`)) ??
+    t.match(new RegExp(`\\b${DIR_LIST}\\s+(required|preferred|only)\\b`));
   if (facingMatch) {
     const dirs = [...new Set(
       facingMatch[1].split(/\s*(?:,|\/|\bor\b|\band\b)\s*/).map((d) => DIRS[d.trim()]).filter((d): d is Cardinal8 => !!d),
     )];
     if (dirs.length) {
-      c.vastuEnabled = true;
-      push({ field: "facing", mode: "required", test: { kind: "oneOf", values: dirs } }, facingMatch[0].trim());
+      const mode = facingMatch[2] === "preferred" || facingMatch[2] === "ideally" ? "preferred" : "required";
+      push({ field: "facing", mode, test: { kind: "oneOf", values: dirs } }, facingMatch[0].trim());
     }
   }
 
@@ -160,7 +168,10 @@ export function parseSearchText(input: string, nowIds = "nl"): ParseResult {
   if (garage) push({ field: "garageSpaces", mode: "required", test: { kind: "range", min: toNum(garage[1]) } }, garage[0].trim());
 
   // Pool
-  if (/\bno pool\b|\bwithout (?:a )?pool\b|\bavoid (?:a )?pool\b/.test(t)) {
+  if (/\b(?:no|without(?: a)?|avoid(?: a)?)\s+private pool\b/.test(t)) {
+    // "private" settles it: exclude private pools only, no question needed.
+    push({ field: "privatePool", mode: "avoid", test: { kind: "bool" } }, "no private pool");
+  } else if (/\bno pool\b|\bwithout (?:a )?pool\b|\bavoid (?:a )?pool\b/.test(t)) {
     clarifications.push({
       id: "pool",
       question: "“No pool” — exclude homes with a private pool only, or also neighborhoods with a community pool?",
@@ -189,7 +200,7 @@ export function parseSearchText(input: string, nowIds = "nl"): ParseResult {
   if (/\branch\b|\bsingle[- ]story\b|\bone[- ]story\b/.test(t)) push({ field: "stories", mode: "required", test: { kind: "range", max: 1 } }, "single story");
 
   // Activity window
-  const win = t.match(/(?:listed|new)\s*(?:in|within)\s*(?:the\s*)?(?:last|past)\s*(\d+)\s*(hours?|hrs?|h|days?|d)\b/);
+  const win = t.match(/(?:listed|new)\s*(?:in|within)\s*(?:the\s*)?(?:(?:last|past)\s*)?(\d+)\s*(hours?|hrs?|h|days?|d)\b/);
   if (win) {
     const v = Number(win[1]);
     const hrs = /^d/.test(win[2]) ? v * 24 : v;

@@ -260,3 +260,67 @@ export function intakeExtras(a: IntakeAnswers): IntakeExtras {
     : null;
   return { wishlist, commutes, newBuild };
 }
+
+/**
+ * Pre-fill interview answers from parsed criteria (deterministic parser, never
+ * a model). Returns only the answers the text actually stated, plus labels for
+ * the recap, so the buyer reviews each step before anything is saved.
+ */
+export function prefillFromCriteria(c: import("./criteria").SearchCriteria): { patch: Partial<IntakeAnswers>; filled: string[] } {
+  const patch: Partial<IntakeAnswers> = {};
+  const filled: string[] = [];
+  const need = (m: string): Need => (m === "required" ? "required" : m === "preferred" ? "preferred" : "no");
+  for (const r of c.rules) {
+    const t = r.test as { kind: string; min?: number; max?: number; values?: string[] };
+    switch (r.field) {
+      case "price":
+        if (t.max != null) { patch.budgetMax = t.max; filled.push(`Max price $${t.max.toLocaleString("en-US")}`); }
+        if (t.min != null) { patch.budgetMin = t.min; filled.push(`Min price $${t.min.toLocaleString("en-US")}`); }
+        break;
+      case "city":
+        if (t.values?.length) { patch.areas = t.values; filled.push(`Areas: ${t.values.join(" or ")}`); }
+        break;
+      case "beds":
+        if (t.min != null) { patch.bedsMin = t.min; filled.push(`${t.min}+ bedrooms`); }
+        break;
+      case "baths":
+        if (t.min != null) { patch.bathsMin = t.min; filled.push(`${t.min}+ bathrooms`); }
+        break;
+      case "garageSpaces":
+        if (t.min != null) { patch.garageMin = t.min; patch.garageNeed = need(r.mode); filled.push(`${t.min}+ car garage (${r.mode === "required" ? "must have" : "nice to have"})`); }
+        break;
+      case "privatePool":
+        patch.pool = r.mode === "avoid" ? "never" : r.mode === "preferred" ? "want" : "either";
+        filled.push(r.mode === "avoid" ? "No private pool" : "Pool wanted");
+        break;
+      case "facing":
+        if (t.values?.length) { patch.facing = { values: t.values as Cardinal8[], need: need(r.mode) }; filled.push(`Facing ${t.values.join(" or ")} (${r.mode === "required" ? "must have" : "preferred"})`); }
+        break;
+      case "primaryLevel":
+        if (t.values?.includes("main")) { patch.primaryOnMain = need(r.mode) === "no" ? "no" : (need(r.mode) as "required" | "preferred"); filled.push("Primary bedroom on the main level"); }
+        break;
+      case "bedroomsMain":
+        if (t.min != null) { patch.mainBedsMin = t.min; filled.push(`${t.min}+ bedrooms on the main level`); }
+        break;
+      case "stepFreeEntry":
+        patch.stepFree = need(r.mode) === "no" ? "no" : (need(r.mode) as "required" | "preferred"); filled.push("Step-free entrance");
+        break;
+      case "officeMain":
+        patch.office = need(r.mode) === "no" ? "no" : (need(r.mode) as "required" | "preferred"); filled.push("Office");
+        break;
+      case "stories":
+        if (t.max === 1) { patch.stories = "one"; filled.push("Single story"); }
+        break;
+      case "hoaMonthly":
+        if (t.max === 0) { patch.hoa = "none"; filled.push("No HOA"); }
+        break;
+      case "newConstruction":
+        patch.construction = r.mode === "required" ? "new_only" : "new_preferred"; filled.push("New construction");
+        break;
+      case "sqft":
+        if (t.min != null) { patch.sqftMin = t.min; filled.push(`${t.min.toLocaleString("en-US")}+ sq ft`); }
+        break;
+    }
+  }
+  return { patch, filled };
+}

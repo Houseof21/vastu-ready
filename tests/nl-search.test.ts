@@ -13,7 +13,7 @@ describe("conversational search (deterministic)", () => {
     expect(byField("price")?.test).toEqual({ kind: "range", max: 850_000 });
     expect(byField("city")?.test).toEqual({ kind: "oneOf", values: ["Cary", "Apex"] });
     expect(byField("facing")?.test).toEqual({ kind: "oneOf", values: ["E", "N"] });
-    expect(r.criteria.vastuEnabled).toBe(true);
+    expect(r.criteria.vastuEnabled).toBe(false); // 10/10 brief: facing is a neutral preference; Vastu stays off unless chosen
     expect(byField("beds")?.test).toEqual({ kind: "range", min: 4 });
     expect(byField("garageSpaces")?.test).toEqual({ kind: "range", min: 3 });
     expect(r.criteria.activityWindowHours).toBe(48);

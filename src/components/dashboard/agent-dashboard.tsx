@@ -126,6 +126,7 @@ export function AgentDashboard() {
             {subtitle ? <span className="block">{subtitle}</span> : null}
             <span className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm">
               {data?.demo ? <Badge tone="caution">Demo activity — fictional</Badge> : null}
+              <span className="text-muted" data-briefing-source>Briefing computed from your records — no AI model is configured.</span>
               <span className="text-muted">{data?.lastSuccessfulSyncAt ? `Listings as of ${fmt(data.lastSuccessfulSyncAt)} ET` : error ?? "Loading listing activity…"}</span>
             </span>
           </>
