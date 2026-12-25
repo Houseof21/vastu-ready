@@ -1,8 +1,6 @@
 import {
   Bell,
-  Building2,
   CalendarClock,
-  ClipboardCheck,
   FileCheck2,
   Megaphone,
   Compass,
@@ -10,7 +8,6 @@ import {
   Flame,
   GitCompare,
   Home,
-  KanbanSquare,
   LayoutDashboard,
   ListChecks,
   Bookmark,
@@ -33,34 +30,80 @@ export const AGENT_NAV: NavGroup[] = [
   {
     label: "Workspace",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { href: "/feed", label: "Discover", icon: Compass, match: ["/search", "/property"] },
-      { href: "/hot-sheet", label: "Hot Sheet", icon: Flame },
-      { href: "/clients", label: "Clients", icon: Users, match: ["/workspace", "/team/clients"] },
-      { href: "/searches", label: "Saved searches", icon: BookmarkCheck },
+      { href: "/dashboard", label: "Today", icon: LayoutDashboard },
+      { href: "/clients", label: "Clients & CRM", icon: Users, match: ["/workspace", "/team/clients", "/contacts", "/pipeline"] },
       { href: "/inbox", label: "Inbox", icon: Bell },
+      { href: "/tasks", label: "Tasks", icon: ListChecks },
     ],
   },
   {
-    label: "Tools",
+    label: "Real estate",
     items: [
-      { href: "/analyze", label: "Intelligence", icon: FileSearch, match: ["/report"] },
-      { href: "/verify", label: "Verify", icon: ClipboardCheck },
+      { href: "/feed", label: "Property search", icon: Compass, match: ["/search", "/property", "/searches", "/compare"] },
+      { href: "/hot-sheet", label: "Hot Sheet", icon: Flame },
       { href: "/tours", label: "Showings", icon: CalendarClock },
-      { href: "/new-construction", label: "New construction", icon: Building2, match: ["/builders"] },
-      { href: "/transactions", label: "Transactions", icon: FileCheck2 },
+      { href: "/analyze", label: "Property intelligence", icon: FileSearch, match: ["/report", "/verify"] },
+      { href: "/transactions", label: "Transactions", icon: FileCheck2, match: ["/new-construction", "/builders"] },
     ],
   },
   {
     label: "Business",
     items: [
-      { href: "/pipeline", label: "Pipeline", icon: KanbanSquare },
       { href: "/growth", label: "Growth", icon: Megaphone },
-      { href: "/tasks", label: "Tasks", icon: ListChecks },
-      { href: "/settings", label: "Team & settings", icon: Settings, match: ["/pricing"] },
+      { href: "/settings", label: "Team & settings", icon: Settings, match: ["/pricing", "/team"] },
     ],
   },
 ];
+
+/**
+ * Second-level tabs: destinations that used to be separate sidebar items stay one
+ * click away inside their section (no module removed, no duplicate route).
+ */
+export type SectionTab = { href: string; label: string };
+export const AGENT_SECTIONS: { prefixes: string[]; tabs: SectionTab[] }[] = [
+  {
+    prefixes: ["/clients", "/contacts", "/pipeline"],
+    tabs: [
+      { href: "/clients", label: "Client workspaces" },
+      { href: "/contacts", label: "Contacts" },
+      { href: "/pipeline", label: "Pipeline" },
+    ],
+  },
+  {
+    prefixes: ["/feed", "/searches", "/compare"],
+    tabs: [
+      { href: "/feed", label: "Discover" },
+      { href: "/searches", label: "Saved searches" },
+      { href: "/compare", label: "Compare" },
+    ],
+  },
+  {
+    prefixes: ["/analyze", "/verify"],
+    tabs: [
+      { href: "/analyze", label: "Analyze" },
+      { href: "/verify", label: "Verify queue" },
+    ],
+  },
+  {
+    prefixes: ["/transactions", "/new-construction"],
+    tabs: [
+      { href: "/transactions", label: "Transactions" },
+      { href: "/new-construction", label: "New construction" },
+    ],
+  },
+];
+
+export function sectionFor(pathname: string): { tabs: SectionTab[]; active: string } | null {
+  for (const s of AGENT_SECTIONS) {
+    const hit = s.tabs.find((t) => pathname === t.href || pathname.startsWith(t.href + "/"));
+    if (hit && s.prefixes.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+      // only top-level section pages show tabs (not /clients/... detail screens)
+      if (pathname !== hit.href) return null;
+      return { tabs: s.tabs, active: hit.href };
+    }
+  }
+  return null;
+}
 
 export const BUYER_NAV: NavGroup[] = [
   {
@@ -117,6 +160,7 @@ export const AGENT_ONLY_PREFIXES = [
   "/tasks",
   "/transactions",
   "/builders",
+  "/contacts",
 ] as const;
 
 export function isAgentOnlyPath(pathname: string): boolean {

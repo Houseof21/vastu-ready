@@ -81,3 +81,20 @@ export function pipelineCounts(workspaces: Workspace[]): Record<Stage, number> {
   for (const w of workspaces) counts[crmOf(w).stage]++;
   return counts;
 }
+
+/** Workspace facts the contact smart lists read (all from real activity). */
+export function workspaceFacts(ws: Workspace, hasCriteria: boolean, now: number) {
+  const sig = clientSignals(ws, { now, hasProfile: hasCriteria });
+  const n = (k: Signal["kind"]) => Number(sig.find((s) => s.kind === k)?.text.match(/^\d+/)?.[0] ?? 0);
+  const times = [
+    ...ws.sharedHomes.map((h) => h.at),
+    ...ws.sharedHomes.flatMap((h) => h.comments.map((c) => c.at)),
+    ...ws.tours.map((t) => t.at),
+  ];
+  return {
+    unanswered: n("unanswered_message"),
+    tourRequests: n("tour_request"),
+    hasCriteria,
+    lastActivityAt: times.length ? Math.max(...times) : null,
+  };
+}

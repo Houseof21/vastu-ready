@@ -1,5 +1,6 @@
 "use client";
 
+import type { Contact } from "@/domain/contacts";
 import * as React from "react";
 import type { Property } from "@/domain/property";
 import type { UserPreferences } from "@/domain/profile";
@@ -52,6 +53,8 @@ type State = {
   actingAs: string;
   /** Builder CSVs imported on this device (re-validated on every read). */
   builderCsv: BuilderCsv | null;
+  /** CRM contacts (agent-only). */
+  contacts: Contact[];
 };
 
 export type BuilderCsv = { plans: string; lots: string; compat: string; source: string; importedAt: number };
@@ -62,6 +65,14 @@ export type RadarState = {
   snapshot: Record<string, "confirmed" | "potential" | "fail">;
 };
 const EMPTY_RADAR: RadarState = { dismissed: {}, snoozedUntil: {}, snapshot: {} };
+
+function sanitizeContacts(raw: unknown): Contact[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((c): c is Contact =>
+      !!c && typeof c === "object" && typeof c.id === "string" && typeof c.name === "string" && Array.isArray(c.emails) && Array.isArray(c.phones) && Array.isArray(c.tags) && Array.isArray(c.activity) && !!c.consent && typeof c.createdAt === "number")
+    .slice(0, 20000);
+}
 
 function sanitizeVerifications(raw: unknown): VerificationEntry[] {
   if (!Array.isArray(raw)) return [];
@@ -99,6 +110,7 @@ const EMPTY: State = {
   activeWorkspaceId: null,
   actingAs: "buyer",
   builderCsv: null,
+  contacts: [],
 };
 /** Floor-plan data URLs above this size aren't persisted (localStorage quota). */
 const MAX_PERSIST_FLOORPLAN = 1_200_000;
@@ -152,6 +164,7 @@ function hydrateOnce() {
           parsed.builderCsv && typeof parsed.builderCsv.plans === "string" && typeof parsed.builderCsv.lots === "string"
             ? { plans: parsed.builderCsv.plans, lots: parsed.builderCsv.lots, compat: String(parsed.builderCsv.compat ?? ""), source: String(parsed.builderCsv.source ?? "Builder CSV").slice(0, 200), importedAt: Number(parsed.builderCsv.importedAt) || 0 }
             : null,
+        contacts: sanitizeContacts(parsed.contacts),
         actingAs: typeof parsed.actingAs === "string" && /^(buyer|hh:[\w-]{1,80})$/.test(parsed.actingAs) ? parsed.actingAs : "buyer",
       };
     }
@@ -270,6 +283,15 @@ const actions = {
   setActiveWorkspace: (activeWorkspaceId: string | null) => setState({ ...state, activeWorkspaceId }),
   setActingAs: (actingAs: string) => setState({ ...state, actingAs }),
   setBuilderCsv: (builderCsv: BuilderCsv | null) => setState({ ...state, builderCsv }),
+  upsertContacts: (cs: Contact[]) => {
+    const byId = new Map(state.contacts.map((c) => [c.id, c]));
+    for (const c of cs) byId.set(c.id, c);
+    setState({ ...state, contacts: [...byId.values()] });
+  },
+  removeContacts: (ids: string[]) => {
+    const drop = new Set(ids);
+    setState({ ...state, contacts: state.contacts.filter((c) => !drop.has(c.id)) });
+  },
   // --- Hot Sheet review state (functional update keeps concurrent edits safe) ---
   updateReview: (fn: (r: ReviewState) => ReviewState) => setState({ ...state, hotSheetReview: fn(state.hotSheetReview) }),
   // --- Verification (append-only) ---
@@ -284,6 +306,7 @@ const actions = {
       ...(partial.hotSheetReview ? { hotSheetReview: sanitizeReview(partial.hotSheetReview) } : {}),
       ...(partial.verifications ? { verifications: sanitizeVerifications(partial.verifications) } : {}),
       ...(partial.radar ? { radar: sanitizeRadar(partial.radar) } : {}),
+      ...(partial.contacts ? { contacts: sanitizeContacts(partial.contacts) } : {}),
     }),
 };
 

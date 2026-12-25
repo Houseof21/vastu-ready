@@ -33,6 +33,7 @@ export type PersistedState = {
   hotSheetReview: import("@/domain/activity").ReviewState;
   verifications: import("@/domain/verification").VerificationEntry[];
   radar: import("@/components/providers/user-state").RadarState;
+  contacts: import("@/domain/contacts").Contact[];
 };
 
 const KEYS: (keyof PersistedState)[] = [
@@ -49,6 +50,7 @@ const KEYS: (keyof PersistedState)[] = [
   "hotSheetReview",
   "verifications",
   "radar",
+  "contacts",
 ];
 
 /** Select exactly the persistable fields from a larger state object. */

@@ -163,6 +163,7 @@ export function hasFeature(sub: SubscriptionRecord | null, feature: Feature, now
 // (members and the agent side only). Agent tools for running clients stay paid.
 export const GATED_ROUTES: { prefix: string; feature: Feature }[] = [
   { prefix: "/clients", feature: "client_portal" },
+  { prefix: "/contacts", feature: "client_portal" },
   { prefix: "/tasks", feature: "client_portal" },
   { prefix: "/searches", feature: "auto_match" },
   { prefix: "/dashboard", feature: "client_portal" },

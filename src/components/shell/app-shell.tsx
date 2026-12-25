@@ -1,5 +1,6 @@
 "use client";
 
+import { SectionTabs } from "./section-tabs";
 import * as React from "react";
 import Link from "next/link";
 import { TrialBar } from "@/components/trial/trial-bar";
@@ -451,6 +452,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <TopBar onSearch={() => setCmd(true)} unread={unread} home={home} />
         <TrialBar />
         <main id="main" className="min-w-0 flex-1">
+          {role === "realtor" && !buyerOnAgentPage && !holdAgentPage ? <SectionTabs /> : null}
           {buyerOnAgentPage ? <AgentOnlyNotice /> : holdAgentPage ? null : children}
         </main>
         <AppFooter />
