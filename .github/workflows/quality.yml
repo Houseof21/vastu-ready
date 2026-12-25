@@ -20,6 +20,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Dependency security gate
+        run: npm audit --audit-level=high
       - run: npm run typecheck
       - run: npm run lint -- src tests
       - run: npm test

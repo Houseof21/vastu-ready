@@ -9,11 +9,13 @@ import { recommendationResult, compareResult } from "@/ai/mock";
 import { gisResultToProperty } from "@/providers/gis/to-property";
 import type { GisOrientationResult } from "@/providers/gis/orientation-from-gis";
 import { emptyOrientation } from "@/domain/orientation";
-import { analyzeProperty, detectConstraints, personalFit, unresolvedRequirements, valueScore } from "@/domain/scoring";
+import { analyzeProperty, detectConstraints, detectViolations, personalFit, unresolvedRequirements, valueScore } from "@/domain/scoring";
 import { analyzeVastu } from "@/domain/vastu/engine";
 import { DEMO_PREFERENCES, getDemoProperty } from "@/data/demo";
 import { priceDisplay, askingPrice } from "@/domain/money";
-import { propertyEvidence } from "@/domain/evidence";
+import { ev, propertyEvidence } from "@/domain/evidence";
+import { emptyCriteria } from "@/domain/criteria";
+import { evaluateMatch } from "@/domain/match";
 import type { UserPreferences } from "@/domain/profile";
 
 function syntheticCountyLookup(): GisOrientationResult {
@@ -179,5 +181,75 @@ describe("advisor respects incomplete property evidence", () => {
     const a = analyzeProperty(property, prefs(), "2026-12-24T00:00:00Z");
     const rejected = { ...a, verdict: { level: "pass" as const, headline: "Pass" } };
     expect(compareResult({ items: [{ property, analysis: rejected }], prefs: prefs() }).pickPropertyId).toBeNull();
+  });
+});
+
+describe("report and saved-search evidence agreement", () => {
+  it("estimated commute cannot fail a required limit or a report dealbreaker", () => {
+    const p = home();
+    p.driveMinutes = 75;
+    const pref = prefs();
+    pref.vastu.dealbreakers = ["over_commute"];
+    const e = propertyEvidence(p);
+    expect(e.driveMinutes.state).toBe("estimated");
+    const criteria = emptyCriteria();
+    criteria.rules.push({ id: "commute", field: "driveMinutes", mode: "required", test: { kind: "range", max: 20 } });
+    expect(evaluateMatch(criteria, e, { now: 0 }).bucket).toBe("potential");
+    expect(detectViolations(p, pref)).toHaveLength(0);
+    expect(unresolvedRequirements(p, pref)).toContain("Commute");
+    pref.vastu.dealbreakers = [];
+    expect(detectConstraints(p, pref).some(c => c.key === "over_commute")).toBe(false);
+    p.driveMinutes = 5;
+    expect(unresolvedRequirements(p, pref)).toContain("Commute");
+  });
+
+  it("a confirmed demo commute exceeding the limit still fails", () => {
+    const p = structuredClone(getDemoProperty("p-cardinal")!);
+    p.driveMinutes = 75;
+    const pref = prefs();
+    pref.vastu.dealbreakers = ["over_commute"];
+    expect(detectViolations(p, pref).some(v => v.dealbreaker === "over_commute")).toBe(true);
+  });
+
+  it("conflicting entrance evidence remains unresolved rather than rejecting the home", () => {
+    const p = home();
+    p.vastu.facingDirection = { source: "manual", value: "S", confidence: 1 };
+    p.details = { ...p.details, facing: ev("N", "confirmed", "buyer") };
+    const pref = prefs();
+    pref.vastu.dealbreakers = ["poor_orientation"];
+    expect(propertyEvidence(p).facing.state).toBe("conflicting");
+    expect(detectViolations(p, pref)).toHaveLength(0);
+    expect(unresolvedRequirements(p, pref)).toContain("Facing (needs confirming)");
+  });
+
+  it("respects a buyer's explicitly accepted facing", () => {
+    const p = home();
+    p.vastu.facingDirection = { source: "manual", value: "S", confidence: 1 };
+    const pref = prefs();
+    pref.vastu.dealbreakers = ["poor_orientation"];
+    pref.vastu.acceptableFacings = ["S"];
+    expect(detectViolations(p, pref)).toHaveLength(0);
+    pref.vastu.acceptableFacings = ["N"];
+    expect(detectViolations(p, pref).some(v => v.dealbreaker === "poor_orientation")).toBe(true);
+  });
+
+  it("does not reject on estimated bathroom zones, center or road position", () => {
+    const p = home();
+    p.vastu.bathroomZones = { source: "inference", value: ["NE"], confidence: 0.5 };
+    p.vastu.brahmasthan = { source: "inference", value: "obstructed", confidence: 0.5 };
+    p.vastu.roadPosition = { source: "inference", value: "t_junction", confidence: 0.5 };
+    const pref = prefs();
+    pref.vastu.dealbreakers = ["bathroom_ne", "brahmasthan_obstructed", "t_junction"];
+    expect(detectViolations(p, pref)).toHaveLength(0);
+    expect(unresolvedRequirements(p, pref)).toEqual(expect.arrayContaining(["Bathroom zones (needs confirming)", "Center of home (needs confirming)", "Road position (needs confirming)"]));
+    p.vastu.bathroomZones = { source: "manual", value: ["NE"], confidence: 1 };
+    expect(detectViolations(p, pref).some(v => v.dealbreaker === "bathroom_ne")).toBe(true);
+  });
+
+  it("one unresolved hard requirement prevents a strong-match verdict", () => {
+    const p = structuredClone(getDemoProperty("p-cardinal")!);
+    const pref = structuredClone(DEMO_PREFERENCES);
+    p.vastu.facingDirection = { source: "satellite", value: "N", confidence: 0.6 };
+    expect(analyzeProperty(p, pref, "2026-12-24T00:00:00Z").verdict.level).toBe("needs_verification");
   });
 });
