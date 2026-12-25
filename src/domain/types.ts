@@ -115,6 +115,8 @@ export type CategoryResult = {
   rule: string;
   /** The ideal placement/condition for this category, if applicable. */
   ideal: string | null;
+  /** False when none of this category's inputs are known: its score is not used and shouldn't be shown. */
+  known?: boolean;
 };
 
 export type VastuAnalysis = {
@@ -124,4 +126,6 @@ export type VastuAnalysis = {
   /** Methodology version so historical analyses stay reproducible. */
   methodologyVersion: string;
   strictness: Strictness;
+  /** Coverage, confidence, provisional/insufficient state and next steps for the score above. */
+  assessment?: import("./vastu/assessment").VastuAssessment;
 };

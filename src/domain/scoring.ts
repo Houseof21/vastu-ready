@@ -13,7 +13,9 @@ import type { VastuAnalysis } from "./types";
 export const SCORING_VERSION = "scoring-1.0.0";
 
 export type PropertyScores = {
+  /** Only meaningful when vastuState isn't "insufficient_evidence". */
   vastu: number;
+  vastuState?: import("./vastu/assessment").VastuState;
   personalMatch: number;
   value: number;
   overall: number;
@@ -256,7 +258,11 @@ export function overallScore(
   constraints: Constraint[] = [],
 ): number {
   const w = overallWeights(profile.priorities);
-  let overall = scores.vastu * w.vastu + scores.personalMatch * w.personal + scores.value * w.value;
+  // Without enough Vastu evidence, its weight is shared by the other parts instead of counting as a low score.
+  let overall =
+    scores.vastuState === "insufficient_evidence"
+      ? (scores.personalMatch * w.personal + scores.value * w.value) / Math.max(1e-9, w.personal + w.value)
+      : scores.vastu * w.vastu + scores.personalMatch * w.personal + scores.value * w.value;
   // A missed stated requirement keeps it out of "Strong Match".
   if (constraints.length > 0) {
     overall = Math.min(overall, CONSTRAINT_CAP - (constraints.length - 1) * 5);
@@ -292,7 +298,7 @@ export function analyzeProperty(
   const violations = detectViolations(p, prefs);
   const constraints = detectConstraints(p, prefs);
   const overall = overallScore(
-    { vastu: vastu.vastuScore, personalMatch: personal, value },
+    { vastu: vastu.vastuScore, vastuState: vastu.assessment?.state, personalMatch: personal, value },
     prefs.profile,
     violations,
     constraints,
@@ -301,7 +307,7 @@ export function analyzeProperty(
 
   return {
     propertyId: p.id,
-    scores: { vastu: vastu.vastuScore, personalMatch: personal, value, overall },
+    scores: { vastu: vastu.vastuScore, vastuState: vastu.assessment?.state, personalMatch: personal, value, overall },
     verdict,
     vastu,
     correctabilityScore: vastu.correctabilityScore,

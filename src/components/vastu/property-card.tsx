@@ -20,15 +20,16 @@ import { SaveButton, CompareButton } from "./actions";
 import { AddToWorkspaceButton } from "@/components/workspace/add-to-workspace";
 import { scoreColor } from "./status";
 
-function MiniScore({ label, score }: { label: string; score: number }) {
+function MiniScore({ label, score, notEnough = false }: { label: string; score: number; notEnough?: boolean }) {
   return (
-    <div className="flex flex-col items-center gap-0.5">
+    <div className="flex flex-col items-center gap-0.5" title={notEnough ? "Not enough data for a score yet" : undefined}>
       <span
         className="font-display text-base font-semibold leading-none"
-        style={{ color: scoreColor(score) }}
+        style={{ color: notEnough ? "var(--vr-text-muted, #5C6B65)" : scoreColor(score) }}
       >
-        {Math.round(score)}
+        {notEnough ? "—" : Math.round(score)}
       </span>
+      {notEnough ? <span className="sr-only">Not enough data</span> : null}
       <span className="text-[0.62rem] font-medium uppercase tracking-wide text-muted">{label}</span>
     </div>
   );
@@ -95,7 +96,7 @@ export function PropertyCard({
         {match ? <MatchSummary match={match} className="mt-3" /> : null}
 
         <div className={`mt-4 grid gap-2 rounded-md border border-line-2 bg-surface-2 py-3 ${[showVastu, custom, true].filter(Boolean).length === 3 ? "grid-cols-3" : [showVastu, custom].some(Boolean) ? "grid-cols-2" : "grid-cols-1"}`}>
-          {showVastu ? <MiniScore label="Vastu" score={a.scores.vastu} /> : null}
+          {showVastu ? <MiniScore label="Vastu" score={a.scores.vastu} notEnough={a.scores.vastuState === "insufficient_evidence"} /> : null}
           {custom ? <MiniScore label="Match" score={a.scores.personalMatch} /> : null}
           <MiniScore label="Value" score={a.scores.value} />
         </div>

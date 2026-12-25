@@ -139,7 +139,7 @@ export function compareResult(ctx: CompareContext): AICompareResult {
       const tHi = top.analysis.scores;
       const rHi = runner.analysis.scores;
       const edge =
-        tHi.vastu - rHi.vastu >= 6
+        tHi.vastuState !== "insufficient_evidence" && rHi.vastuState !== "insufficient_evidence" && tHi.vastu - rHi.vastu >= 6
           ? "its orientation and layout align better with Vastu"
           : tHi.value - rHi.value >= 6
             ? "it's the stronger value"
@@ -148,7 +148,9 @@ export function compareResult(ctx: CompareContext): AICompareResult {
         `${runner.property.address.line1} is close, but ${edge}. If move-in condition matters most to you, it's worth a second look.`,
       );
     }
-    const correctable = ranked.find((r) => r.analysis.correctabilityScore >= 70 && r.analysis.scores.vastu < 80);
+    const correctable = ranked.find(
+      (r) => r.analysis.scores.vastuState !== "insufficient_evidence" && r.analysis.correctabilityScore >= 70 && r.analysis.scores.vastu < 80,
+    );
     if (correctable) {
       lines.push(
         `One note: ${correctable.property.address.line1}'s Vastu concerns are largely correctable, so a slightly lower score there may matter less if you're comfortable making changes.`,

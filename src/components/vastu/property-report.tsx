@@ -10,6 +10,7 @@ import { recommendationResult } from "@/ai";
 import { Card, CardBody, Eyebrow, Badge } from "@/components/ui/primitives";
 import { ScoreRing } from "./score-ring";
 import { VerdictBadge } from "./badges";
+import { VastuAssessmentSummary } from "./assessment-summary";
 import { CategoryAnalysisRow } from "./category-row";
 import { CompassDiagram } from "./compass-diagram";
 import { CompsTable } from "./comps-table";
@@ -250,13 +251,26 @@ export function PropertyReport({
             showVastu ? { label: "Vastu", v: a.scores.vastu } : null,
             custom ? { label: "Personal fit", v: a.scores.personalMatch } : null,
             { label: "Value", v: a.scores.value },
-          ].filter((x): x is { label: string; v: number } => x !== null).map((s) => (
-            <Card key={s.label}>
-              <CardBody className="flex flex-col items-center gap-1 p-4">
-                <ScoreRing score={s.v} label={s.label} size={84} />
-              </CardBody>
-            </Card>
-          ))}
+          ].filter((x): x is { label: string; v: number } => x !== null).map((s) => {
+            const vastuNA = s.label === "Vastu" && a.scores.vastuState === "insufficient_evidence";
+            const vastuProv = s.label === "Vastu" && a.scores.vastuState === "provisional";
+            return (
+              <Card key={s.label}>
+                <CardBody className="flex flex-col items-center gap-1 p-4">
+                  {vastuNA ? (
+                    <div className="flex h-[84px] flex-col items-center justify-center text-center">
+                      <span className="font-display text-2xl font-semibold text-muted">—</span>
+                      <span className="text-xs font-semibold text-ink-2">Vastu</span>
+                      <span className="text-xs text-muted">Not enough data yet</span>
+                    </div>
+                  ) : (
+                    <ScoreRing score={s.v} label={s.label} size={84} />
+                  )}
+                  {vastuProv ? <span className="text-xs text-muted">Provisional</span> : null}
+                </CardBody>
+              </Card>
+            );
+          })}
         </div>
         <p className="mt-2 text-center text-xs text-muted">
           {custom
@@ -320,9 +334,10 @@ export function PropertyReport({
                 <Eyebrow>Vastu analysis</Eyebrow>
                 <span className="text-xs text-muted">{a.vastu.categories.length} categories</span>
               </div>
-              <p className="mt-1 text-sm text-ink-2">
+              {a.vastu.assessment ? <VastuAssessmentSummary assessment={a.vastu.assessment} /> : null}
+              <p className="mt-3 text-sm text-ink-2">
                 Each area shows its score, how confident we are in the underlying data, and — on expand — the
-                exact evidence and scoring rule behind it.
+                exact evidence and scoring rule behind it. Areas we don&apos;t know yet aren&apos;t counted.
               </p>
               <div className="mt-2">
                 {a.vastu.categories.map((c) => (

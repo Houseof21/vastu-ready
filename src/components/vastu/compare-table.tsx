@@ -9,7 +9,8 @@ import { cn } from "@/lib/cn";
 
 type Row = { property: Property; analysis: PropertyAnalysis };
 
-function Num({ score }: { score: number }) {
+function Num({ score, notEnough = false }: { score: number; notEnough?: boolean }) {
+  if (notEnough) return <span className="text-sm text-muted">Not enough data</span>;
   return (
     <span className="font-display text-lg font-semibold" style={{ color: scoreColor(score) }}>
       {Math.round(score)}
@@ -21,7 +22,7 @@ function Num({ score }: { score: number }) {
 export function CompareTable({ rows, pickId }: { rows: Row[]; pickId?: string | null }) {
   const metrics: { label: string; render: (r: Row) => React.ReactNode }[] = [
     { label: "Overall match", render: (r) => <Num score={r.analysis.scores.overall} /> },
-    { label: "Vastu", render: (r) => <Num score={r.analysis.scores.vastu} /> },
+    { label: "Vastu", render: (r) => <Num score={r.analysis.scores.vastu} notEnough={r.analysis.scores.vastuState === "insufficient_evidence"} /> },
     { label: "Personal match", render: (r) => <Num score={r.analysis.scores.personalMatch} /> },
     { label: "Value", render: (r) => <Num score={r.analysis.scores.value} /> },
     { label: "Correctability", render: (r) => <Num score={r.analysis.correctabilityScore} /> },

@@ -19,8 +19,63 @@ import {
   verificationOf,
   zoneLabel,
 } from "../directions";
+import { assessVastu, type EvidenceLevel } from "./assessment";
 
 export const METHODOLOGY_VERSION = "vastu-ready-balanced-1.0";
+
+/** Share of each category's inputs that are known (0..1). Unknown inputs earn no credit. */
+function knownShare(key: VastuCategoryKey, v: PropertyVastu): number {
+  const k = (a: { value: unknown }) => (a.value != null && !(Array.isArray(a.value) && a.value.length === 0) ? 1 : 0);
+  switch (key) {
+    case "entrance_orientation":
+      return 0.6 * k(v.facingDirection) + 0.4 * k(v.entranceDirection);
+    case "lot":
+      return (k(v.lotShape) + k(v.roadPosition) + k(v.openSpaceNE)) / 3;
+    case "kitchen":
+      return k(v.kitchenZone);
+    case "primary_bedroom":
+      return k(v.primaryBedroomZone);
+    case "bathrooms":
+      return k(v.bathroomZones);
+    case "brahmasthan":
+      return k(v.brahmasthan);
+    case "staircase":
+      return k(v.staircaseZone);
+    case "garage":
+      return k(v.garageZone);
+    case "water":
+      return v.waterFeatures.value != null ? 1 : 0; // an empty list = "none", which is known
+  }
+}
+
+function evidenceOf(key: VastuCategoryKey, v: PropertyVastu): EvidenceLevel {
+  const attrs: VastuAttribute<unknown>[] =
+    key === "entrance_orientation" ? [v.facingDirection, v.entranceDirection]
+      : key === "lot" ? [v.lotShape, v.roadPosition, v.openSpaceNE]
+        : key === "kitchen" ? [v.kitchenZone]
+          : key === "primary_bedroom" ? [v.primaryBedroomZone]
+            : key === "bathrooms" ? [v.bathroomZones]
+              : key === "brahmasthan" ? [v.brahmasthan]
+                : key === "staircase" ? [v.staircaseZone]
+                  : key === "garage" ? [v.garageZone]
+                    : [v.waterFeatures];
+  const known = attrs.filter((a) => a.value != null);
+  if (!known.length) return "unknown";
+  if (known.some((a) => a.source === "demo")) return "reported";
+  return known.every((a) => verificationOf(a) === "verified") ? "confirmed" : "estimated";
+}
+
+const HOW_TO_VERIFY: Record<VastuCategoryKey, string> = {
+  entrance_orientation: "Confirm which way the front of the home and the main door face (map + a photo of the front, or a compass reading with its declination).",
+  lot: "Check the lot shape, which streets touch it, and how open the north-east side is (county parcel map or survey).",
+  kitchen: "Locate the kitchen on a floor plan aligned to north.",
+  primary_bedroom: "Locate the primary bedroom on a floor plan aligned to north.",
+  bathrooms: "Mark each bathroom on a floor plan aligned to north.",
+  brahmasthan: "Check what sits at the center of the home on the floor plan.",
+  staircase: "Locate the staircase on a floor plan aligned to north.",
+  garage: "Locate the garage relative to the house (plan or aerial).",
+  water: "Note any well, pool, pond or water tank and where it is.",
+};
 
 /** Category weights for the Vastu score (sum to 1.0). */
 const WEIGHTS: Record<VastuCategoryKey, number> = {
@@ -360,7 +415,8 @@ export function analyzeVastu(v: PropertyVastu, strictness: Strictness): VastuAna
 
   const categories: CategoryResult[] = raw.map((r) => {
     const score = Math.round(applyStrictness(r.rawScore, strictness));
-    const isConcern = score < 70;
+    // an unknown category is not a concern — it's a gap to verify
+    const isConcern = score < 70 && knownShare(r.key, v) > 0;
     const correctability = isConcern ? r.correctabilityForConcern : null;
     return {
       key: r.key,
@@ -379,9 +435,23 @@ export function analyzeVastu(v: PropertyVastu, strictness: Strictness): VastuAna
     };
   });
 
-  const vastuScore = Math.round(
-    clamp(categories.reduce((sum, c) => sum + c.score * c.weight, 0)),
+  // Honest assessment: unknown categories earn no credit and lower coverage instead.
+  const assessment = assessVastu(
+    raw.map((r) => ({
+      key: r.key,
+      label: LABELS[r.key],
+      weight: WEIGHTS[r.key],
+      critical: r.key === "entrance_orientation",
+      known: knownShare(r.key, v),
+      credit: Math.round(applyStrictness(r.rawScore, strictness)),
+      evidence: evidenceOf(r.key, v),
+      howToVerify: HOW_TO_VERIFY[r.key],
+    })),
   );
+  categories.forEach((c) => (c.known = knownShare(c.key, v) > 0));
+  // Score over known factors only; when evidence is insufficient the number is
+  // kept for stable sorting but never shown (assessment.state says so).
+  const vastuScore = assessment.alignment ?? 0;
 
   const concerns = categories.filter((c) => c.correctability != null);
   const correctabilityScore =
@@ -398,5 +468,6 @@ export function analyzeVastu(v: PropertyVastu, strictness: Strictness): VastuAna
     categories,
     methodologyVersion: METHODOLOGY_VERSION,
     strictness,
+    assessment,
   };
 }

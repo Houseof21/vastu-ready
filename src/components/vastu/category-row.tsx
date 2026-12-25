@@ -17,13 +17,23 @@ export function CategoryAnalysisRow({ category }: { category: CategoryResult }) 
     <div className="border-b border-line py-5 last:border-b-0">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="shrink-0">
-          <ScoreRing score={category.score} size={56} strokeWidth={6} />
+          {category.known === false ? (
+            <div className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-line text-xs font-semibold text-muted" aria-label="Not known">?</div>
+          ) : (
+            <ScoreRing score={category.score} size={56} strokeWidth={6} />
+          )}
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="font-display text-lg font-semibold text-ink">{category.label}</h4>
-            <FindingStatusBadge status={category.findingStatus} />
-            <VerificationBadge status={category.verification} />
+            {category.known === false ? (
+              <span className="rounded-pill bg-surface-2 px-2 py-0.5 text-xs font-medium text-ink-2">Not known yet · not counted</span>
+            ) : (
+              <>
+                <FindingStatusBadge status={category.findingStatus} />
+                <VerificationBadge status={category.verification} />
+              </>
+            )}
             {category.correctable && category.correctability ? (
               <CorrectabilityBadge correctability={category.correctability} />
             ) : null}
