@@ -15,6 +15,16 @@ export default function AnalyzePage() {
           start.
         </p>
 
+        <Card className="mt-6">
+          <CardBody className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <Badge tone="caution">Pro &amp; Brokerage</Badge>
+              <h2 className="mt-2 font-display text-lg font-semibold text-ink">Vastu Ready</h2>
+              <p className="mt-0.5 text-sm text-ink-2">Screen up to 15 addresses, compare documented frontage estimates, and open evidence-based property reports for confirmation.</p>
+            </div>
+            <ButtonLink href="/vastu-ready" variant="primary" size="md" className="shrink-0">Open Vastu Ready</ButtonLink>
+          </CardBody>
+        </Card>
         {/* Address lookup — derive real orientation from county GIS */}
         <Card className="mt-6">
           <CardBody className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">

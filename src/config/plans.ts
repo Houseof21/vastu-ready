@@ -60,6 +60,7 @@ export const PAID_PLANS: PlanDef[] = [
     highlights: [
       "Everything in Starter",
       "Unlimited active clients",
+      "Vastu Ready advanced multi-property screening and evidence review",
       "Website search widget and leads dashboard",
       "Builder inventory and new-construction matching",
     ],

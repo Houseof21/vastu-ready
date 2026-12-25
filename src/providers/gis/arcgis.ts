@@ -1,5 +1,6 @@
 import type { Pt, Ring } from "./geometry";
-import { nearestOnPaths } from "./geometry";
+import { nearestOnPaths, ringCentroid } from "./geometry";
+import { addressStreet, parcelMatchesAddress, sameStreetAddress } from "./address-identity";
 
 /**
  * Server-side GIS client. Pulls a parcel, its building footprint, and nearby
@@ -75,8 +76,9 @@ async function geocodeCensus(address: string): Promise<GeocodeResult | null> {
       format: "json",
     });
     const m = j?.result?.addressMatches ?? [];
-    if (!m.length) return null;
-    return { matchedAddress: m[0]!.matchedAddress, lng: m[0]!.coordinates.x, lat: m[0]!.coordinates.y };
+    const exact = m.find(candidate => sameStreetAddress(address, candidate.matchedAddress));
+    if (!exact) return null;
+    return { matchedAddress: exact.matchedAddress, lng: exact.coordinates.x, lat: exact.coordinates.y };
   } catch {
     return null;
   }
@@ -96,8 +98,9 @@ async function geocodeNominatim(address: string): Promise<GeocodeResult | null> 
     });
     if (!res.ok) return null;
     const arr = (await res.json()) as { lat: string; lon: string; display_name: string }[];
-    if (!arr.length) return null;
-    return { matchedAddress: arr[0]!.display_name, lng: Number(arr[0]!.lon), lat: Number(arr[0]!.lat) };
+    const exact = arr.find(candidate => sameStreetAddress(address, candidate.display_name));
+    if (!exact) return null;
+    return { matchedAddress: exact.display_name, lng: Number(exact.lon), lat: Number(exact.lat) };
   } catch {
     return null;
   } finally {
@@ -209,6 +212,27 @@ export async function parcelAtPoint(lng: number, lat: number): Promise<ParcelRec
   return winner.length ? toRecord(winner[0]!, true) : null;
 }
 
+/** Look up the exact county site address rather than substituting a nearby parcel.
+ * Only a unique candidate matching the requested locality may be used. */
+export async function parcelBySiteAddress(address: string): Promise<{ parcel: ParcelRecord; geo: GeocodeResult } | null> {
+  const street = addressStreet(address);
+  if (!street) return null;
+  const features = await parcelQuery({ where: `UPPER(SITE_ADDRESS) = '${street.replace(/'/g, "''")}'`, outSR: "4326", resultRecordCount:"25" });
+  const matches = features.filter(f => parcelMatchesAddress(address, toRecord(f, false)));
+  if (matches.length !== 1) return null;
+  const f = matches[0]!;
+  const oid = f.attributes?.OBJECTID;
+  const ring = toRing(f.geometry?.rings);
+  if (typeof oid !== "number" || ring.length < 3) return null;
+  const [lng, lat] = ringCentroid(ring);
+  if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
+  const projected = await parcelQuery({ where: `OBJECTID=${oid}`, outSR: String(WAKE_SR) });
+  if (projected.length !== 1) return null;
+  const parcel = toRecord(projected[0]!, false);
+  if (!parcelMatchesAddress(address, parcel)) return null;
+  return { parcel, geo: { matchedAddress: [parcel.siteAddress, parcel.city, parcel.zip].filter(Boolean).join(", "), lng, lat } };
+}
+
 /** The largest building footprint intersecting a parcel polygon (the main house). */
 export async function footprintForParcel(parcelRing: Ring): Promise<{ ring: Ring; areaSqFt: number } | null> {
   const geometry = JSON.stringify({ rings: [parcelRing], spatialReference: { wkid: WAKE_SR } });
@@ -290,15 +314,13 @@ function ringAreaAbs(ring: Ring): number {
  * No parcels or county streets — used to derive facing anywhere in the US.
  */
 export async function footprintNearPoint(lng: number, lat: number): Promise<{ ring: Ring; areaSqM: number } | null> {
-  // Geocodes can land in the street or next door, so widen the search in steps
-  // until a footprint is found (keeps the nearest/largest; avoids false hits far away).
-  for (const distance of ["45", "90", "150"]) {
+  // With no parcel identity, a nearby/largest footprint is not enough evidence.
+  // Only a unique footprint intersecting the exact geocoded point may be used.
+  {
     const j = await getJson<{ features?: EsriFeature[] }>(FEMA_STRUCTURES, {
       geometry: `${lng},${lat}`,
       geometryType: "esriGeometryPoint",
       inSR: "4326",
-      distance,
-      units: "esriSRUnit_Meter",
       spatialRel: "esriSpatialRelIntersects",
       outFields: "BUILD_ID",
       returnGeometry: "true",
@@ -306,10 +328,7 @@ export async function footprintNearPoint(lng: number, lat: number): Promise<{ ri
       f: "json",
     });
     const rings = (j?.features ?? []).map((f) => toRing(f.geometry?.rings)).filter((r) => r.length >= 3);
-    if (rings.length) {
-      rings.sort((a, b) => ringAreaAbs(b) - ringAreaAbs(a));
-      return { ring: rings[0]!, areaSqM: Math.round(ringAreaAbs(rings[0]!)) };
-    }
+    if (rings.length === 1) return { ring: rings[0]!, areaSqM: Math.round(ringAreaAbs(rings[0]!)) };
   }
   return null;
 }
