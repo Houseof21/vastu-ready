@@ -44,6 +44,12 @@ export type OrientationSeed = {
   northType?: NorthType;
   zone?: Zone | null;
   frontage?: Cardinal8 | null;
+  /**
+   * true only when the seed bearing is a recorded door. A street-side
+   * (frontage) estimate pre-points the arrow as a hint but never counts as the
+   * entrance being marked.
+   */
+  entranceKnown?: boolean;
 };
 
 const DOOR0: Pt = { x: 0.5, y: 0.62 };
@@ -78,7 +84,7 @@ export function OrientationStudio({
   const [northType, setNorthType] = React.useState<NorthType>(seed?.northType ?? "unknown");
   const [door, setDoor] = React.useState<Pt>(DOOR0);
   const [tip, setTip] = React.useState<Pt>(() => tipForBearing(seed?.outwardBearingDeg, seed?.northScreenAngle ?? 0));
-  const [entranceSet, setEntranceSet] = React.useState(seed?.outwardBearingDeg != null);
+  const [entranceSet, setEntranceSet] = React.useState(seed?.entranceKnown ?? false);
   const [zone, setZone] = React.useState<Zone | null>(seed?.zone ?? null);
   const [frontage, setFrontage] = React.useState<Cardinal8 | null>(seed?.frontage ?? null);
   const [confirmed, setConfirmed] = React.useState(false);
@@ -353,14 +359,40 @@ export function OrientationStudio({
           </label>
         </div>
 
+        <label className="block">
+          <span className="text-sm font-medium text-ink">Or type the outward bearing (degrees from true north)</span>
+          <input
+            type="number"
+            min={0}
+            max={359}
+            inputMode="numeric"
+            placeholder="e.g. 90 for east"
+            aria-label="Outward bearing in degrees, from inside the door looking out"
+            onChange={(e) => {
+              const v = Number(e.target.value);
+              if (e.target.value === "" || !Number.isFinite(v)) return;
+              setTip(tipForBearing(normDeg(v), northScreenAngle));
+              setDoor(DOOR0);
+              setEntranceSet(true);
+              setConfirmed(false);
+            }}
+            className="mt-1 h-11 w-full rounded-sm border border-line-strong bg-surface px-3 text-sm text-ink md:h-10"
+          />
+        </label>
+
         <div className="flex items-center gap-2 pt-1">
-          <Button size="md" onClick={doConfirm} disabled={bearing == null}>
+          <Button size="md" onClick={doConfirm} disabled={bearing == null || !entranceSet || !northConfirmed} data-confirm-orientation>
             <Check size={15} /> Confirm orientation
           </Button>
           {confirmed ? (
             <span className="text-xs text-confirmed">Saved as {party}-confirmed.</span>
+          ) : !entranceSet || !northConfirmed ? (
+            <span className="text-xs text-muted" data-confirm-blocked>
+              {!entranceSet ? "Drag the arrow from the door to the outside first" : "Check north on the plan, then tick “North confirmed”"}.
+              Nothing is saved until you confirm.
+            </span>
           ) : (
-            <span className="text-xs text-muted">Estimate until you confirm.</span>
+            <span className="text-xs text-muted">Nothing is saved until you confirm.</span>
           )}
         </div>
       </div>

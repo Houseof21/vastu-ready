@@ -366,12 +366,14 @@ function evaluateCategories(v: PropertyVastu): RawCategory[] {
         ? bad.length
           ? `Water in the ${bad.map((f) => (f.direction ? DIRECTION_LABEL[f.direction] : "")).join(", ")} is treated as a consideration; the northeast/north is traditionally preferred.`
           : "Water features sit in traditionally favorable directions."
-        : "No water features noted.",
+        : v.waterFeatures.value == null
+          ? "Not known yet — absence of a note is not evidence that there are no water features."
+          : "Recorded as having no water features (stated by the source, not assumed).",
       verification: verificationOf(v.waterFeatures),
       correctabilityForConcern: "moderate",
       sources: [
         src("Water features", v.waterFeatures, (fs) =>
-          fs.length ? fs.map((f) => (f.direction ? DIRECTION_LABEL[f.direction] : "unknown dir.")).join(", ") : "none noted",
+          fs.length ? fs.map((f) => (f.direction ? DIRECTION_LABEL[f.direction] : "unknown dir.")).join(", ") : "none (as stated)",
         ),
       ],
     });
@@ -454,9 +456,11 @@ export function analyzeVastu(v: PropertyVastu, strictness: Strictness): VastuAna
   const vastuScore = assessment.alignment ?? 0;
 
   const concerns = categories.filter((c) => c.correctability != null);
+  // No known conflict → nothing to correct, so no number (never "100 / Easy fix").
+  // Insufficient evidence → not assessed at all.
   const correctabilityScore =
-    concerns.length === 0
-      ? 100
+    concerns.length === 0 || assessment.state === "insufficient_evidence"
+      ? null
       : Math.round(
           concerns.reduce((s, c) => s + CORRECTABILITY_WEIGHT[c.correctability!], 0) /
             concerns.length,

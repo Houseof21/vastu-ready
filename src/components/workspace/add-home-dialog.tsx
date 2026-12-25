@@ -1,5 +1,6 @@
 "use client";
 
+import { priceShort, countShort } from "@/domain/money";
 import * as React from "react";
 import { Search } from "lucide-react";
 import type { Property } from "@/domain/property";
@@ -7,7 +8,6 @@ import type { Workspace } from "@/domain/workspace";
 import { normalizeAddress, type AddHomeInput, safeExternalUrl } from "@/domain/shared-workspace";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { formatUsd } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 /**
@@ -113,7 +113,7 @@ function AddHomeInner({
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">{p.address.line1}</p>
                     <p className="truncate text-xs text-ink-2">
-                      {p.address.city} · {formatUsd(p.price)} · {p.beds} bd · {p.baths} ba
+                      {p.address.city} · {priceShort(p)} · {countShort(p.beds, p)} bd · {countShort(p.baths, p)} ba
                     </p>
                   </div>
                   <Button size="sm" variant={already ? "secondary" : "primary"} disabled={busy} onClick={() => submit({ kind: "catalog", propertyId: p.id, note })}>

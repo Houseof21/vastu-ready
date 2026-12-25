@@ -1,3 +1,4 @@
+import { priceShort, countShort } from "./money";
 import type { SavedSearch } from "./search";
 import type { AutoMatch } from "./auto-match";
 import { FACING_FIT_LABEL } from "./auto-match";
@@ -27,7 +28,6 @@ function esc(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
-const usd = (n: number) => (n > 0 ? `$${Math.round(n).toLocaleString("en-US")}` : "Price n/a");
 
 export function alertEmail(input: { searchName: string; searchId: string; matches: AutoMatch[]; appUrl: string }): {
   subject: string;
@@ -43,7 +43,7 @@ export function alertEmail(input: { searchName: string; searchId: string; matche
     return {
       url: `${base}/property/${encodeURIComponent(p.id)}`,
       title: `${p.address.line1}, ${p.address.city}`,
-      facts: `${usd(p.price)} · ${p.beds} bd · ${p.baths} ba${p.sqft ? ` · ${p.sqft.toLocaleString("en-US")} sqft` : ""}`,
+      facts: `${priceShort(p)} · ${countShort(p.beds, p)} bd · ${countShort(p.baths, p)} ba${p.sqft ? ` · ${p.sqft.toLocaleString("en-US")} sqft` : ""}`,
       fit: m.facingFit === "any" ? "Confirmed match" : `Confirmed match · ${FACING_FIT_LABEL[m.facingFit]}`,
     };
   });

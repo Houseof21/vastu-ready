@@ -58,7 +58,7 @@ export function recommendationResult(ctx: RecommendationContext): AIRecommendati
     // Lead
     if (a.verdict.level === "strong_match") {
       lines.push(
-        `This property fits you unusually well. ${strengthSentence(p, strengths)} At ${formatUsd(p.price)}, the overall picture is one of your strongest matches so far.`,
+        `This property fits you unusually well. ${strengthSentence(p, strengths)} ${p.price > 0 ? `At ${formatUsd(p.price)}, the` : "The"} overall picture is one of your strongest matches so far.`,
       );
     } else if (a.verdict.level === "good_with_concerns") {
       lines.push(
@@ -105,7 +105,9 @@ export function recommendationResult(ctx: RecommendationContext): AIRecommendati
     // Value stance
     const vs = a.scores.value;
     lines.push(
-      vs >= 85
+      vs == null
+        ? `On price, there are no source-backed comparable sales yet, so I'm not judging value.`
+        : vs >= 85
         ? `On price, this looks like strong value relative to comparable homes.`
         : vs >= 70
           ? `On price, it's priced fairly for what it offers.`
@@ -141,7 +143,7 @@ export function compareResult(ctx: CompareContext): AICompareResult {
       const edge =
         tHi.vastuState !== "insufficient_evidence" && rHi.vastuState !== "insufficient_evidence" && tHi.vastu - rHi.vastu >= 6
           ? "its orientation and layout align better with Vastu"
-          : tHi.value - rHi.value >= 6
+          : tHi.value != null && rHi.value != null && tHi.value - rHi.value >= 6
             ? "it's the stronger value"
             : "it's the better all-around fit for what you've prioritized";
       lines.push(
@@ -149,7 +151,7 @@ export function compareResult(ctx: CompareContext): AICompareResult {
       );
     }
     const correctable = ranked.find(
-      (r) => r.analysis.scores.vastuState !== "insufficient_evidence" && r.analysis.correctabilityScore >= 70 && r.analysis.scores.vastu < 80,
+      (r) => r.analysis.scores.vastuState !== "insufficient_evidence" && r.analysis.correctabilityScore != null && r.analysis.correctabilityScore >= 70 && r.analysis.scores.vastu < 80,
     );
     if (correctable) {
       lines.push(

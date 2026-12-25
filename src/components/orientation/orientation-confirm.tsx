@@ -30,16 +30,20 @@ export function OrientationConfirm({ property }: { property: Property }) {
     // start from the door if known, else from the estimated street-facing front (the person marks the real door)
     outwardBearingDeg: o.entranceFacing.bearingDeg ?? o.frontageEstimate?.bearingDeg ?? null,
     northScreenAngle: normDeg(360 - (o.planNorthDeg ?? 0)),
-    northConfirmed: o.northType !== "unknown",
+    // Never pre-confirm: the person ticks north themselves after checking it.
+    northConfirmed: false,
     northType: o.northType,
     frontage: o.buildingFrontage,
-    zone: o.entranceLocationZone,
+    // Only a recorded door location carries over; an inferred zone never does.
+    zone: o.entranceFacing.confirmed ? o.entranceLocationZone : null,
+    entranceKnown: o.entranceFacing.bearingDeg != null,
   };
 
   function onConfirm(r: OrientationResult) {
     const facing = r.entranceFacing.cardinal;
     const updatedOrientation: StoredOrientation = {
       entranceFacing: r.entranceFacing,
+      // Keep the earlier estimate alongside the confirmation (history, not overwritten).
       frontageEstimate: o!.frontageEstimate,
       frontageCandidates: o!.frontageCandidates,
       entranceLocationZone: r.entranceLocationZone,
@@ -88,8 +92,8 @@ export function OrientationConfirm({ property }: { property: Property }) {
                 <button onClick={() => setEditing(false)} className="text-xs text-muted hover:text-ink">Cancel</button>
               </div>
               <p className="mt-1 text-xs text-ink-2">
-                The arrow is pre-pointed at the estimated facing on the north-up aerial. Stand at the main
-                entrance, look outside, and adjust the arrow to match — then confirm.
+                The arrow starts at the street-side estimate, which is not the door. Drag it from the main
+                entrance to the outside as you&apos;d look out, check north, then confirm. Cancel changes nothing.
               </p>
               <div className="mt-3">
                 <OrientationStudio imageUrl={property.floorPlanDataUrl} onConfirm={onConfirm} seed={seed} party={party} />

@@ -1,10 +1,11 @@
 "use client";
 
+import { priceShort } from "@/domain/money";
 import Link from "next/link";
 import { Bed, Bath, Ruler, Trees, Car, Compass } from "lucide-react";
 import type { Property } from "@/domain/property";
 import type { PropertyAnalysis } from "@/domain/scoring";
-import { formatUsd, formatSqft, formatAcres, formatBaths, formatDriveTime } from "@/lib/format";
+import { formatSqft, formatAcres, formatBaths, formatDriveTime } from "@/lib/format";
 import { zoneLabel } from "@/domain/directions";
 import { Card } from "@/components/ui/primitives";
 import { ButtonLink } from "@/components/ui/button";
@@ -20,14 +21,15 @@ import { SaveButton, CompareButton } from "./actions";
 import { AddToWorkspaceButton } from "@/components/workspace/add-to-workspace";
 import { scoreColor } from "./status";
 
-function MiniScore({ label, score, notEnough = false }: { label: string; score: number; notEnough?: boolean }) {
+function MiniScore({ label, score, notEnough = false }: { label: string; score: number | null; notEnough?: boolean }) {
+  if (score == null) notEnough = true;
   return (
     <div className="flex flex-col items-center gap-0.5" title={notEnough ? "Not enough data for a score yet" : undefined}>
       <span
         className="font-display text-base font-semibold leading-none"
-        style={{ color: notEnough ? "var(--vr-text-muted, #5C6B65)" : scoreColor(score) }}
+        style={{ color: notEnough ? "var(--vr-text-muted, #5C6B65)" : scoreColor(score ?? 0) }}
       >
-        {notEnough ? "—" : Math.round(score)}
+        {notEnough || score == null ? "—" : Math.round(score)}
       </span>
       {notEnough ? <span className="sr-only">Not enough data</span> : null}
       <span className="text-[0.62rem] font-medium uppercase tracking-wide text-muted">{label}</span>
@@ -74,7 +76,7 @@ export function PropertyCard({
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-baseline justify-between gap-2">
-          <p className="font-display text-xl font-semibold text-ink">{formatUsd(p.price)}</p>
+          <p className="font-display text-xl font-semibold text-ink">{priceShort(p)}</p>
           <span className="inline-flex items-center gap-1 text-xs font-medium text-ink-2">
             <Compass size={13} aria-hidden />
             {facing ? `${zoneLabel(facing)}-facing` : "Facing unverified"}

@@ -7,6 +7,7 @@ import { DEFAULT_COST_ASSUMPTIONS, ownershipCost, type CostInputs } from "@/doma
 import { formatUsd } from "@/lib/format";
 import type { Property } from "@/domain/property";
 import { useEvidenceFn } from "@/lib/use-evidence";
+import { askingPrice } from "@/domain/money";
 
 /** Editable, itemized monthly cost estimate. Provided figures are labeled as such. */
 export function OwnershipCostPanel({ property }: { property: Property }) {
@@ -14,7 +15,8 @@ export function OwnershipCostPanel({ property }: { property: Property }) {
   const hoa = evidenceFn(property).hoaMonthly;
   const [i, setI] = React.useState<CostInputs>(() => ({
     ...DEFAULT_COST_ASSUMPTIONS,
-    price: property.price || 0,
+    // Asking price only. The county assessed value is never used as a price.
+    price: askingPrice(property) ?? 0,
     taxesAnnual: null,
     hoaMonthly: hoa.value != null && (hoa.state === "reported" || hoa.state === "confirmed") ? { value: Number(hoa.value), basis: "provided" } : null,
   }));
@@ -31,7 +33,7 @@ export function OwnershipCostPanel({ property }: { property: Property }) {
       <CardBody>
         <Eyebrow className="flex items-center gap-1.5"><Calculator size={13} /> Monthly cost estimate</Eyebrow>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {field("Price ($)", i.price, (n) => setI({ ...i, price: n }))}
+          {field(askingPrice(property) != null ? "Price ($, asking)" : "Scenario price ($)", i.price, (n) => setI({ ...i, price: n }))}
           {field("Down payment (%)", i.downPayment.value, (n) => setI({ ...i, downPayment: { kind: "percent", value: n } }))}
           {field("Rate (%)", i.ratePct, (n) => setI({ ...i, ratePct: n }))}
           {field("Term (years)", i.termYears, (n) => setI({ ...i, termYears: n }), "1")}
@@ -40,6 +42,12 @@ export function OwnershipCostPanel({ property }: { property: Property }) {
           {field("HOA ($/mo)", i.hoaMonthly?.value ?? 0, (n) => setI({ ...i, hoaMonthly: n > 0 ? { value: n, basis: i.hoaMonthly?.basis ?? "estimate" } : null }))}
           {field("Maintenance (% of price/yr)", i.maintenancePctOfPrice, (n) => setI({ ...i, maintenancePctOfPrice: n }))}
         </div>
+        {i.price <= 0 ? (
+          <p className="mt-4 rounded-lg border border-line bg-surface-2 px-3 py-2 text-sm text-ink-2" data-cost-needs-price>
+            The asking price isn&apos;t known. Enter a price you want to test to see a monthly scenario.
+          </p>
+        ) : (
+        <>
         <table className="mt-4 w-full text-sm">
           <tbody>
             {r.lines.map((l) => (
@@ -57,6 +65,8 @@ export function OwnershipCostPanel({ property }: { property: Property }) {
         </table>
         <p className="mt-2 text-xs text-ink-2">Down payment {formatUsd(Math.round(r.downAmount))} · loan {formatUsd(Math.round(r.loanAmount))}. Closing costs not included unless added.</p>
         {r.warnings.length ? <ul className="mt-1 text-xs text-caution">{r.warnings.map((w) => <li key={w}>{w}</li>)}</ul> : null}
+        </>
+        )}
         <p className="mt-2 text-xs text-muted">An estimate from the assumptions above — not a lender quote, approval, or financial advice. Ask a lender for actual terms.</p>
       </CardBody>
     </Card>

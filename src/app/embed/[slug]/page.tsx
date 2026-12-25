@@ -1,9 +1,9 @@
+import { priceShort } from "@/domain/money";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { loadAgentPage } from "@/lib/agent-page-server";
 import { LeadForm } from "@/components/agent-page/lead-form";
 import { getPropertyProvider } from "@/providers/property";
-import { formatUsd } from "@/lib/format";
 import { brand } from "@/config/brand";
 
 export const dynamic = "force-dynamic";
@@ -71,7 +71,7 @@ export default async function EmbedPage({ params, searchParams }: { params: Prom
           <ul className="mt-3 divide-y divide-line-2 rounded-sm border border-line">
             {results.map((p) => (
               <li key={p.id} className="px-3 py-2 text-sm">
-                <span className="font-semibold tabular-nums">{formatUsd(p.price)}</span> · {p.address.line1}, {p.address.city}
+                <span className="font-semibold tabular-nums">{priceShort(p)}</span> · {p.address.line1}, {p.address.city}
                 <span className="block text-xs text-ink-2">{p.beds} bd · {p.baths} ba · {p.sqft.toLocaleString("en-US")} sqft</span>
               </li>
             ))}

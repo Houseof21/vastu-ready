@@ -9,6 +9,7 @@ import {
   type UserPreferences,
 } from "./profile";
 import type { VastuAnalysis } from "./types";
+import { askingPrice } from "./money";
 
 export const SCORING_VERSION = "scoring-1.0.0";
 
@@ -16,12 +17,17 @@ export type PropertyScores = {
   /** Only meaningful when vastuState isn't "insufficient_evidence". */
   vastu: number;
   vastuState?: import("./vastu/assessment").VastuState;
-  personalMatch: number;
-  value: number;
+  /** null when no personal fact could be evaluated. */
+  personalMatch: number | null;
+  /** Share (0..1) of personal-fit weight that was actually evaluated. */
+  personalCoverage?: number;
+  /** null when there are no source-backed comparable sales. */
+  value: number | null;
+  /** Ranking aid over the parts that are available; read with `verdict`. */
   overall: number;
 };
 
-export type VerdictLevel = "strong_match" | "good_with_concerns" | "mixed" | "pass";
+export type VerdictLevel = "strong_match" | "good_with_concerns" | "mixed" | "pass" | "needs_verification";
 
 export type Verdict = {
   level: VerdictLevel;
@@ -54,8 +60,11 @@ export type PropertyAnalysis = {
   scores: PropertyScores;
   verdict: Verdict;
   vastu: VastuAnalysis;
-  correctabilityScore: number;
+  /** null = not assessed (not enough facts, or no known conflict to fix). */
+  correctabilityScore: number | null;
   violations: Violation[];
+  /** Stated requirements that can't be checked yet (unknown facts). */
+  unresolved?: string[];
   /** Stated requirements the home fails (caps it out of "Strong Match"). */
   constraints: Constraint[];
   createdAt: string;
@@ -66,96 +75,128 @@ const round = (n: number) => Math.round(clamp(n));
 
 // ---- Personal Match ---------------------------------------------------------
 
-function budgetFit(p: Property, b: BuyerProfile): number {
-  if (p.price <= b.maxBudget) {
-    if (b.minBudget != null && p.price < b.minBudget) return 86;
+type Part = { weight: number; score: number | null };
+
+/** Live sources leave numbers at 0 when missing; fictional demo homes are complete. */
+function known(n: number, p: Property): number | null {
+  return n > 0 || p.source === "mock" ? n : null;
+}
+
+function budgetFit(p: Property, b: BuyerProfile): number | null {
+  const price = askingPrice(p);
+  if (price == null) return null; // assessed value never stands in for a price
+  if (price <= b.maxBudget) {
+    if (b.minBudget != null && price < b.minBudget) return 86;
     return 100;
   }
-  const over = (p.price - b.maxBudget) / b.maxBudget;
+  const over = (price - b.maxBudget) / b.maxBudget;
   return clamp(100 - over * 400);
 }
 
-function sizeFit(p: Property, b: BuyerProfile): number {
-  const sub = (val: number, min: number) => (val >= min ? 100 : clamp((val / min) * 100 - 15));
-  return (sub(p.beds, b.minBeds) + sub(p.baths, b.minBaths) + sub(p.sqft, b.minSqft)) / 3;
+function sizeFit(p: Property, b: BuyerProfile): number | null {
+  const sub = (val: number | null, min: number) => (val == null ? null : val >= min ? 100 : clamp((val / min) * 100 - 15));
+  const parts = [sub(known(p.beds, p), b.minBeds), sub(known(p.baths, p), b.minBaths), sub(known(p.sqft, p), b.minSqft)].filter(
+    (x): x is number => x != null,
+  );
+  return parts.length ? parts.reduce((a, c) => a + c, 0) / parts.length : null;
 }
 
-function lotFit(p: Property, b: BuyerProfile): number {
+function lotFit(p: Property, b: BuyerProfile): number | null {
+  const lot = known(p.lotAcres, p);
+  if (lot == null) return null;
   const pref = b.preferredLotAcres ?? b.minLotAcres;
-  if (p.lotAcres >= pref) return 100;
-  if (p.lotAcres >= b.minLotAcres) {
+  if (lot >= pref) return 100;
+  if (lot >= b.minLotAcres) {
     const span = Math.max(0.0001, pref - b.minLotAcres);
-    return clamp(78 + ((p.lotAcres - b.minLotAcres) / span) * 22);
+    return clamp(78 + ((lot - b.minLotAcres) / span) * 22);
   }
-  return clamp((p.lotAcres / b.minLotAcres) * 78);
+  return clamp((lot / b.minLotAcres) * 78);
 }
 
-function commuteFit(p: Property, b: BuyerProfile): number {
-  if (p.driveMinutes == null) return 70;
+function commuteFit(p: Property, b: BuyerProfile): number | null {
+  if (p.driveMinutes == null) return null;
   if (p.driveMinutes <= b.maxDriveMinutes) {
     return clamp(88 + (1 - p.driveMinutes / b.maxDriveMinutes) * 12);
   }
   return clamp(88 - ((p.driveMinutes - b.maxDriveMinutes) / b.maxDriveMinutes) * 120);
 }
 
-function lifestyleFit(p: Property, b: BuyerProfile): number {
-  const styleFit = b.preferredStyles.some((s) =>
-    p.style.toLowerCase().includes(s.toLowerCase()),
-  )
-    ? 100
-    : b.preferredStyles.length === 0
-      ? 85
-      : 70;
-
-  let constructionFit: number;
-  if (b.constructionPref === "any") constructionFit = 90;
-  else if (b.constructionPref === "new") constructionFit = p.newConstruction ? 100 : 66;
-  else constructionFit = p.newConstruction ? 66 : 100;
-  if (b.renovationTolerance === "high") constructionFit = Math.max(constructionFit, 82);
-
-  let poolFit: number;
-  if (b.poolPreference === "any") poolFit = 90;
-  else if (b.poolPreference === "want") poolFit = p.pool ? 100 : 62;
-  else poolFit = p.pool ? 58 : 100;
-
-  const privacyFit =
-    b.privacyImportance === "high"
-      ? p.privacy === "high"
-        ? 100
-        : p.privacy === "moderate"
-          ? 72
-          : 45
-      : b.privacyImportance === "moderate"
-        ? p.privacy === "high"
-          ? 96
-          : p.privacy === "moderate"
-            ? 85
-            : 66
-        : 90;
-
-  let garageFit: number;
-  if (b.garagePref === "any" || b.garagePref === "none_needed") garageFit = 90;
-  else if (b.garagePref === "side_entry")
-    garageFit = p.garageType === "side_entry" ? 100 : p.garageType === "front_entry" ? 68 : 60;
-  else garageFit = p.garageType === "front_entry" ? 100 : 80;
-
-  return (styleFit + constructionFit + poolFit + privacyFit + garageFit) / 5;
+/** Pool/garage/privacy flags on live feeds default to false/"none" when absent, so they only count where the source is trustworthy. */
+function amenitiesKnown(p: Property): boolean {
+  return p.source === "mock" || p.source === "manual" || p.source === "mls";
 }
 
-export function personalMatch(p: Property, b: BuyerProfile): number {
-  return round(
-    0.22 * budgetFit(p, b) +
-      0.18 * sizeFit(p, b) +
-      0.18 * lotFit(p, b) +
-      0.14 * commuteFit(p, b) +
-      0.28 * lifestyleFit(p, b),
-  );
+function lifestyleFit(p: Property, b: BuyerProfile): number | null {
+  const parts: number[] = [];
+  if (p.style) {
+    parts.push(
+      b.preferredStyles.some((s) => p.style.toLowerCase().includes(s.toLowerCase())) ? 100 : b.preferredStyles.length === 0 ? 85 : 70,
+    );
+  }
+  if (p.source === "mock" || p.source === "mls" || p.source === "manual") {
+    let constructionFit: number;
+    if (b.constructionPref === "any") constructionFit = 90;
+    else if (b.constructionPref === "new") constructionFit = p.newConstruction ? 100 : 66;
+    else constructionFit = p.newConstruction ? 66 : 100;
+    if (b.renovationTolerance === "high") constructionFit = Math.max(constructionFit, 82);
+    parts.push(constructionFit);
+  }
+  if (amenitiesKnown(p)) {
+    if (b.poolPreference === "any") parts.push(90);
+    else if (b.poolPreference === "want") parts.push(p.pool ? 100 : 62);
+    else parts.push(p.pool ? 58 : 100);
+
+    parts.push(
+      b.privacyImportance === "high"
+        ? p.privacy === "high" ? 100 : p.privacy === "moderate" ? 72 : 45
+        : b.privacyImportance === "moderate"
+          ? p.privacy === "high" ? 96 : p.privacy === "moderate" ? 85 : 66
+          : 90,
+    );
+
+    if (b.garagePref === "any" || b.garagePref === "none_needed") parts.push(90);
+    else if (b.garagePref === "side_entry")
+      parts.push(p.garageType === "side_entry" ? 100 : p.garageType === "front_entry" ? 68 : 60);
+    else parts.push(p.garageType === "front_entry" ? 100 : 80);
+  }
+  return parts.length ? parts.reduce((a, c) => a + c, 0) / parts.length : null;
+}
+
+/**
+ * Personal fit over the facts that are actually known. Unknown inputs are left
+ * out (not scored as a pass or a fail); `coverage` says how much was evaluated.
+ */
+export function personalFit(p: Property, b: BuyerProfile): { score: number | null; coverage: number } {
+  const parts: Part[] = [
+    { weight: 0.22, score: budgetFit(p, b) },
+    { weight: 0.18, score: sizeFit(p, b) },
+    { weight: 0.18, score: lotFit(p, b) },
+    { weight: 0.14, score: commuteFit(p, b) },
+    { weight: 0.28, score: lifestyleFit(p, b) },
+  ];
+  const all = parts.reduce((a, c) => a + c.weight, 0);
+  const evaluated = parts.filter((x) => x.score != null);
+  const w = evaluated.reduce((a, c) => a + c.weight, 0);
+  if (w === 0) return { score: null, coverage: 0 };
+  const score = evaluated.reduce((a, c) => a + c.weight * (c.score as number), 0) / w;
+  return { score: round(score), coverage: Math.round((w / all) * 100) / 100 };
+}
+
+/** Kept for existing callers; null when no personal fact is known. */
+export function personalMatch(p: Property, b: BuyerProfile): number | null {
+  return personalFit(p, b).score;
 }
 
 // ---- Value ------------------------------------------------------------------
 
-export function valueScore(p: Property): number {
-  const diff = (p.price - p.estimatedValue) / p.estimatedValue;
+/**
+ * Value needs source-backed comparable sales. No comps → no value score
+ * (never an assessed-value or sample-comp stand-in for a live home).
+ */
+export function valueScore(p: Property): number | null {
+  const price = askingPrice(p);
+  if (!p.comps || p.comps.length === 0 || price == null || !(p.estimatedValue > 0)) return null;
+  const diff = (price - p.estimatedValue) / p.estimatedValue;
   let v = 82 - diff * 180;
   if (p.lotAcres >= 1) v += 3;
   return round(v);
@@ -165,7 +206,9 @@ export function valueScore(p: Property): number {
 
 export function detectViolations(p: Property, prefs: UserPreferences): Violation[] {
   const out: Violation[] = [];
-  const facing = p.vastu.facingDirection.value;
+  // An estimated facing (GIS footprint, near a sector boundary, unconfirmed)
+  // never triggers a dealbreaker; it's an unresolved requirement instead.
+  const facing = facingAccepted(p) ? p.vastu.facingDirection.value : null;
   const baths = p.vastu.bathroomZones.value ?? [];
   const road = p.vastu.roadPosition.value;
   const brahm = p.vastu.brahmasthan.value;
@@ -178,15 +221,17 @@ export function detectViolations(p: Property, prefs: UserPreferences): Violation
         if (facing && (!prefs.vastu.acceptableFacings.includes(facing) || FACING_FAVORABILITY[facing] < 55))
           add(`Faces ${facing}, outside your acceptable orientations.`);
         break;
-      case "over_budget":
-        if (p.price > prefs.profile.maxBudget) add("Priced above your maximum budget.");
+      case "over_budget": {
+        const price = askingPrice(p);
+        if (price != null && price > prefs.profile.maxBudget) add("Priced above your maximum budget.");
         break;
+      }
       case "over_commute":
         if (p.driveMinutes != null && p.driveMinutes > prefs.profile.maxDriveMinutes)
           add("Commute exceeds your maximum.");
         break;
       case "below_min_lot":
-        if (p.lotAcres < prefs.profile.minLotAcres) add("Lot is below your minimum size.");
+        if (known(p.lotAcres, p) != null && p.lotAcres < prefs.profile.minLotAcres) add("Lot is below your minimum size.");
         break;
       case "bathroom_ne":
         if (baths.includes("NE")) add("A bathroom sits in the northeast.");
@@ -213,18 +258,42 @@ export function detectConstraints(p: Property, prefs: UserPreferences): Constrai
   const b = prefs.profile;
   const dbs = new Set(prefs.vastu.dealbreakers);
   const out: Constraint[] = [];
-  if (!dbs.has("over_budget") && p.price > b.maxBudget)
-    out.push({ key: "over_budget", detail: `Priced ${pct(p.price, b.maxBudget)} over your ${usd(b.maxBudget)} max.` });
+  const price = askingPrice(p);
+  const beds = known(p.beds, p);
+  const baths = known(p.baths, p);
+  const sqft = known(p.sqft, p);
+  const lot = known(p.lotAcres, p);
+  if (!dbs.has("over_budget") && price != null && price > b.maxBudget)
+    out.push({ key: "over_budget", detail: `Priced ${pct(price, b.maxBudget)} over your ${usd(b.maxBudget)} max.` });
   if (!dbs.has("over_commute") && p.driveMinutes != null && p.driveMinutes > b.maxDriveMinutes)
     out.push({ key: "over_commute", detail: `${p.driveMinutes}-min commute exceeds your ${b.maxDriveMinutes}-min limit.` });
-  if (!dbs.has("below_min_lot") && p.lotAcres < b.minLotAcres)
-    out.push({ key: "below_min_lot", detail: `${p.lotAcres.toFixed(2)}-ac lot is under your ${b.minLotAcres}-ac minimum.` });
-  if (p.beds < b.minBeds)
-    out.push({ key: "below_min_beds", detail: `${p.beds} beds is under your ${b.minBeds}-bed minimum.` });
-  if (p.baths < b.minBaths)
-    out.push({ key: "below_min_baths", detail: `${p.baths} baths is under your ${b.minBaths}-bath minimum.` });
-  if (p.sqft < b.minSqft)
-    out.push({ key: "below_min_sqft", detail: `${p.sqft.toLocaleString()} sq ft is under your ${b.minSqft.toLocaleString()} minimum.` });
+  if (!dbs.has("below_min_lot") && lot != null && lot < b.minLotAcres)
+    out.push({ key: "below_min_lot", detail: `${lot.toFixed(2)}-ac lot is under your ${b.minLotAcres}-ac minimum.` });
+  if (beds != null && beds < b.minBeds) out.push({ key: "below_min_beds", detail: `${beds} beds is under your ${b.minBeds}-bed minimum.` });
+  if (baths != null && baths < b.minBaths)
+    out.push({ key: "below_min_baths", detail: `${baths} baths is under your ${b.minBaths}-bath minimum.` });
+  if (sqft != null && sqft < b.minSqft)
+    out.push({ key: "below_min_sqft", detail: `${sqft.toLocaleString()} sq ft is under your ${b.minSqft.toLocaleString()} minimum.` });
+  return out;
+}
+
+/** Facing counts as a fact only when a person confirmed it, or a listing/demo record states it. */
+export function facingAccepted(p: Property): boolean {
+  const src = p.vastu.facingDirection.source;
+  return p.vastu.facingDirection.value != null && (src === "manual" || src === "mls" || src === "demo" || p.source === "mock");
+}
+
+/** Stated requirements that can't be checked yet because the fact is unknown. */
+export function unresolvedRequirements(p: Property, prefs: UserPreferences): string[] {
+  const b = prefs.profile;
+  const out: string[] = [];
+  if (askingPrice(p) == null) out.push("Asking price");
+  if (b.minBeds > 0 && known(p.beds, p) == null) out.push("Bedrooms");
+  if (b.minBaths > 0 && known(p.baths, p) == null) out.push("Bathrooms");
+  if (b.minSqft > 0 && known(p.sqft, p) == null) out.push("Square footage");
+  if (b.minLotAcres > 0 && known(p.lotAcres, p) == null) out.push("Lot size");
+  if (p.driveMinutes == null) out.push("Commute");
+  if (prefs.vastu.dealbreakers.includes("poor_orientation") && !facingAccepted(p)) out.push("Facing (needs confirming)");
   return out;
 }
 
@@ -258,11 +327,17 @@ export function overallScore(
   constraints: Constraint[] = [],
 ): number {
   const w = overallWeights(profile.priorities);
-  // Without enough Vastu evidence, its weight is shared by the other parts instead of counting as a low score.
-  let overall =
-    scores.vastuState === "insufficient_evidence"
-      ? (scores.personalMatch * w.personal + scores.value * w.value) / Math.max(1e-9, w.personal + w.value)
-      : scores.vastu * w.vastu + scores.personalMatch * w.personal + scores.value * w.value;
+  // Only parts with evidence count. Insufficient Vastu evidence, an unknown
+  // personal fit or a missing value basis shares its weight with the rest
+  // instead of counting as a low (or neutral) score.
+  const parts: [number | null, number][] = [
+    [scores.vastuState === "insufficient_evidence" ? null : scores.vastu, w.vastu],
+    [scores.personalMatch, w.personal],
+    [scores.value, w.value],
+  ];
+  const avail = parts.filter((x): x is [number, number] => x[0] != null);
+  const aw = avail.reduce((a, c) => a + c[1], 0);
+  let overall = aw > 0 ? avail.reduce((a, c) => a + c[0] * c[1], 0) / aw : 0;
   // A missed stated requirement keeps it out of "Strong Match".
   if (constraints.length > 0) {
     overall = Math.min(overall, CONSTRAINT_CAP - (constraints.length - 1) * 5);
@@ -274,10 +349,15 @@ export function overallScore(
   return round(overall);
 }
 
-function verdictFor(overall: number, violations: Violation[]): Verdict {
+function verdictFor(overall: number, violations: Violation[], constraints: Constraint[] = [], unresolved: string[] = [], anyScore = true): Verdict {
   // A hard dealbreaker is disqualifying by definition — the buyer told us so.
   if (violations.length > 0) {
     return { level: "pass", headline: "I'd Pass on This One" };
+  }
+  // Unknown facts are unresolved, not passes: with no confirmed failure, the
+  // honest verdict is "check these first", never a confident match.
+  if (constraints.length === 0 && (unresolved.length >= 2 || !anyScore)) {
+    return { level: "needs_verification", headline: `Potential Match — Check ${unresolved.slice(0, 3).join(", ").toLowerCase() || "key facts"} first` };
   }
   if (overall >= 85) return { level: "strong_match", headline: "Strong Match — I'd Tour This One" };
   if (overall >= 72) return { level: "good_with_concerns", headline: "Good Match — A Few Things to Verify" };
@@ -293,26 +373,30 @@ export function analyzeProperty(
   createdAt: string,
 ): PropertyAnalysis {
   const vastu = analyzeVastu(p.vastu, prefs.vastu.strictness);
-  const personal = personalMatch(p, prefs.profile);
+  const pf = personalFit(p, prefs.profile);
+  const personal = pf.score;
   const value = valueScore(p);
   const violations = detectViolations(p, prefs);
   const constraints = detectConstraints(p, prefs);
+  const unresolved = unresolvedRequirements(p, prefs);
   const overall = overallScore(
     { vastu: vastu.vastuScore, vastuState: vastu.assessment?.state, personalMatch: personal, value },
     prefs.profile,
     violations,
     constraints,
   );
-  const verdict = verdictFor(overall, violations);
+  const anyScore = personal != null || value != null || vastu.assessment?.state !== "insufficient_evidence";
+  const verdict = verdictFor(overall, violations, constraints, unresolved, anyScore);
 
   return {
     propertyId: p.id,
-    scores: { vastu: vastu.vastuScore, vastuState: vastu.assessment?.state, personalMatch: personal, value, overall },
+    scores: { vastu: vastu.vastuScore, vastuState: vastu.assessment?.state, personalMatch: personal, personalCoverage: pf.coverage, value, overall },
     verdict,
     vastu,
     correctabilityScore: vastu.correctabilityScore,
     violations,
     constraints,
+    unresolved,
     createdAt,
     scoringVersion: SCORING_VERSION,
   };

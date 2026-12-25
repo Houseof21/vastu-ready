@@ -25,8 +25,11 @@ describe("deterministic scoring engine", () => {
         expect(s).toBeLessThanOrEqual(100);
         expect(Number.isInteger(s)).toBe(true);
       }
-      expect(a.correctabilityScore).toBeGreaterThanOrEqual(0);
-      expect(a.correctabilityScore).toBeLessThanOrEqual(100);
+      // null = no known conflict to correct (never a fabricated 100)
+      if (a.correctabilityScore != null) {
+        expect(a.correctabilityScore).toBeGreaterThanOrEqual(0);
+        expect(a.correctabilityScore).toBeLessThanOrEqual(100);
+      }
       for (const c of a.vastu.categories) {
         expect(c.score).toBeGreaterThanOrEqual(0);
         expect(c.score).toBeLessThanOrEqual(100);
@@ -104,7 +107,7 @@ describe("value + personal match sub-scores are grounded", () => {
   it("a home priced under its estimate scores higher value than one priced over", () => {
     const cardinal = getDemoProperty("p-cardinal")!; // priced under estimate
     const greystone = getDemoProperty("p-greystone")!; // overpriced
-    expect(valueScore(cardinal)).toBeGreaterThan(valueScore(greystone));
+    expect(valueScore(cardinal)!).toBeGreaterThan(valueScore(greystone)!);
   });
 
   it("personal match rewards a home that meets the buyer's hard minimums", () => {

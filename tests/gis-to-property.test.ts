@@ -47,7 +47,9 @@ describe("gisResultToProperty", () => {
     expect(p.sqft).toBe(5462);
     expect(p.lotAcres).toBe(0.33);
     expect(p.yearBuilt).toBe(1958);
-    expect(p.price).toBe(1603491);
+    // R-002: assessed value is its own fact, never the asking price
+    expect(p.price).toBe(0);
+    expect(p.assessedValue).toBe(1603491);
     // exterior vastu present
     expect(p.vastu.facingDirection.value).toBe("NW");
     expect(p.vastu.lotShape.value).toBe("regular");

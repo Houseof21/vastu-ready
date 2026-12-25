@@ -37,6 +37,8 @@ export type Property = {
   price: number;
   /** Fair-market estimate used for the Value score (demo stand-in for comps). */
   estimatedValue: number;
+  /** County tax assessment. A tax figure — never an asking price or a budget input. */
+  assessedValue?: number | null;
   beds: number;
   baths: number;
   sqft: number;

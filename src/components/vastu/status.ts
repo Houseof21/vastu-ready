@@ -82,6 +82,7 @@ export const VERDICT_TONE: Record<VerdictLevel, Tone> = {
   good_with_concerns: "good",
   mixed: "caution",
   pass: "concern",
+  needs_verification: "caution",
 };
 
 export const VERDICT_SHORT: Record<VerdictLevel, string> = {
@@ -89,4 +90,5 @@ export const VERDICT_SHORT: Record<VerdictLevel, string> = {
   good_with_concerns: "Good Match",
   mixed: "Worth a Look",
   pass: "Pass",
+  needs_verification: "Needs checking",
 };

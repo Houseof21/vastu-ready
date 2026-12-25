@@ -121,7 +121,8 @@ export type CategoryResult = {
 
 export type VastuAnalysis = {
   vastuScore: number; // 0..100 weighted
-  correctabilityScore: number; // 0..100 — how fixable the issues are
+  /** 0..100 — how fixable known conflicts are; null when none are known or evidence is insufficient. */
+  correctabilityScore: number | null;
   categories: CategoryResult[];
   /** Methodology version so historical analyses stay reproducible. */
   methodologyVersion: string;

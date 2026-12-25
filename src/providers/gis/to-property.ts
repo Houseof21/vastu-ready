@@ -62,7 +62,6 @@ export function gisResultToProperty(r: GisOrientationResult, id?: string): Prope
   const coords = r.coords ? { lat: r.coords.lat, lng: r.coords.lng } : { lat: 35.8, lng: -78.64 };
   const pid =
     id ?? `gis-${r.coords ? `${r.coords.lat.toFixed(5)}_${r.coords.lng.toFixed(5)}` : Date.now().toString(36)}`;
-  const assessed = p.assessedValue ?? 0;
 
   return {
     id: pid,
@@ -73,9 +72,11 @@ export function gisResultToProperty(r: GisOrientationResult, id?: string): Prope
       zip: p.zip ?? "",
       neighborhood: "",
     },
-    // Assessed value as a disclosed stand-in — NOT a list price or appraisal.
-    price: assessed,
-    estimatedValue: assessed,
+    // County records have no asking price. The assessed value is kept as its own
+    // labelled fact and is never used as a price, a budget input or a value basis.
+    price: 0,
+    estimatedValue: 0,
+    assessedValue: p.assessedValue ?? null,
     beds: 0,
     baths: 0,
     sqft: p.heatedAreaSqft ?? 0,

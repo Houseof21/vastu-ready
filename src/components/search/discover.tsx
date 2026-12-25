@@ -1,5 +1,6 @@
 "use client";
 
+import { priceShort } from "@/domain/money";
 import * as React from "react";
 import Link from "next/link";
 import { ChevronDown, Grid2x2, List, Save, SlidersHorizontal, X, GitCompare } from "lucide-react";
@@ -90,7 +91,7 @@ function DiscoverCard({ m, showFit, vastu, view }: { m: Matched; showFit: boolea
       </Link>
       <div className="min-w-0 flex-1 p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-          <p className="tabular-nums text-lg font-semibold text-ink">{formatUsd(p.price)}</p>
+          <p className="tabular-nums text-lg font-semibold text-ink">{priceShort(p)}</p>
           {p.isDemo ? <span className="text-xs text-muted">Fictional sample</span> : null}
         </div>
         <h3 className="truncate text-sm font-medium text-ink">

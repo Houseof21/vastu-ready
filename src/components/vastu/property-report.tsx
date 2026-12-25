@@ -1,5 +1,6 @@
 "use client";
 
+import { priceDisplay } from "@/domain/money";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bed, Bath, Ruler, Trees, Car, Calendar, Home, Pencil, Trash2, AlertTriangle, Compass } from "lucide-react";
@@ -22,7 +23,7 @@ import { FictionalBanner, ManualEntryBanner, RealListingBanner, GisDerivedBanner
 import { OrientationConfirm } from "@/components/orientation/orientation-confirm";
 import { InteriorRoomsCard } from "@/components/orientation/interior-rooms-card";
 import { useUserState } from "@/components/providers/user-state";
-import { formatUsd, formatSqft, formatAcres, formatBaths, formatDriveTime } from "@/lib/format";
+import { formatSqft, formatAcres, formatBaths, formatDriveTime } from "@/lib/format";
 import { DEALBREAKER_LABEL } from "@/domain/profile";
 import { HOME_TYPE_LABEL } from "@/domain/labels";
 import { dataCoverage } from "@/domain/coverage";
@@ -121,7 +122,16 @@ export function PropertyReport({
   // Unknown facts (common for GIS/address lookups) read "Unknown", never "0".
   const facing = p.vastu.facingDirection.value;
   const facts = [
-    { Icon: Compass, label: facing ? `Faces ${DIRECTION_LABEL[facing]}` : "Facing to confirm", tag: null },
+    {
+      Icon: Compass,
+      // Building front (street side) is an estimate unless a person confirmed it — never shown as the door.
+      label: facing
+        ? p.vastu.facingDirection.source === "manual" || p.source === "mock"
+          ? `Faces ${DIRECTION_LABEL[facing]}`
+          : `Front likely ${DIRECTION_LABEL[facing]} (estimate)`
+        : "Facing to confirm",
+      tag: null,
+    },
     { Icon: Bed, label: p.beds > 0 ? `${p.beds} beds` : "Beds unknown", tag: tagFor("beds") },
     { Icon: Bath, label: p.baths > 0 ? `${formatBaths(p.baths)} baths` : "Baths unknown", tag: tagFor("baths") },
     { Icon: Ruler, label: p.sqft > 0 ? formatSqft(p.sqft) : "Size unknown", tag: tagFor("sqft") },
@@ -163,7 +173,10 @@ export function PropertyReport({
               {p.newConstruction ? <Badge tone="info">New construction</Badge> : null}
               {isManual ? <Badge tone="neutral">Your entry</Badge> : null}
             </div>
-            <h1 className="mt-3 font-display text-3xl font-semibold text-ink">{p.price ? formatUsd(p.price) : "Price not set"}</h1>
+            <h1 className="mt-3 font-display text-3xl font-semibold text-ink" data-price-heading>
+              {priceDisplay(p).primary}
+            </h1>
+            {priceDisplay(p).secondary ? <p className="text-sm text-muted" data-assessed>{priceDisplay(p).secondary}</p> : null}
             <p className="mt-1 text-lg text-ink">{p.address.line1}</p>
             <p className="text-sm text-muted">
               {[p.address.neighborhood, p.address.city, p.address.state].filter(Boolean).join(", ")} {p.address.zip}
@@ -246,36 +259,54 @@ export function PropertyReport({
       <div>
         <FitSummary property={p} custom={custom} />
         <div className={`grid gap-3 ${custom ? (showVastu ? "grid-cols-2 sm:grid-cols-4" : "grid-cols-3") : showVastu ? "grid-cols-2" : "grid-cols-1 sm:max-w-xs"}`}>
-          {[
-            custom ? { label: "Overall match", v: a.scores.overall } : null,
-            showVastu ? { label: "Vastu", v: a.scores.vastu } : null,
-            custom ? { label: "Personal fit", v: a.scores.personalMatch } : null,
-            { label: "Value", v: a.scores.value },
-          ].filter((x): x is { label: string; v: number } => x !== null).map((s) => {
-            const vastuNA = s.label === "Vastu" && a.scores.vastuState === "insufficient_evidence";
-            const vastuProv = s.label === "Vastu" && a.scores.vastuState === "provisional";
-            return (
+          {([
+            custom
+              ? {
+                  label: "Overall match",
+                  v: a.verdict.level === "needs_verification" || (a.scores.personalMatch == null && a.scores.value == null) ? null : a.scores.overall,
+                  na: "Needs checking first",
+                  prov: false,
+                }
+              : null,
+            showVastu
+              ? {
+                  label: "Vastu",
+                  v: a.scores.vastuState === "insufficient_evidence" ? null : a.scores.vastu,
+                  na: "Not enough data yet",
+                  prov: a.scores.vastuState === "provisional",
+                }
+              : null,
+            custom ? { label: "Personal fit", v: a.scores.personalMatch, na: "Not enough facts yet", prov: false } : null,
+            { label: "Value", v: a.scores.value, na: "No comparable sales", prov: false },
+          ] as ({ label: string; v: number | null; na: string; prov: boolean } | null)[])
+            .filter((x): x is { label: string; v: number | null; na: string; prov: boolean } => x !== null)
+            .map((s) => (
               <Card key={s.label}>
                 <CardBody className="flex flex-col items-center gap-1 p-4">
-                  {vastuNA ? (
-                    <div className="flex h-[84px] flex-col items-center justify-center text-center">
-                      <span className="font-display text-2xl font-semibold text-muted">—</span>
-                      <span className="text-xs font-semibold text-ink-2">Vastu</span>
-                      <span className="text-xs text-muted">Not enough data yet</span>
+                  {s.v == null ? (
+                    <div className="flex h-[84px] flex-col items-center justify-center text-center" data-score-unavailable={s.label}>
+                      <span className="font-display text-2xl font-semibold text-muted" aria-hidden>
+                        —
+                      </span>
+                      <span className="text-xs font-semibold text-ink-2">{s.label}</span>
+                      <span className="text-xs text-muted">{s.na}</span>
                     </div>
                   ) : (
                     <ScoreRing score={s.v} label={s.label} size={84} />
                   )}
-                  {vastuProv ? <span className="text-xs text-muted">Provisional</span> : null}
+                  {s.prov && s.v != null ? <span className="text-xs text-muted">Provisional</span> : null}
                 </CardBody>
               </Card>
-            );
-          })}
+            ))}
         </div>
         <p className="mt-2 text-center text-xs text-muted">
           {custom
             ? "Overall match is weighted by your priorities and capped by dealbreakers and unmet requirements — not a simple average. "
-            : "Value compares the price with sample nearby sales. "}
+            : a.scores.value == null
+              ? "Value needs source-backed comparable sales; none are available for this home. "
+              : p.source === "mock"
+                ? "Value compares the price with sample (fictional) nearby sales. "
+                : "Value compares the asking price with the comparable sales listed below. "}
           {showVastu ? "Expand any Vastu category below to see its evidence and rule." : null}
         </p>
 
@@ -386,13 +417,21 @@ export function PropertyReport({
           <Card>
             <CardBody>
               <Eyebrow>Correctability</Eyebrow>
-              <div className="mt-3 flex items-center gap-4">
-                <ScoreRing score={a.correctabilityScore} size={72} />
-                <p className="text-sm text-ink-2">
-                  How practical it is to improve this home&apos;s Vastu concerns. Higher means mostly easy,
-                  low-cost fixes; lower means structural changes.
+              {a.correctabilityScore == null ? (
+                <p className="mt-3 text-sm text-ink-2" data-correctability="none">
+                  {a.vastu.assessment?.state === "insufficient_evidence"
+                    ? "Not assessed — too little is known about this home to say what would need changing."
+                    : "No assessed conflict among the factors that are known. Unknown factors aren't assumed to be fine."}
                 </p>
-              </div>
+              ) : (
+                <div className="mt-3 flex items-center gap-4">
+                  <ScoreRing score={a.correctabilityScore} size={72} />
+                  <p className="text-sm text-ink-2">
+                    How practical it may be to address the known Vastu considerations, conceptually. Not a feasibility
+                    check or a cost estimate — structural, permit and inspection questions need a qualified professional.
+                  </p>
+                </div>
+              )}
             </CardBody>
           </Card>
           ) : null}

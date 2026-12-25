@@ -1,5 +1,6 @@
 "use client";
 
+import { priceDisplay } from "@/domain/money";
 import * as React from "react";
 import { Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,6 @@ import { useClientProfiles, useEvidenceFn } from "@/lib/use-evidence";
 import { useNow } from "@/lib/use-matches";
 import { criteriaOf } from "@/domain/criteria";
 import { preTourChecklist } from "@/domain/pretour";
-import { formatUsd } from "@/lib/format";
 
 const MARK = { pass: "✓ Meets", fail: "✗ Doesn't meet", confirm: "? Needs confirmation" } as const;
 
@@ -55,7 +55,7 @@ export function PrintableReport({ id }: { id: string }) {
         <h1 className="mt-1 font-display text-3xl font-semibold text-ink">{p.address.line1}</h1>
         <p className="text-ink-2">{p.address.city}, {p.address.state} {p.address.zip}</p>
         <p className="mt-2 text-sm text-ink-2">
-          {p.price ? formatUsd(p.price) : "Price n/a"} · {p.beds || "?"} bd · {p.baths || "?"} ba{p.sqft ? ` · ${p.sqft.toLocaleString("en-US")} sq ft` : ""}
+          {priceDisplay(p).primary}{priceDisplay(p).secondary ? ` (${priceDisplay(p).secondary})` : ""} · {p.beds || "?"} bd · {p.baths || "?"} ba{p.sqft ? ` · ${p.sqft.toLocaleString("en-US")} sq ft` : ""}
         </p>
         <p className="mt-2 text-xs text-muted">
           Prepared {new Date(now).toLocaleDateString()} {realtorProfile?.name ? `by ${realtorProfile.name}` : ""}{chosen ? ` for ${chosen.label}` : ""}
