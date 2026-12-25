@@ -120,3 +120,16 @@ test("synthetic county lookup with no interior facts cannot invent prices or sco
   await expect(page.locator('[data-score-unavailable="Value"]')).toContainText("No comparable sales");
   await expect(page.getByText(/Not assessed — too little is known/)).toBeVisible();
 });
+
+test("Vastu Ready Pro batch screening shows unresolved addresses without creating reports", async ({page}) => {
+  await startTrial(page);
+  await page.route("**/api/vastu-ready?*", route => route.fulfill({
+    status:422, json:{ok:false,gis:{ok:false,stage:"parcel",message:"The public map located a different property. No orientation report was created."},property:null},
+  }));
+  await page.goto("/vastu-ready");
+  await page.getByLabel("Property addresses (one per line)").fill("100 EXAMPLE LN, TESTVILLE, NC 00000\n101 EXAMPLE LN, TESTVILLE, NC 00000");
+  await page.getByRole("button",{name:"Screen properties"}).click();
+  await expect(page.getByRole("region",{name:"Screening results"}).getByText(/Unable to verify/)).toHaveCount(2);
+  await expect(page.getByRole("button",{name:"Open full report"})).toHaveCount(0);
+  await expect(page.getByText("2 / 15 addresses")).toBeVisible();
+});

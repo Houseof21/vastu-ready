@@ -10,7 +10,7 @@
 
 export type PlanId = "free" | "starter" | "pro" | "team" | "brokerage";
 export type PaidPlanId = Exclude<PlanId, "free">;
-export type Feature = "auto_match" | "client_portal" | "hot_sheet" | "alerts" | "growth";
+export type Feature = "auto_match" | "client_portal" | "hot_sheet" | "alerts" | "growth" | "vastu_ready";
 
 /** Stripe subscription statuses (subset we act on; unknown strings are inactive). */
 export type SubscriptionStatus =
@@ -35,12 +35,12 @@ const CORE: Feature[] = ["auto_match", "client_portal", "hot_sheet", "alerts"];
 const PLAN_FEATURES: Record<PlanId, Feature[]> = {
   free: [],
   starter: CORE,
-  pro: [...CORE, "growth"],
-  team: [...CORE, "growth"],
-  brokerage: [...CORE, "growth"],
+  pro: [...CORE, "growth", "vastu_ready"],
+  team: [...CORE, "growth", "vastu_ready"],
+  brokerage: [...CORE, "growth", "vastu_ready"],
 };
 
-export const ALL_FEATURES: Feature[] = [...CORE, "growth"];
+export const ALL_FEATURES: Feature[] = [...CORE, "growth", "vastu_ready"];
 
 /** Starter's cap on active (not closed/archived) clients per agent. Mirrored in migration 0016. */
 export const STARTER_ACTIVE_CLIENT_LIMIT = 15;
@@ -130,6 +130,7 @@ export const FEATURE_LABEL: Record<Feature, string> = {
   hot_sheet: "MLS hot sheet",
   alerts: "Saved-search alerts",
   growth: "Growth tools (website widget, leads dashboard, builder inventory)",
+  vastu_ready: "Vastu Ready advanced property screening",
 };
 
 /** Active, trialing, and past_due (Stripe retry grace) keep access. */
@@ -171,6 +172,8 @@ export const GATED_ROUTES: { prefix: string; feature: Feature }[] = [
   { prefix: "/pipeline", feature: "client_portal" },
   { prefix: "/transactions", feature: "client_portal" },
   { prefix: "/growth", feature: "growth" },
+  { prefix: "/vastu-ready", feature: "vastu_ready" },
+  { prefix: "/api/vastu-ready", feature: "vastu_ready" },
   { prefix: "/builders", feature: "growth" },
   { prefix: "/hot-sheet", feature: "hot_sheet" },
   { prefix: "/api/mls/hot-sheet", feature: "hot_sheet" },
