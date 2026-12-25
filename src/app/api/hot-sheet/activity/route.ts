@@ -22,7 +22,10 @@ export async function GET(req: Request) {
     return NextResponse.json({ mode, now, ...live });
   }
 
-  const store = buildDemoActivity(now);
+  // Fixed per-trial anchor from the browser (stable times and event ids across refreshes).
+  const a = Number(url.searchParams.get("anchor"));
+  const anchor = Number.isFinite(a) && a > now - 60 * 86_400_000 && a <= now + 5 * 60_000 ? a : Math.floor(now / 3_600_000) * 3_600_000;
+  const store = buildDemoActivity(anchor);
   const ids = new Set(Object.values(store.records).map((r) => r.propertyId));
   return NextResponse.json({
     mode,

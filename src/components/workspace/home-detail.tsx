@@ -1,5 +1,6 @@
 "use client";
 
+import { useYouLabel } from "./viewer";
 import * as React from "react";
 import Link from "next/link";
 import { Archive, ArchiveRestore, ArrowLeft, CalendarCheck2, CalendarX2, ExternalLink, Eye, Lock, Pencil, Reply, ThumbsUp, Trash2, Undo2, X, Bookmark, BellOff, Bell } from "lucide-react";
@@ -113,6 +114,7 @@ function Message({
   unreadSince: number;
   now: number;
 }) {
+  const you = useYouLabel();
   const [editing, setEditing] = React.useState(false);
   const [text, setText] = React.useState(c.text);
   const mine = c.authorId === me;
@@ -120,10 +122,10 @@ function Message({
   return (
     <li className="py-2.5">
       <div className="flex gap-2.5">
-        <Initials name={mine ? "You" : c.authorName} />
+        <Initials name={you(mine, c.authorName)} />
         <div className="min-w-0 flex-1">
           <p className="text-xs text-ink-2">
-            <span className="font-semibold text-ink">{mine ? "You" : c.authorName}</span> · {relativeTime(c.at, now)}
+            <span className="font-semibold text-ink">{you(mine, c.authorName)}</span> · {relativeTime(c.at, now)}
             {c.editedAt && !c.deletedAt ? " · edited" : ""}
             {isNew ? <span className="ml-1.5 rounded-pill bg-action px-1.5 text-[0.65rem] font-semibold text-on-action">New</span> : null}
           </p>
@@ -204,6 +206,7 @@ export function HomeDetail({
   unreadSince: number;
   now: number;
 }) {
+  const you = useYouLabel();
   const act = useAction();
   const agent = isAgent(me);
   const t = homeTitle(h, property);
@@ -233,7 +236,7 @@ export function HomeDetail({
     <article aria-labelledby="home-detail-title" className="flex min-h-0 flex-col">
       {onBack ? (
         <button type="button" onClick={onBack} className="mb-3 inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-ink-2 hover:text-ink lg:hidden">
-          <ArrowLeft size={16} aria-hidden /> All homes
+          <ArrowLeft size={16} aria-hidden /> Active homes
         </button>
       ) : null}
 
@@ -337,7 +340,7 @@ export function HomeDetail({
               const rs = h.reasons?.[p.id];
               return (
                 <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-sm">
-                  <RatingReadout name={p.id === me ? "You" : p.name} value={h.ratings?.[p.id]} />
+                  <RatingReadout name={you(p.id === me, p.name)} value={h.ratings?.[p.id]} />
                   <span className="text-xs text-ink-2">{d ? DECISION_LABEL[d] : p.role === "agent" ? "" : "No decision yet"}</span>
                   {rs?.length ? <span className="text-xs text-muted">({rs.map((r) => PASS_REASON_LABEL[r]).join(", ")})</span> : null}
                 </li>

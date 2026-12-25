@@ -1,5 +1,6 @@
 "use client";
 
+import { activityQuery } from "@/lib/demo-anchor";
 import * as React from "react";
 import type { ActivityEvent, ListingRecord } from "@/domain/activity";
 import type { Property } from "@/domain/property";
@@ -23,7 +24,7 @@ export function useActivity(mode: "demo" | "live" = "demo") {
   const [error, setError] = React.useState<string | null>(null);
   React.useEffect(() => {
     let alive = true;
-    fetch(`/api/hot-sheet/activity?mode=${mode}`, { cache: "no-store" })
+    fetch(`/api/hot-sheet/activity?${activityQuery(mode)}`, { cache: "no-store" })
       .then(async (r) => {
         if (!r.ok) throw new Error(r.status === 401 ? "Sign in to load activity." : r.status === 402 ? "Activity needs an active plan." : `HTTP ${r.status}`);
         return (await r.json()) as ActivityPayload;

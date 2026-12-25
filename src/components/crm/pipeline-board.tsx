@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Card, CardBody, Badge } from "@/components/ui/primitives";
 import { useUserState } from "@/components/providers/user-state";
 import { useNow } from "@/lib/use-matches";
-import { STAGES, STAGE_LABEL, clientSignals, crmOf, moveStage, pipelineCounts, type Stage } from "@/domain/crm";
+import { STAGES, STAGE_LABEL, clientSignals, crmOf, clientStage, moveStage, pipelineCounts, type Stage } from "@/domain/crm";
 
 const nowMs = () => Date.now();
 
@@ -28,7 +28,7 @@ export function PipelineBoard() {
       ) : (
         <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {visible.map((stage) => {
-            const list = workspaces.filter((w) => crmOf(w).stage === stage);
+            const list = workspaces.filter((w) => clientStage(w) === stage);
             return (
               <section key={stage} aria-labelledby={`st-${stage}`} className="rounded-lg border border-line bg-surface-2 p-3">
                 <h2 id={`st-${stage}`} className="flex items-center justify-between text-sm font-semibold text-ink">

@@ -40,6 +40,11 @@ export function crmOf(ws: Workspace): CrmRecord {
   return ws.crm ?? newCrm(ws.createdAt);
 }
 
+/** The one client lifecycle stage every table, board and workspace reads. */
+export function clientStage(ws: Workspace): Stage {
+  return crmOf(ws).stage;
+}
+
 export function moveStage(c: CrmRecord, to: Stage, at: number): CrmRecord {
   if (c.stage === to) return c;
   return { ...c, stage: to, history: [...c.history, { from: c.stage, to, at }] };

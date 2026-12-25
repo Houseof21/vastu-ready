@@ -1,5 +1,7 @@
 "use client";
 
+import { activityQuery } from "@/lib/demo-anchor";
+import { useYouLabel } from "./viewer";
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { GitCompare, Layers, Plus, UserPlus, Users } from "lucide-react";
@@ -68,6 +70,7 @@ export function SharedWorkspace({
   inviteHref?: string;
   realtime?: boolean;
 }) {
+  const you = useYouLabel();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
@@ -139,9 +142,9 @@ export function SharedWorkspace({
             <h1 className="truncate font-display text-2xl font-semibold tracking-tight text-ink md:text-[1.75rem]">{title}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex -space-x-1.5" aria-label={`Participants: ${people.map((p) => (p.id === me ? "You" : p.name)).join(", ")}`}>
+            <div className="flex -space-x-1.5" aria-label={`Participants: ${people.map((p) => you(p.id === me, p.name)).join(", ")}`}>
               {people.map((p) => (
-                <Initials key={p.id} name={p.id === me ? "You" : p.name} title={`${p.id === me ? "You" : p.name} (${p.role === "agent" ? "agent" : "buyer"})`} className="h-8 w-8 ring-2 ring-canvas" />
+                <Initials key={p.id} name={you(p.id === me, p.name)} title={`${you(p.id === me, p.name)} (${p.role === "agent" ? "agent" : "buyer"})`} className="h-8 w-8 ring-2 ring-canvas" />
               ))}
             </div>
             {unread.total ? <span className="rounded-pill bg-selected px-2.5 py-1 text-xs font-semibold text-selected-text">{unread.total} unread</span> : null}
@@ -332,7 +335,7 @@ function useListedAt(enabled: boolean, mode: "demo" | "live"): Record<string, nu
   React.useEffect(() => {
     if (!enabled) return;
     let alive = true;
-    fetch(`/api/hot-sheet/activity?mode=${mode}`, { cache: "no-store" })
+    fetch(`/api/hot-sheet/activity?${activityQuery(mode)}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((j: { records?: { propertyId: string | null; listedAt: { value: number | null; precision: string } }[] } | null) => {
         if (!alive || !j?.records) return;

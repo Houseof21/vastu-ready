@@ -1,5 +1,6 @@
 import type { Workspace } from "./workspace";
 import type { Decision, Rating } from "./shared-workspace";
+import { inTab } from "./shared-workspace";
 import type { PassReason } from "./feedback";
 
 /**
@@ -58,7 +59,8 @@ export type ReviewSession = {
  */
 export function reviewCandidates(ws: Workspace, pid: string): string[] {
   return ws.sharedHomes
-    .filter((h) => !h.archivedAt && !h.decisions?.[pid])
+    // Same scope as the "Active homes" tab: nothing passed/archived is counted.
+    .filter((h) => !h.archivedAt && !h.decisions?.[pid] && inTab(ws, h, pid, "all"))
     .sort((a, b) => b.at - a.at || a.propertyId.localeCompare(b.propertyId))
     .map((h) => h.propertyId);
 }

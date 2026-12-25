@@ -1,5 +1,6 @@
 "use client";
 
+import { activityQuery } from "@/lib/demo-anchor";
 import * as React from "react";
 import Link from "next/link";
 import { RefreshCw, Loader2, CheckCheck, Undo2, EyeOff, Bookmark, BookmarkCheck, Users, ChevronDown, AlertTriangle, ArrowDownRight, ArrowUpRight } from "lucide-react";
@@ -97,7 +98,7 @@ export function HotSheetV2() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`/api/hot-sheet/activity?mode=${mode}`, { cache: "no-store" });
+        const res = await fetch(`/api/hot-sheet/activity?${activityQuery(mode)}`, { cache: "no-store" });
         if (res.status === 401 || res.status === 402) {
           setError(res.status === 401 ? "Sign in to view the Hot Sheet." : "The Hot Sheet needs an active plan.");
           return;
@@ -248,6 +249,15 @@ export function HotSheetV2() {
     return (scope === "page" ? pagedEvents.items : eventRows).filter((e) => !review.reviewedEvents[e.id]).map((e) => e.id);
   };
 
+  /** What a bulk action covers, counted in the unit the rows show (listings on listing tabs, activities otherwise). */
+  const scopeLabel = (scope: "page" | "all") => {
+    const ids = scopeIds(scope);
+    if (!listingMode) return { ids, n: ids.length, noun: ids.length === 1 ? "activity" : "activities" };
+    const idSet = new Set(ids);
+    const keys = new Set(events.filter((e) => idSet.has(e.id)).map((e) => e.listingKey));
+    return { ids, n: keys.size, noun: keys.size === 1 ? "listing" : "listings" };
+  };
+
   const stale = data?.lastSuccessfulSyncAt != null && now - data.lastSuccessfulSyncAt > STALE_MS;
   const tabCount = (t: Tab) => {
     const type: Partial<Record<Tab, ActivityEvent["type"]>> = { price: "price_change", back: "back_on_market", status: "status_change" };
@@ -349,20 +359,28 @@ export function HotSheetV2() {
 
       {/* Bulk actions */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <Button size="sm" variant="secondary" onClick={() => updateReview((r) => markReviewed(r, scopeIds("page"), Date.now()))} disabled={!scopeIds("page").length}>
-          <CheckCheck size={13} /> Mark shown as reviewed ({scopeIds("page").length})
-        </Button>
-        {confirmAll ? (
-          <span className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2 py-1 text-xs">
-            Mark all {scopeIds("all").length} activities in this view reviewed?
-            <Button size="sm" onClick={() => { updateReview((r) => markReviewed(r, scopeIds("all"), Date.now())); setConfirmAll(false); }}>Yes, all</Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirmAll(false)}>Cancel</Button>
-          </span>
-        ) : (
-          <Button size="sm" variant="ghost" onClick={() => setConfirmAll(true)} disabled={!scopeIds("all").length}>All results…</Button>
-        )}
+        {(() => {
+          const pageScope = scopeLabel("page");
+          const allScope = scopeLabel("all");
+          return (
+            <>
+              <Button size="sm" variant="secondary" data-bulk-page={pageScope.n} onClick={() => updateReview((r) => markReviewed(r, pageScope.ids, Date.now()))} disabled={!pageScope.n}>
+                <CheckCheck size={13} /> Mark {pageScope.n} shown {pageScope.noun} reviewed
+              </Button>
+              {confirmAll ? (
+                <span className="flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2 py-1 text-xs">
+                  Mark all {allScope.n} {allScope.noun} in this view reviewed{listingMode ? ` (${allScope.ids.length} activities)` : ""}?
+                  <Button size="sm" onClick={() => { updateReview((r) => markReviewed(r, allScope.ids, Date.now())); setConfirmAll(false); }}>Yes, all</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmAll(false)}>Cancel</Button>
+                </span>
+              ) : (
+                <Button size="sm" variant="ghost" onClick={() => setConfirmAll(true)} disabled={!allScope.n}>All results…</Button>
+              )}
+            </>
+          );
+        })()}
         {review.lastUndo ? (
-          <Button size="sm" variant="ghost" onClick={() => updateReview(undoReview)}><Undo2 size={13} /> Undo ({review.lastUndo.eventIds.length})</Button>
+          <Button size="sm" variant="ghost" onClick={() => updateReview(undoReview)}><Undo2 size={13} /> Undo last review ({review.lastUndo.eventIds.length} {review.lastUndo.eventIds.length === 1 ? "activity" : "activities"})</Button>
         ) : null}
       </div>
 

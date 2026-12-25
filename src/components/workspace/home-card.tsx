@@ -1,5 +1,6 @@
 "use client";
 
+import { useYouLabel } from "./viewer";
 import * as React from "react";
 import { AlertTriangle, CalendarCheck2, CalendarClock, ExternalLink, MessageSquare } from "lucide-react";
 import type { SharedHome, Workspace } from "@/domain/workspace";
@@ -73,6 +74,7 @@ export function HomeListItem({
   now: number;
   onOpen: () => void;
 }) {
+  const you = useYouLabel();
   const t = homeTitle(h, property);
   const adder = participant(ws, h.addedById ?? "")?.name ?? "Someone";
   const buyers = participantsOf(ws);
@@ -129,7 +131,7 @@ export function HomeListItem({
         </div>
         <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
           {buyers.map((p) => (
-            <RatingReadout key={p.id} name={p.id === me ? "You" : p.role === "agent" ? "Agent" : p.name.split(" ")[0]} value={h.ratings?.[p.id]} />
+            <RatingReadout key={p.id} name={you(p.id === me, p.role === "agent" ? "Agent" : p.name.split(" ")[0])} value={h.ratings?.[p.id]} />
           ))}
         </div>
         <p className="mt-1 truncate text-xs text-muted">
@@ -137,7 +139,7 @@ export function HomeListItem({
           {last ? (
             <>
               {" · "}
-              <MessageSquare size={12} aria-hidden className="inline align-[-2px]" /> {last.authorId === me ? "You" : last.authorName}: {last.text}
+              <MessageSquare size={12} aria-hidden className="inline align-[-2px]" /> {you(last.authorId === me, last.authorName)}: {last.text}
             </>
           ) : null}
         </p>

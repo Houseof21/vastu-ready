@@ -1,5 +1,6 @@
 "use client";
 
+import { ViewerPreview } from "./viewer";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -64,6 +65,7 @@ export function WorkspaceScreen({ id, embedded = false }: { id: string; embedded
           Previewing what the buyer sees. Private notes and assessments are hidden. <Link className="font-semibold underline" href={`/workspace/${id}`}>Back to agent view</Link>
         </p>
       ) : null}
+      <ViewerPreview previewing={view === "client"}>
       <SharedWorkspace
         ws={handle.ws}
         me={handle.me}
@@ -73,6 +75,7 @@ export function WorkspaceScreen({ id, embedded = false }: { id: string; embedded
         realtime={handle.realtime}
         inviteHref={agentView && handle.backend.mode === "live" ? `/team/clients/${id}#invite` : undefined}
       />
+      </ViewerPreview>
       {isDemo ? (
         <div className="mt-8 grid gap-5 xl:grid-cols-2 [&>*]:min-w-0">
           {agentView ? <ClientAutoMatches workspaceId={id} actor="realtor" /> : null}

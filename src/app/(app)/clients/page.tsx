@@ -8,7 +8,7 @@ import { EmptyState, PageHeader, relativeTime } from "@/components/ui/status";
 import { useUserState } from "@/components/providers/user-state";
 import { newWorkspace } from "@/domain/workspace";
 import { AGENT_ID, normalizeWorkspace, openTour, unreadCounts } from "@/domain/shared-workspace";
-import { STAGE_LABEL } from "@/domain/crm";
+import { STAGE_LABEL, clientStage } from "@/domain/crm";
 import { seedDemoWorkspace } from "@/lib/demo-workspace";
 import { useNow } from "@/lib/use-matches";
 import { SharedClientsList } from "@/components/team/shared-clients-list";
@@ -91,7 +91,7 @@ export default function ClientsPage() {
                         </Link>
                         {unread ? <span className="ml-2 rounded-pill bg-action px-1.5 text-[0.68rem] font-semibold text-on-action">{unread} new</span> : null}
                       </td>
-                      <td className="px-4 py-3 text-ink-2">{w.crm ? STAGE_LABEL[w.crm.stage] : "—"}</td>
+                      <td className="px-4 py-3 text-ink-2">{STAGE_LABEL[clientStage(w)]}</td>
                       <td className="px-4 py-3 tabular-nums text-ink-2">{w.sharedHomes.length}</td>
                       <td className="px-4 py-3 text-ink-2">{lastTouch(w) ? relativeTime(lastTouch(w), now) : "—"}</td>
                       <td className="px-4 py-3 text-ink">{nextAction(w)}</td>

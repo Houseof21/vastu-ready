@@ -573,7 +573,7 @@ export function notificationsFor(ws: Workspace, pid: string, limit = 100): Notif
 
 export type WorkspaceTab = "all" | "feedback" | "shortlist" | "tour_requested" | "scheduled" | "passed";
 export const WORKSPACE_TABS: { key: WorkspaceTab; label: string }[] = [
-  { key: "all", label: "All homes" },
+  { key: "all", label: "Active homes" },
   { key: "feedback", label: "Need feedback" },
   { key: "shortlist", label: "Shortlist" },
   { key: "tour_requested", label: "Tour requested" },

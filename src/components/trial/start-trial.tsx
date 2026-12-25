@@ -1,5 +1,6 @@
 "use client";
 
+import { resetDemoAnchor } from "@/lib/demo-anchor";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ export function StartTrial() {
     // Seed the two trial clients once (identified by their saved searches); a returning visitor keeps their own.
     if (!savedSearches.some((x) => x.id.startsWith("ss-demoA-"))) {
       const d = seedDemoClients(agentName || "Your agent");
+      resetDemoAnchor(); // a new trial gets one fresh, fixed sample history
       d.workspaces.forEach(upsertWorkspace);
       d.searches.forEach(upsertSavedSearch);
     }
