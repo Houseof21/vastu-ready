@@ -13,7 +13,7 @@ import { analyzeVastu } from "@/domain/vastu/engine";
 import { DEMO_PREFERENCES, getDemoProperty } from "@/data/demo";
 import { priceDisplay, askingPrice } from "@/domain/money";
 import { propertyEvidence } from "@/domain/evidence";
-import type { UserPreferences } from "@/domain/types";
+import type { UserPreferences } from "@/domain/profile";
 
 function syntheticCountyLookup(): GisOrientationResult {
   const o = emptyOrientation();

@@ -42,7 +42,7 @@ export function RealListingBanner({
         lot, year — come from {source === "mls" ? "the licensed MLS feed (Doorify via Trestle)" : "a licensed data provider (RentCast)"}. Vastu orientation and room placement
         aren&apos;t carried by any listing feed, so they&apos;re marked{" "}
         <span className="font-medium text-ink">&ldquo;needs verification&rdquo;</span> until confirmed for
-        each home. Value uses the list price as a disclosed stand-in, not an independent estimate.
+        each home. A Value score needs comparable sales, which this feed doesn&apos;t provide, so none is shown.
       </p>
     </div>
   );
@@ -62,7 +62,7 @@ export function GisDerivedBanner({ className = "" }: { className?: string }) {
         footprint-derived facing is available. The orientation is{" "}
         <span className="font-medium text-ink">estimated from the building footprint</span> and needs your
         confirmation. Beds, baths, and interior room zones aren&apos;t in these sources — add them to complete
-        the report. Any assessed value shown is a disclosed stand-in, not a list price or appraisal.
+        the report. The county assessed value is shown separately as a tax figure — it is never used as the asking price, for budget checks, or for the Value score.
       </p>
     </div>
   );
