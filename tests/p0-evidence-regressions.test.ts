@@ -5,6 +5,7 @@
  * not a real property and not ground truth.
  */
 import { describe, it, expect } from "vitest";
+import { recommendationResult, compareResult } from "@/ai/mock";
 import { gisResultToProperty } from "@/providers/gis/to-property";
 import type { GisOrientationResult } from "@/providers/gis/orientation-from-gis";
 import { emptyOrientation } from "@/domain/orientation";
@@ -155,5 +156,28 @@ describe("personal fit only counts what's known", () => {
     const pf = personalFit(home(), prefs().profile);
     expect(pf.coverage).toBeLessThan(1);
     expect(pf.coverage).toBeGreaterThan(0);
+  });
+});
+
+describe("advisor respects incomplete property evidence", () => {
+  it("does not turn a needs-verification verdict into a rejection", () => {
+    const property = home();
+    const a = analyzeProperty(property, prefs(), "2026-12-24T00:00:00Z");
+    expect(a.verdict.level).toBe("needs_verification");
+    const advice = recommendationResult({ property, analysis: a, prefs: prefs() });
+    expect(advice.reasoning[0]).toMatch(/potential match/i);
+    expect(advice.reasoning.join(" ")).not.toMatch(/I'd pass on this one/i);
+    expect(advice.reasoning.join(" ")).toMatch(/asking price/i);
+  });
+  it("does not recommend an unresolved home just because it ranks first", () => {
+    const property = home();
+    const a = analyzeProperty(property, prefs(), "2026-12-24T00:00:00Z");
+    expect(compareResult({ items: [{ property, analysis: a }], prefs: prefs() }).pickPropertyId).toBeNull();
+  });
+  it("does not recommend a rejected home", () => {
+    const property = home();
+    const a = analyzeProperty(property, prefs(), "2026-12-24T00:00:00Z");
+    const rejected = { ...a, verdict: { level: "pass" as const, headline: "Pass" } };
+    expect(compareResult({ items: [{ property, analysis: rejected }], prefs: prefs() }).pickPropertyId).toBeNull();
   });
 });
