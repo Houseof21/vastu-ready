@@ -14,6 +14,8 @@ import { analyzeVastu } from "@/domain/vastu/engine";
 import { DEMO_PREFERENCES, getDemoProperty } from "@/data/demo";
 import { priceDisplay, askingPrice } from "@/domain/money";
 import { ev, propertyEvidence } from "@/domain/evidence";
+import { homeFacts, homePrice } from "@/domain/workspace-display";
+import type { SharedHome } from "@/domain/workspace";
 import { emptyCriteria } from "@/domain/criteria";
 import { evaluateMatch } from "@/domain/match";
 import type { UserPreferences } from "@/domain/profile";
@@ -251,5 +253,22 @@ describe("report and saved-search evidence agreement", () => {
     const pref = structuredClone(DEMO_PREFERENCES);
     p.vastu.facingDirection = { source: "satellite", value: "N", confidence: 0.6 };
     expect(analyzeProperty(p, pref, "2026-12-24T00:00:00Z").verdict.level).toBe("needs_verification");
+  });
+});
+
+describe("shared workspace displays unknown county facts consistently", () => {
+  it("does not display missing bedrooms, baths or asking price as zero", () => {
+    const p = home();
+    const shared: SharedHome = { propertyId: p.id, addedBy: "realtor", at: 0, comments: [], reactions: {} };
+    expect(homeFacts(shared, p)).toBe("5,400 sqft");
+    expect(homePrice(shared, p)).toBe("Price not provided");
+    p.sqft = 0;
+    expect(homeFacts(shared, p)).toBe("Facts not provided");
+  });
+  it("retains real known facts in the fictional demo", () => {
+    const p = structuredClone(getDemoProperty("p-cardinal")!);
+    const shared: SharedHome = { propertyId: p.id, addedBy: "realtor", at: 0, comments: [], reactions: {} };
+    expect(homeFacts(shared, p)).toContain("5 bd");
+    expect(homePrice(shared, p)).toBe("$985,000");
   });
 });

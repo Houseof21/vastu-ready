@@ -18,20 +18,14 @@ import {
 import { PropertyImage } from "@/components/vastu/property-image";
 import { MatchSummary, relativeTime } from "@/components/ui/status";
 import { RatingReadout } from "./rating-stars";
-import { formatUsd } from "@/lib/format";
+import { homeFacts, homePrice } from "@/domain/workspace-display";
+export { homeFacts, homePrice } from "@/domain/workspace-display";
 import { cn } from "@/lib/cn";
 
 export function homeTitle(h: SharedHome, p?: Property): { line1: string; line2: string } {
   if (p) return { line1: p.address.line1, line2: `${p.address.city}, ${p.address.state}` };
   if (h.external) return { line1: h.external.address, line2: "Added by address" };
   return { line1: "Listing unavailable", line2: "This listing is no longer in the connected inventory" };
-}
-
-export function homeFacts(h: SharedHome, p?: Property): string {
-  const beds = p?.beds ?? h.external?.beds;
-  const baths = p?.baths ?? h.external?.baths;
-  const sqft = p?.sqft ?? h.external?.sqft;
-  return [beds != null ? `${beds} bd` : null, baths != null ? `${baths} ba` : null, sqft != null ? `${sqft.toLocaleString("en-US")} sqft` : null].filter(Boolean).join(" · ") || "Facts not provided";
 }
 
 export function TourChip({ ws, propertyId }: { ws: Workspace; propertyId: string }) {
@@ -81,7 +75,6 @@ export function HomeListItem({
   const last = [...(h.thread ?? [])].reverse().find((c) => !c.deletedAt);
   const myDecision = h.decisions?.[me];
   const disagree = householdDisagreement(ws, h);
-  const price = property?.price ?? h.external?.price;
 
   return (
     <button
@@ -113,7 +106,7 @@ export function HomeListItem({
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-          <p className="tabular-nums text-[1.02rem] font-semibold text-ink">{price != null ? formatUsd(price) : "Price not provided"}</p>
+          <p className="tabular-nums text-[1.02rem] font-semibold text-ink">{homePrice(h, property)}</p>
           {myDecision ? <span className="text-xs font-medium text-ink-2">{you(true, participant(ws, me)?.name ?? "Buyer")}: {DECISION_LABEL[myDecision]}</span> : null}
         </div>
         <p className="truncate text-sm font-medium text-ink">{t.line1}</p>

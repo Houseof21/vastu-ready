@@ -25,8 +25,8 @@ import { PropertyImage } from "@/components/vastu/property-image";
 import { Button } from "@/components/ui/button";
 import { ErrorState, Initials, MatchSummary, relativeTime } from "@/components/ui/status";
 import { RatingInput, RatingReadout } from "./rating-stars";
-import { formatWhen, homeFacts, homeTitle } from "./home-card";
-import { formatPreferredTimes, formatUsd } from "@/lib/format";
+import { formatWhen, homeFacts, homePrice, homeTitle } from "./home-card";
+import { formatPreferredTimes } from "@/lib/format";
 import { cn } from "@/lib/cn";
 
 function useAction() {
@@ -228,7 +228,6 @@ export function HomeDetail({
   const thread = h.thread ?? [];
   const roots = thread.filter((c) => !c.parentId);
   const composer = React.useRef<HTMLTextAreaElement>(null);
-  const price = property?.price ?? h.external?.price;
 
   const decideTo = (d: Decision | null, rs: PassReason[] = []) => act.run(() => backend.decide(h.propertyId, d, rs));
 
@@ -251,7 +250,7 @@ export function HomeDetail({
         <div className="p-4 md:p-5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="tabular-nums text-2xl font-semibold text-ink">{price != null ? formatUsd(price) : "Price not provided"}</p>
+              <p className="tabular-nums text-2xl font-semibold text-ink">{homePrice(h, property)}</p>
               <h2 id="home-detail-title" className="text-base font-semibold text-ink">
                 {t.line1}
               </h2>

@@ -54,3 +54,7 @@ android/app/src/main/assets/public/
 ios/App/App/public/
 android/app/google-services.json
 ios/App/App/GoogleService-Info.plist
+
+# Browser test artifacts
+/test-results/
+/playwright-report/
