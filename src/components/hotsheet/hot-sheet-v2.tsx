@@ -27,7 +27,9 @@ import {
 } from "@/domain/activity";
 import type { Property } from "@/domain/property";
 import { propertyEvidence, withListingFacts, type Evidence } from "@/domain/evidence";
-import { criteriaOf } from "@/domain/criteria";
+import { criteriaOf, type SearchCriteria } from "@/domain/criteria";
+import { evaluateMatch } from "@/domain/match";
+import { parseSearchText } from "@/domain/nl-search";
 import { useEvidenceFn } from "@/lib/use-evidence";
 import { reverseMatch, type ClientProfile, type ReverseMatch } from "@/domain/reverse-match";
 
@@ -187,7 +189,29 @@ export function HotSheetV2() {
     return m;
   }, [records, props, profiles, now, evidenceFn]);
 
-  const visible = (k: string) => !review.dismissed[k];
+  // Plain-language filter (deterministic parser, same criteria engine as client matching).
+  const [filterText, setFilterText] = React.useState("");
+  const [filterApplied, setFilterApplied] = React.useState<{ text: string; criteria: SearchCriteria; recognized: string[]; unsupported: string[] } | null>(null);
+  const [filterConfirmedOnly, setFilterConfirmedOnly] = React.useState(false);
+  const filterBucket = React.useMemo(() => {
+    if (!filterApplied) return null;
+    const m = new Map<string, "confirmed" | "potential" | "fail">();
+    for (const r of records.values()) {
+      const p = r.propertyId ? props.get(r.propertyId) : undefined;
+      if (!p) {
+        m.set(r.key, "potential");
+        continue;
+      }
+      m.set(r.key, evaluateMatch(filterApplied.criteria, withListingFacts(evidenceFn(p), r), { now, listedAt: r.listedAt.value }).bucket);
+    }
+    return m;
+  }, [filterApplied, records, props, evidenceFn, now]);
+  const visible = (k: string) => {
+    if (review.dismissed[k]) return false;
+    if (!filterBucket) return true;
+    const b = filterBucket.get(k);
+    return filterConfirmedOnly ? b === "confirmed" : b !== "fail";
+  };
   const unreviewed = events.filter((e) => !review.reviewedEvents[e.id] && visible(e.listingKey));
 
   // ---- Tab contents ----
@@ -205,7 +229,7 @@ export function HotSheetV2() {
     }
     return chronologicalListings(pick, TZ);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [records, events, tab, tw, now, matchesByListing, review.dismissed]);
+  }, [records, events, tab, tw, now, matchesByListing, review.dismissed, filterBucket, filterConfirmedOnly]);
 
   const eventRows: ActivityEvent[] = React.useMemo(() => {
     const type: Partial<Record<Tab, ActivityEvent["type"]>> = { price: "price_change", back: "back_on_market", status: "status_change" };
@@ -214,7 +238,7 @@ export function HotSheetV2() {
     if (tab === "unreviewed") list = list.filter((e) => !review.reviewedEvents[e.id]);
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, tab, tw, now, review.reviewedEvents, review.dismissed]);
+  }, [events, tab, tw, now, review.reviewedEvents, review.dismissed, filterBucket, filterConfirmedOnly]);
 
   const listingMode = tab === "new" || tab === "matches";
   const pagedListings = React.useMemo(() => {
@@ -356,6 +380,43 @@ export function HotSheetV2() {
             : listingMode && tab === "new" && win !== "sync" && win !== "all" ? "By listed date" : "Times in ET"}
         </span>
       </div>
+
+      {/* Plain-language filter */}
+      <form
+        className="mt-3 flex flex-wrap items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const t = filterText.trim();
+          if (!t) return setFilterApplied(null);
+          const r = parseSearchText(t, "hs");
+          setFilterApplied({ text: t, criteria: r.criteria, recognized: r.recognized, unsupported: r.unsupported });
+        }}
+      >
+        <input
+          type="search"
+          value={filterText}
+          onChange={(e) => setFilterText(e.target.value)}
+          placeholder="Filter: e.g. Cary under 900k, 4 beds, 2-car garage"
+          aria-label="Filter listings in plain language"
+          className="h-10 min-w-[14rem] flex-1 rounded-sm border border-line-strong bg-surface px-3 text-sm"
+        />
+        <Button size="sm" variant="secondary" type="submit">Apply filter</Button>
+        {filterApplied ? (
+          <>
+            <label className="flex items-center gap-1.5 text-xs text-ink-2">
+              <input type="checkbox" checked={filterConfirmedOnly} onChange={(e) => setFilterConfirmedOnly(e.target.checked)} /> Confirmed only
+            </label>
+            <Button size="sm" variant="ghost" type="button" onClick={() => { setFilterApplied(null); setFilterText(""); }}>Clear filter</Button>
+          </>
+        ) : null}
+      </form>
+      {filterApplied ? (
+        <p className="mt-1 text-xs text-ink-2" data-hs-filter>
+          Filtering by: {filterApplied.recognized.length ? filterApplied.recognized.join(" · ") : "nothing recognized"}
+          {filterApplied.unsupported.length ? ` · not understood: ${filterApplied.unsupported.join(", ")}` : ""}
+          {filterConfirmedOnly ? " · confirmed matches only" : " · confirmed and needs-checking (unknown facts aren't treated as a fail)"}
+        </p>
+      ) : null}
 
       {/* Bulk actions */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
