@@ -13,7 +13,9 @@ import type { MlsCrossRef } from "@/domain/listing";
 
 type LookupResponse = {
   ok: boolean;
-  gis: GisOrientationResult;
+  gis?: GisOrientationResult;
+  message?: string;
+  error?: string;
   property: Property | null;
   crossRef: MlsCrossRef | null;
   listing: { connected: boolean; found: boolean; message: string; candidatesConsidered: number };
@@ -51,12 +53,7 @@ function AddressLookup() {
         const res = await fetch(`/api/property-lookup?address=${encodeURIComponent(addr)}`);
         const data = (await res.json()) as LookupResponse;
         if (!data.ok || !data.property) {
-          const stage = data.gis?.stage;
-          setError(
-            stage === "geocode"
-              ? "We couldn't find that address in the free public datasets — the spelling may differ, or it may be too new. You can still analyze it by entering the details yourself."
-              : data.gis?.message || "Couldn't derive orientation for that address.",
-          );
+          setError(data.gis?.message || data.message || data.error || "Couldn't derive orientation for that address.");
           setFailedAddr(addr);
           return;
         }
@@ -119,7 +116,7 @@ function AddressLookup() {
               ))}
             </div>
             {error ? (
-              <div className="mt-3 rounded-lg border border-[color:var(--color-caution-soft)] bg-caution-soft/40 p-3">
+              <div role="alert" className="mt-3 rounded-lg border border-[color:var(--color-caution-soft)] bg-caution-soft/40 p-3">
                 <p className="flex items-start gap-2 text-sm text-ink-2">
                   <AlertTriangle size={15} className="mt-0.5 shrink-0 text-caution" /> {error}
                 </p>

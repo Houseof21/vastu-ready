@@ -1,6 +1,7 @@
 import type { Cardinal8, LotShape, Quality, RoadPosition, PropertyVastu, VastuAttribute } from "@/domain/types";
 import type { StoredOrientation, NeedsConfirmationReason, OrientationEstimate } from "@/domain/orientation";
 import { assessFrontage, type FrontageAssessment } from "./frontage";
+import { addressStreet, parcelMatchesAddress, sameStreetAddress, zipOf } from "./address-identity";
 import { NC_STATE_PLANE, gridConvergence, sectorOf } from "@/domain/geo/bearing";
 import {
   bearingToCardinal8,
@@ -19,6 +20,7 @@ import {
 import {
   geocode,
   parcelAtPoint,
+  parcelBySiteAddress,
   footprintForParcel,
   streetsNearParcel,
   aerialUrlForRing,
@@ -122,11 +124,21 @@ function frontageRecord(a: FrontageAssessment): {
 }
 
 export async function deriveOrientationFromAddress(address: string): Promise<GisOrientationResult> {
-  const geo = await geocode(address);
-  if (!geo) {
-    return { ok: false, stage: "geocode", message: "Address couldn't be geocoded." };
+  if (!addressStreet(address)) return { ok: false, stage: "geocode", message: "Enter a complete street number, street name and suffix, city, state and ZIP. Unit-level addresses require manual verification." };
+  let geo = await geocode(address);
+  let parcel = geo ? await parcelAtPoint(geo.lng, geo.lat) : null;
+  // Census street interpolation may land on a different house (even inside its parcel).
+  // Resolve the requested site address directly in Wake before using any geometry.
+  if ((!parcel || !parcelMatchesAddress(address, parcel)) && /\bNC\b/i.test(address) && zipOf(address)) {
+    const exact = await parcelBySiteAddress(address);
+    if (exact) { parcel = exact.parcel; geo = exact.geo; }
   }
-  const parcel = await parcelAtPoint(geo.lng, geo.lat);
+  if (parcel && !parcelMatchesAddress(address, parcel)) {
+    return { ok: false, stage: "parcel", message: "The public map located a different property. No orientation report was created. Verify the address or enter details manually." };
+  }
+  if (!geo || !sameStreetAddress(address, geo.matchedAddress) || (zipOf(address) && zipOf(geo.matchedAddress) !== zipOf(address) && !parcel)) {
+    return { ok: false, stage: "geocode", message: "The exact requested address could not be verified. No orientation report was created." };
+  }
   if (!parcel || parcel.ring.length < 3) {
     // Outside the full-fidelity county coverage — fall back to the national
     // footprint-only path (facing from the building footprint + geocode point).
